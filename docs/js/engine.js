@@ -1,4 +1,4 @@
-// GEKKY BLOX Next-Gen 3D Engine: WebXR & Stereoscopic VR, Driveable 3D Vehicles, Sculptable Terrain, Multiplayer Peers, Quests/XP & GekkyScript VM
+// LAHMACUN BLOX Next-Gen 3D Engine: WebXR & Stereoscopic VR, Driveable 3D Vehicles, Sculptable Terrain, Multiplayer Peers, Quests/XP & LahmacunScript VM
 (function () {
   function createWedgeGeometry() {
     const geo = new THREE.BufferGeometry();
@@ -60,15 +60,15 @@
       g.add(w);
       wheels.push(w);
     }
-    const tag = makeBillboardLabel('🚗 Gekky Rover [E]', 'rgba(15,23,42,0.85)', '#34d399');
+    const tag = makeBillboardLabel('🚗 Lahmacun Rover [E]', 'rgba(15,23,42,0.85)', '#34d399');
     tag.position.set(0, 3.2, 0);
     g.add(tag);
     g.userData.wheels = wheels;
     return g;
   }
 
-  // Transpile Lua-like GekkyScript idioms seamlessly to JS sandbox
-  function transpileGekkyScript(src) {
+  // Transpile Lua-like LahmacunScript idioms seamlessly to JS sandbox
+  function transpileLahmacunScript(src) {
     let code = String(src || '');
     // Support -- Lua comments if used alongside //
     code = code.replace(/--([^\n]*)/g, '//$1');
@@ -139,7 +139,7 @@
       this.fpsAccum = 0;
       this.currentFps = 60;
       this.lastFrameMs = 2.0;
-      this.settings = window.GekkyAuth ? window.GekkyAuth.loadSettings() : {
+      this.settings = window.LahmacunAuth ? window.LahmacunAuth.loadSettings() : {
         theme: 'dark', cameraMode: 'classic', shiftLockEnabled: true, sensitivity: 1.0,
         fov: 72, volume: 80, graphicsMode: 'auto', graphicsQuality: 8, shadows: true, showStats: false, vrStereo: false
       };
@@ -244,7 +244,7 @@
     toast(msg) { if (this.onToast) this.onToast(msg); }
 
     _bindMultiplayerEvents() {
-      window.GekkyAuth?.setWsHandler((msg) => {
+      window.LahmacunAuth?.setWsHandler((msg) => {
         if (msg.type === 'room_joined') {
           this.clearPeers();
           (msg.peers || []).forEach(p => this._spawnOrUpdatePeer(p));
@@ -422,7 +422,8 @@
 
     isMenuBlocking() {
       const pm = document.getElementById('pause-modal');
-      return !!(pm && !pm.classList.contains('hidden'));
+      const mm = document.getElementById('music-modal');
+      return !!((pm && !pm.classList.contains('hidden')) || (mm && !mm.classList.contains('hidden')));
     }
 
     pauseInputs() {
@@ -706,7 +707,7 @@
       this.player.victoryReached = false;
       this.player.shiftLock = false;
 
-      const acc = window.GekkyAuth?.getCurrentAccount();
+      const acc = window.LahmacunAuth?.getCurrentAccount();
       const mergedTools = [...(this.worldData.meta?.starterTools || [])];
       (acc?.equippedGears || []).forEach(g => { if (!mergedTools.includes(g)) mergedTools.push(g); });
       this.player.tools = mergedTools;
@@ -749,7 +750,7 @@
           this.player.vehicleSpeed = 0;
           if (this.player.rig) this.player.rig.seated = true;
           window.SFX?.buy();
-          window.GekkyAuth?.grantGameplayReward(10, 40, 'DRIVER', this.worldData?.meta?.id);
+          window.LahmacunAuth?.grantGameplayReward(10, 40, 'DRIVER', this.worldData?.meta?.id);
           this.toast('🚗 ' + window.I18N.t('vehicle_prompt'));
           return;
         }
@@ -785,7 +786,7 @@
       const playerApi = {
         giveCoins(n) {
           engine.player.coins += n;
-          window.GekkyAuth?.grantGameplayReward(Math.min(50, n), n * 2, '', engine.worldData?.meta?.id);
+          window.LahmacunAuth?.grantGameplayReward(Math.min(50, n), n * 2, '', engine.worldData?.meta?.id);
           window.SFX?.coin();
         },
         heal(hp) { engine.player.hp = Math.min(engine.player.maxHp, engine.player.hp + hp); },
@@ -800,7 +801,7 @@
       const printFn = (...args) => engine.log(`[${rt.data.name}] ` + args.map(String).join(' '), 'print');
 
       try {
-        const jsSource = transpileGekkyScript(rt.data.script);
+        const jsSource = transpileLahmacunScript(rt.data.script);
         const wrapper = new Function('part', 'player', 'world', 'workspace', 'print', `
           ${jsSource}
           return {
@@ -813,7 +814,7 @@
         rt.scriptHooks = wrapper(partApi, playerApi, workspaceApi, workspaceApi, printFn);
         if (rt.scriptHooks.onStart) rt.scriptHooks.onStart();
       } catch (err) {
-        this.log(`[GekkyScript Error - ${rt.data.name}]: ${err.message}`, 'err');
+        this.log(`[LahmacunScript Error - ${rt.data.name}]: ${err.message}`, 'err');
       }
     }
 
@@ -892,7 +893,7 @@
                 rt.npcState.deadTimer = 5.0;
                 rt.mesh.visible = false;
                 this.player.score += 100;
-                window.GekkyAuth?.grantGameplayReward(20, 60, 'WARRIOR', this.worldData?.meta?.id);
+                window.LahmacunAuth?.grantGameplayReward(20, 60, 'WARRIOR', this.worldData?.meta?.id);
               }
             }
           }
@@ -1230,7 +1231,7 @@
       if (this.netSyncTimer <= 0) {
         this.netSyncTimer = 0.05;
         const activeTool = p.equippedIdx >= 0 ? p.tools[p.equippedIdx] : null;
-        window.GekkyAuth?.sendWs({
+        window.LahmacunAuth?.sendWs({
           type: 'state',
           pos: [Math.round(p.pos.x * 100) / 100, Math.round(p.pos.y * 100) / 100, Math.round(p.pos.z * 100) / 100],
           rotY: p.rig ? Math.round(p.rig.root.rotation.y * 100) / 100 : 0,
@@ -1344,7 +1345,7 @@
           this.player.stage = stg;
           this.player.spawnPos.set(rt.mesh.position.x, rt.mesh.position.y + 1.5, rt.mesh.position.z);
           this.player.score += 50;
-          window.GekkyAuth?.grantGameplayReward(15, 50, 'CHECKPOINT', this.worldData?.meta?.id);
+          window.LahmacunAuth?.grantGameplayReward(15, 50, 'CHECKPOINT', this.worldData?.meta?.id);
           window.SFX?.checkpoint();
           this.spawnBurst(rt.mesh.position, '#10b981', 14);
           this.toast(`🚩 Stage ${stg}! (+15 GC)`);
@@ -1356,7 +1357,7 @@
         const val = params.value || 15;
         this.player.coins += val;
         this.player.score += val;
-        window.GekkyAuth?.grantGameplayReward(val, val * 2, 'COIN_COLLECTOR', this.worldData?.meta?.id);
+        window.LahmacunAuth?.grantGameplayReward(val, val * 2, 'COIN_COLLECTOR', this.worldData?.meta?.id);
         window.SFX?.coin();
         this.spawnBurst(rt.mesh.position, '#fbbf24', 8);
       } else if (b === 'Disappearing' && rt.fadeState === 'solid') {
@@ -1367,7 +1368,7 @@
       } else if (b === 'Victory' && !this.player.victoryReached) {
         this.player.victoryReached = true;
         this.player.score += 500;
-        window.GekkyAuth?.grantGameplayReward(120, 250, 'TUTORIAL_MASTER', this.worldData?.meta?.id);
+        window.LahmacunAuth?.grantGameplayReward(120, 250, 'TUTORIAL_MASTER', this.worldData?.meta?.id);
         window.SFX?.victory();
         this.spawnBurst(rt.mesh.position, '#fde047', 35);
         this.toast('🏆 ' + window.I18N.t('quest_reach_trophy') + ' (+120 GC & +250 XP!)');

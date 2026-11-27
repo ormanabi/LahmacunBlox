@@ -13,13 +13,13 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(AppVariant)' == 'Studio'">
-    <AssemblyName>GekkyBloxStudio</AssemblyName>
+    <AssemblyName>LahmacunBloxStudio</AssemblyName>
     <DefineConstants>$(DefineConstants);STUDIO_BUILD</DefineConstants>
     <ApplicationIcon>..\WebAssets\studio.ico</ApplicationIcon>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(AppVariant)' != 'Studio'">
-    <AssemblyName>GekkyBlox</AssemblyName>
+    <AssemblyName>LahmacunBlox</AssemblyName>
     <ApplicationIcon>..\WebAssets\game.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -37,6 +37,8 @@
     <EmbeddedResource Include="..\WebAssets\js\textures.js" LogicalName="web/js/textures.js" />
     <EmbeddedResource Include="..\WebAssets\js\avatar.js" LogicalName="web/js/avatar.js" />
     <EmbeddedResource Include="..\WebAssets\js\presets.js" LogicalName="web/js/presets.js" />
+    <EmbeddedResource Include="..\WebAssets\js\rbx-import.js" LogicalName="web/js/rbx-import.js" />
+    <EmbeddedResource Include="..\WebAssets\js\music.js" LogicalName="web/js/music.js" />
     <EmbeddedResource Include="..\WebAssets\js\engine.js" LogicalName="web/js/engine.js" />
     <EmbeddedResource Include="..\WebAssets\js\studio.js" LogicalName="web/js/studio.js" />
     <EmbeddedResource Include="..\WebAssets\js\app.js" LogicalName="web/js/app.js" />

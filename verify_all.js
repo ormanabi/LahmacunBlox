@@ -1,4 +1,4 @@
-// Automated End-to-End Verification Suite for Gekky Blox v3.0
+// Automated End-to-End Verification Suite for Lahmacun Blox v3.0
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');

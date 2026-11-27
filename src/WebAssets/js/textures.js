@@ -1,4 +1,4 @@
-// GEKKY BLOX Procedural Textures, Faces, Custom Clothing & Biome Materials
+// LAHMACUN BLOX Procedural Textures, Faces, Custom Clothing & Biome Materials
 (function () {
   const cache = {};
 
@@ -22,7 +22,7 @@
       ctx.beginPath(); ctx.arc(64, 64, 31, 0, Math.PI * 2);
       ctx.fillStyle = '#f5f5f5'; ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke();
-      // Subtle hexagonal Gekky stud mark
+      // Subtle hexagonal Lahmacun stud mark
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3;
@@ -112,7 +112,7 @@
       ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#10b981'; ctx.lineWidth = 10;
       ctx.strokeRect(14, 14, w - 28, h - 28);
-      // Original Gekky Blox Hexagonal Prism Spawn Emblem
+      // Original Lahmacun Blox Hexagonal Prism Spawn Emblem
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3 - Math.PI / 6;

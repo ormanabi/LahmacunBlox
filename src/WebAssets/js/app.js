@@ -1,7 +1,16 @@
-// GEKKY BLOX Master Platform Controller: Discover, Game Detail & Server Browser, R6/R15 Avatar, Gekky Coin Wallet, Social/DMs/Groups, Verified Admin Panel, Mobile Touch & VR
+// LAHMACUN BLOX Master Platform Controller: Discover, Game Detail & Server Browser, R6/R15 Avatar, Lahmacun Coin Wallet, Social/DMs/Groups, Verified Admin Panel, Mobile Touch & VR
 (function () {
   const pendingCallbacks = new Map();
   let reqSeq = 1;
+
+  function reportImport(world) {
+    const r = world?.importReport;
+    if (!r || !window.app) return;
+    const T = window.I18N.t;
+    window.app.showNotice('📦 ' + T('import_report')
+      .replace('{n}', r.parts).replace('{s}', r.scripts).replace('{m}', r.meshes)
+      .replace('{t}', r.terrain ? T('import_terrain') : ''), 9000);
+  }
 
   window.HostBridge = {
     isNative: !!(window.chrome && window.chrome.webview),
@@ -21,39 +30,60 @@
     async saveWorldDialog(worldData) {
       if (this.isNative) {
         await this.send('saveFileDialog', {
-          defaultName: (worldData.meta?.title || 'GekkyWorld').replace(/[^a-zA-Z0-9_-]/g, '_') + '.blox',
+          defaultName: (worldData.meta?.title || 'LahmacunWorld').replace(/[^a-zA-Z0-9_-]/g, '_') + '.blox',
           json: JSON.stringify(worldData, null, 2)
         });
       } else {
         const blob = new Blob([JSON.stringify(worldData, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = (worldData.meta?.title || 'GekkyWorld') + '.blox';
+        a.download = (worldData.meta?.title || 'LahmacunWorld') + '.blox';
         a.click();
+      }
+    },
+    async importFile(file) {
+      try {
+        const name = file.name || 'world.blox';
+        const ext = name.split('.').pop().toLowerCase();
+        if (ext === 'blox' || ext === 'json') return JSON.parse(await file.text());
+        const world = await window.RbxImport.importBytes(name, await file.arrayBuffer());
+        reportImport(world);
+        return world;
+      } catch (err) {
+        window.app?.showNotice('⚠️ ' + (err?.message || err), 8000);
+        return null;
       }
     },
     async openWorldDialog() {
       if (this.isNative) {
         const res = await this.send('openFileDialog');
-        if (res?.json) return JSON.parse(res.json);
-      } else {
-        return new Promise((resolve) => {
-          const inp = document.createElement('input');
-          inp.type = 'file'; inp.accept = '.blox,.json';
-          inp.onchange = async () => {
-            if (inp.files?.[0]) {
-              try { resolve(JSON.parse(await inp.files[0].text())); } catch (_) { resolve(null); }
-            } else resolve(null);
-          };
-          inp.click();
-        });
+        if (!res?.ok) return null;
+        try {
+          if (res.json) return JSON.parse(res.json);
+          if (res.base64) {
+            const bin = atob(res.base64);
+            const u8 = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            const world = await window.RbxImport.importBytes(res.name || 'import.rbxl', u8);
+            reportImport(world);
+            return world;
+          }
+        } catch (err) {
+          window.app?.showNotice('⚠️ ' + (err?.message || err), 8000);
+        }
+        return null;
       }
-      return null;
+      return new Promise((resolve) => {
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = '.blox,.json,.rbxl,.rbxm,.rbxlx,.rbxmx';
+        inp.onchange = async () => resolve(inp.files?.[0] ? await this.importFile(inp.files[0]) : null);
+        inp.click();
+      });
     },
     async exportGameExe(worldData) {
       if (this.isNative) {
         const res = await this.send('exportStandaloneExe', {
-          title: worldData.meta?.title || 'GekkyGame',
+          title: worldData.meta?.title || 'LahmacunGame',
           json: JSON.stringify(worldData, null, 2)
         });
         if (res?.ok) window.app?.showToast('🚀 .EXE Packaged: ' + res.exePath);
@@ -86,7 +116,7 @@
     });
   }
 
-  class GekkyBloxApp {
+  class LahmacunBloxApp {
     constructor() {
       this.engine = new window.BloxEngine(document.getElementById('viewport-container'));
       this.studio = new window.BloxStudio(this.engine, this);
@@ -94,7 +124,7 @@
       this.customWorlds = [];
       this.discoverSort = 'all';
       this.discoverCat = 'all';
-      this.favoriteGameIds = new Set(JSON.parse(localStorage.getItem('gekkyblox_favs') || '[]'));
+      this.favoriteGameIds = new Set(JSON.parse(localStorage.getItem('lahmacunblox_favs') || '[]'));
       this.shopFilter = 'all';
       this.brushColor = '#10b981';
       this.authMode = 'login';
@@ -146,7 +176,7 @@
       this.renderEscSettingsUI();
 
       const boot = window.__BOOT_CONFIG__ || {};
-      const restored = await window.GekkyAuth.restoreSession();
+      const restored = await window.LahmacunAuth.restoreSession();
 
       if (boot.mode === 'play_custom' && boot.world) {
         this.playWorld(boot.world, null, true);
@@ -164,7 +194,7 @@
     }
 
     async refreshGamesCatalog() {
-      this.allGames = await window.GekkyAuth.fetchPlatformGames();
+      this.allGames = await window.LahmacunAuth.fetchPlatformGames();
       this.renderDiscoverGrid();
     }
 
@@ -198,10 +228,10 @@
     }
 
     refreshAccountHeader() {
-      const acc = window.GekkyAuth.getCurrentAccount();
+      const acc = window.LahmacunAuth.getCurrentAccount();
       if (!acc) return;
-      const isFounder = window.GekkyAuth.isFounder();
-      const isAdmin = window.GekkyAuth.isAdmin();
+      const isFounder = window.LahmacunAuth.isFounder();
+      const isAdmin = window.LahmacunAuth.isAdmin();
 
       document.querySelectorAll('.gekkycoin-amount').forEach(el => {
         el.textContent = `${(acc.gekkyCoins || 0).toLocaleString()} GC`;
@@ -214,7 +244,7 @@
 
       const srvBadge = document.getElementById('server-status-pill');
       if (srvBadge) {
-        const on = window.GekkyAuth.isServerOnline();
+        const on = window.LahmacunAuth.isServerOnline();
         srvBadge.textContent = on ? `🟢 ${window.I18N.t('server_online')}` : `⚪ ${window.I18N.t('server_local')}`;
       }
     }
@@ -222,7 +252,7 @@
     async loadCustomWorldsList() {
       const map = new Map();
       try {
-        const localRaw = localStorage.getItem('gekkyblox_studio_worlds_v3');
+        const localRaw = localStorage.getItem('lahmacunblox_studio_worlds_v3');
         if (localRaw) JSON.parse(localRaw).forEach(w => map.set(w.meta.id, w));
       } catch (_) {}
       const diskList = await window.HostBridge.listDiskWorlds();
@@ -240,20 +270,20 @@
       const clone = JSON.parse(JSON.stringify(worldData));
       if (idx >= 0) this.customWorlds[idx] = clone;
       else this.customWorlds.unshift(clone);
-      try { localStorage.setItem('gekkyblox_studio_worlds_v3', JSON.stringify(this.customWorlds)); } catch (_) {}
+      try { localStorage.setItem('lahmacunblox_studio_worlds_v3', JSON.stringify(this.customWorlds)); } catch (_) {}
       window.HostBridge.saveToDiskWorlds(clone);
       this.renderMyWorldsGrid();
     }
 
     async deleteCustomWorld(id) {
       this.customWorlds = this.customWorlds.filter(w => w.meta.id !== id);
-      try { localStorage.setItem('gekkyblox_studio_worlds_v3', JSON.stringify(this.customWorlds)); } catch (_) {}
+      try { localStorage.setItem('lahmacunblox_studio_worlds_v3', JSON.stringify(this.customWorlds)); } catch (_) {}
       await window.HostBridge.deleteDiskWorld(id);
       this.renderMyWorldsGrid();
     }
 
     showHub(tab = 'discover') {
-      if (!window.GekkyAuth.getCurrentAccount()) { this.showLoginScreen(); return; }
+      if (!window.LahmacunAuth.getCurrentAccount()) { this.showLoginScreen(); return; }
       document.body.classList.remove('studio-play-active');
       if (document.pointerLockElement) document.exitPointerLock?.();
       this.engine.toggleVRMode(false);
@@ -305,7 +335,7 @@
         const badge = g.badgeKey ? window.I18N.t(g.badgeKey) : window.I18N.t('badge_community_game');
         const grad = g.gradient || 'linear-gradient(135deg, #059669, #0284c7, #4f46e5)';
         const icon = g.icon || '🌍';
-        const creator = g.authorName || 'Gekky Blox';
+        const creator = g.authorName || 'Lahmacun Blox';
 
         const card = document.createElement('div');
         card.className = 'game-card';
@@ -349,9 +379,9 @@
       const desc = game.descKey ? window.I18N.t(game.descKey) : game.description;
       document.getElementById('gd-title').textContent = title;
       document.getElementById('gd-desc').textContent = desc;
-      document.getElementById('gd-meta').textContent = `${window.I18N.t('by_creator')} ${game.authorName || 'Gekky Blox'} • 👍 ${game.likes || 0} • ▶ ${game.plays || 0}`;
+      document.getElementById('gd-meta').textContent = `${window.I18N.t('by_creator')} ${game.authorName || 'Lahmacun Blox'} • 👍 ${game.likes || 0} • ▶ ${game.plays || 0}`;
 
-      const srvRes = await window.GekkyAuth.apiFetch(`/api/servers?gameId=${encodeURIComponent(game.id)}`, 'GET');
+      const srvRes = await window.LahmacunAuth.apiFetch(`/api/servers?gameId=${encodeURIComponent(game.id)}`, 'GET');
       const srvBox = document.getElementById('gd-servers-list');
       if (srvBox) {
         const list = srvRes?.servers || [];
@@ -375,15 +405,15 @@
       }
     }
 
-    // ==================== MARKETPLACE & GEKKY COIN ECONOMY ====================
+    // ==================== MARKETPLACE & LAHMACUN COIN ECONOMY ====================
     renderShopGrid() {
       const grid = document.getElementById('shop-grid');
       if (!grid) return;
       grid.innerHTML = '';
 
-      const acc = window.GekkyAuth.getCurrentAccount();
+      const acc = window.LahmacunAuth.getCurrentAccount();
       if (!acc) return;
-      const isFounder = window.GekkyAuth.isFounder();
+      const isFounder = window.LahmacunAuth.isFounder();
       const inv = acc.inventory || [];
       const gears = acc.equippedGears || [];
       const av = acc.avatar || {};
@@ -418,7 +448,7 @@
         card.querySelector('button').onclick = async () => {
           if (lockedFounder) { window.SFX?.oof(); return; }
           if (!owned) {
-            const res = await window.GekkyAuth.buyMarketItem(item);
+            const res = await window.LahmacunAuth.buyMarketItem(item);
             if (!res?.ok) { window.SFX?.oof(); alert(window.I18N.t(res?.errorKey || 'err_not_enough_coins')); return; }
             window.SFX?.buy();
           } else {
@@ -426,11 +456,11 @@
           }
 
           if (item.category === 'gear') {
-            await window.GekkyAuth.toggleEquipGear(item.value);
+            await window.LahmacunAuth.toggleEquipGear(item.value);
           } else {
-            const nextAv = Object.assign({}, window.GekkyAuth.getCurrentAccount().avatar);
+            const nextAv = Object.assign({}, window.LahmacunAuth.getCurrentAccount().avatar);
             nextAv[item.category] = nextAv[item.category] === item.value ? 'none' : item.value;
-            await window.GekkyAuth.syncAvatarAndProfile({ avatar: nextAv });
+            await window.LahmacunAuth.syncAvatarAndProfile({ avatar: nextAv });
           }
           this.refreshAccountHeader();
           this.renderShopGrid();
@@ -441,13 +471,13 @@
     }
 
     async renderEconomyTab() {
-      const acc = window.GekkyAuth.getCurrentAccount();
+      const acc = window.LahmacunAuth.getCurrentAccount();
       if (!acc) return;
       document.getElementById('eco-val-balance').textContent = `${(acc.gekkyCoins || 0).toLocaleString()} GC`;
       document.getElementById('eco-val-level').textContent = `Lv. ${acc.level || 1} (${acc.xp || 0} XP)`;
 
-      const remote = await window.GekkyAuth.apiFetch('/api/economy/transactions', 'GET');
-      const txs = remote?.transactions || window.GekkyAuth.getLocalTransactions();
+      const remote = await window.LahmacunAuth.apiFetch('/api/economy/transactions', 'GET');
+      const txs = remote?.transactions || window.LahmacunAuth.getLocalTransactions();
       document.getElementById('eco-val-dev').textContent = `${(remote?.devEarnings || 0).toLocaleString()} GC`;
 
       const listEl = document.getElementById('eco-tx-list');
@@ -466,12 +496,12 @@
 
     // ==================== SOCIAL: FRIENDS, DMS, COMMUNITIES & PROFILE ====================
     async renderSocialTab() {
-      const acc = window.GekkyAuth.getCurrentAccount();
+      const acc = window.LahmacunAuth.getCurrentAccount();
       if (!acc) return;
       const bioIn = document.getElementById('social-bio-input');
       if (bioIn && document.activeElement !== bioIn) bioIn.value = acc.bio || '';
 
-      const res = await window.GekkyAuth.apiFetch('/api/social/overview', 'GET');
+      const res = await window.LahmacunAuth.apiFetch('/api/social/overview', 'GET');
       const users = res?.users || [acc];
       const rels = res?.relations || [];
       const groups = res?.groups || [];
@@ -503,7 +533,7 @@
 
         uBox.querySelectorAll('[data-fr-act]').forEach(btn => {
           btn.onclick = async () => {
-            await window.GekkyAuth.apiFetch('/api/social/friend', 'POST', { targetId: btn.getAttribute('data-uid'), action: btn.getAttribute('data-fr-act') });
+            await window.LahmacunAuth.apiFetch('/api/social/friend', 'POST', { targetId: btn.getAttribute('data-uid'), action: btn.getAttribute('data-fr-act') });
             this.renderSocialTab();
           };
         });
@@ -513,7 +543,7 @@
         uBox.querySelectorAll('[data-rep-uid]').forEach(btn => {
           btn.onclick = async () => {
             const reason = prompt('Report reason:');
-            if (reason) await window.GekkyAuth.apiFetch('/api/report', 'POST', { targetType: 'user', targetId: btn.getAttribute('data-rep-uid'), reason });
+            if (reason) await window.LahmacunAuth.apiFetch('/api/report', 'POST', { targetType: 'user', targetId: btn.getAttribute('data-rep-uid'), reason });
           };
         });
       }
@@ -541,7 +571,7 @@
         `).join('');
         gBox.querySelectorAll('[data-join-grp]').forEach(btn => {
           btn.onclick = async () => {
-            await window.GekkyAuth.apiFetch('/api/social/group', 'POST', { action: 'join', groupId: btn.getAttribute('data-join-grp') });
+            await window.LahmacunAuth.apiFetch('/api/social/group', 'POST', { action: 'join', groupId: btn.getAttribute('data-join-grp') });
             this.renderSocialTab();
           };
         });
@@ -550,8 +580,8 @@
 
     // ==================== VERIFIED ADMIN & MODERATION PANEL ====================
     async renderAdminTab() {
-      if (!window.GekkyAuth.isAdmin()) return;
-      const res = await window.GekkyAuth.apiFetch('/api/admin/dashboard', 'GET');
+      if (!window.LahmacunAuth.isAdmin()) return;
+      const res = await window.LahmacunAuth.apiFetch('/api/admin/dashboard', 'GET');
       if (!res?.ok) return;
 
       const s = res.stats;
@@ -596,20 +626,20 @@
 
       document.querySelectorAll('#tab-admin [data-adm]').forEach(btn => {
         btn.onclick = async () => {
-          await window.GekkyAuth.apiFetch('/api/admin/action', 'POST', {
+          await window.LahmacunAuth.apiFetch('/api/admin/action', 'POST', {
             action: btn.getAttribute('data-adm'),
             targetId: btn.getAttribute('data-id'),
             amount: 500,
             reason: 'Admin Panel Action'
           });
-          await window.GekkyAuth.restoreSession();
+          await window.LahmacunAuth.restoreSession();
           this.refreshAccountHeader();
           this.renderAdminTab();
         };
       });
     }
 
-    // ==================== MY CREATIONS (GEKKY STUDIO PROJECTS) ====================
+    // ==================== MY CREATIONS (LAHMACUN STUDIO PROJECTS) ====================
     renderMyWorldsGrid() {
       const grid = document.getElementById('myworlds-grid');
       if (!grid) return;
@@ -672,7 +702,7 @@
       document.getElementById('mobile-touch-controls')?.classList.toggle('hidden', !isTouch);
 
       this.engine.loadWorld(worldJson, 'play');
-      window.GekkyAuth.sendWs({
+      window.LahmacunAuth.sendWs({
         type: 'join_room',
         gameId: worldJson.meta?.id || 'builtin_baseplate',
         roomId: serverOpts?.roomId || null,
@@ -681,7 +711,7 @@
     }
 
     openInStudio(worldJson) {
-      if (!window.GekkyAuth.getCurrentAccount()) {
+      if (!window.LahmacunAuth.getCurrentAccount()) {
         this.pendingBootTarget = 'studio';
         this.pendingStudioWorld = worldJson;
         this.showLoginScreen();
@@ -759,13 +789,13 @@
       window.addEventListener('mouseup', () => { painting = false; });
 
       const paintIdx = async (idx, erase = false) => {
-        const acc = window.GekkyAuth.getCurrentAccount();
+        const acc = window.LahmacunAuth.getCurrentAccount();
         if (!acc) return;
         const cfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc.avatar);
         if (!Array.isArray(cfg.customPixels) || cfg.customPixels.length !== 64) cfg.customPixels = Array(64).fill('transparent');
         cfg.customPixels[idx] = erase ? 'transparent' : this.brushColor;
         cfg.shirt = 'custom';
-        await window.GekkyAuth.syncAvatarAndProfile({ avatar: cfg });
+        await window.LahmacunAuth.syncAvatarAndProfile({ avatar: cfg });
         this.rebuildAvatarPreview();
       };
 
@@ -780,11 +810,11 @@
     }
 
     rebuildAvatarPreview() {
-      const acc = window.GekkyAuth.getCurrentAccount();
+      const acc = window.LahmacunAuth.getCurrentAccount();
       if (!acc) return;
       const cfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc.avatar, {
         name: acc.displayName || acc.username,
-        isFounder: window.GekkyAuth.isFounder()
+        isFounder: window.LahmacunAuth.isFounder()
       });
 
       const grid = document.getElementById('tshirt-pixel-grid');
@@ -813,7 +843,7 @@
 
     renderSavedOutfits() {
       const row = document.getElementById('saved-outfits-list');
-      const acc = window.GekkyAuth.getCurrentAccount();
+      const acc = window.LahmacunAuth.getCurrentAccount();
       if (!row || !acc) return;
       row.innerHTML = '';
       (acc.outfits || []).forEach(slot => {
@@ -821,7 +851,7 @@
         btn.className = 'pill-btn';
         btn.textContent = `👕 ${slot.label}`;
         btn.onclick = async () => {
-          await window.GekkyAuth.syncAvatarAndProfile({ avatar: slot.config });
+          await window.LahmacunAuth.syncAvatarAndProfile({ avatar: slot.config });
           window.SFX?.click();
           this.rebuildAvatarPreview();
         };
@@ -914,7 +944,7 @@
       document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
       document.getElementById('pause-modal')?.classList.add('hidden');
       this.engine.pauseInputs();
-      window.GekkyAuth.sendWs({ type: 'leave_room' });
+      window.LahmacunAuth.sendWs({ type: 'leave_room' });
       if (this.studio.playtesting) {
         this.studio.stopPlaytest();
       } else if (this.isStandaloneGame) {
@@ -932,12 +962,12 @@
     }
 
     renderEscPeopleAndAchievements() {
-      const acc = window.GekkyAuth.getCurrentAccount();
+      const acc = window.LahmacunAuth.getCurrentAccount();
       const pBox = document.getElementById('esc-people-list');
       if (pBox && acc) {
         let html = `
           <div style="display:flex;justify-content:space-between;padding:12px 16px;background:var(--gb-card);border-radius:10px;margin-bottom:8px">
-            <strong>${window.GekkyAuth.isFounder() ? '👑 ' : '👤 '}${acc.displayName} (Lv.${acc.level || 1})</strong>
+            <strong>${window.LahmacunAuth.isFounder() ? '👑 ' : '👤 '}${acc.displayName} (Lv.${acc.level || 1})</strong>
             <span style="color:var(--gb-primary);font-weight:800">${this.engine.player.score} pts</span>
           </div>
         `;
@@ -955,10 +985,10 @@
           { id: 'DRIVER', icon: '🚗', label: 'Rover Test Driver' },
           { id: 'CHECKPOINT', icon: '🚩', label: 'Stage Explorer' },
           { id: 'TUTORIAL_MASTER', icon: '🏆', label: 'Tutorial Champion' },
-          { id: 'FOUNDER_BADGE', icon: '👑', label: 'Gekky Blox Founder' }
+          { id: 'FOUNDER_BADGE', icon: '👑', label: 'Lahmacun Blox Founder' }
         ];
         achBox.innerHTML = allAchs.map(a => {
-          const unlocked = list.includes(a.id) || (a.id === 'FOUNDER_BADGE' && window.GekkyAuth.isFounder());
+          const unlocked = list.includes(a.id) || (a.id === 'FOUNDER_BADGE' && window.LahmacunAuth.isFounder());
           return `
             <div style="display:flex;justify-content:space-between;padding:11px 14px;background:var(--gb-card);border-radius:10px;margin-bottom:8px;opacity:${unlocked ? 1 : 0.45}">
               <span>${a.icon} <strong>${a.label}</strong></span>
@@ -970,7 +1000,7 @@
     }
 
     renderEscSettingsUI() {
-      const s = window.GekkyAuth.loadSettings();
+      const s = window.LahmacunAuth.loadSettings();
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
       setVal('set-theme', s.theme || 'dark');
       setVal('set-cam-mode', s.cameraMode);
@@ -997,7 +1027,7 @@
           seg.className = 'gfx-bar-seg' + (i <= q ? ' lit' : '');
           seg.onclick = () => {
             s.graphicsMode = 'manual'; s.graphicsQuality = i;
-            window.GekkyAuth.saveSettings(s);
+            window.LahmacunAuth.saveSettings(s);
             this.engine.applySettings(s);
             this.renderEscSettingsUI();
             window.SFX?.click();
@@ -1012,11 +1042,11 @@
       const bar = document.getElementById('hud-hp-fill');
       if (bar) bar.style.width = pct + '%';
 
-      const acc = window.GekkyAuth.getCurrentAccount();
+      const acc = window.LahmacunAuth.getCurrentAccount();
       const ls = document.getElementById('hud-leaderstats-rows');
       if (ls && acc) {
         ls.innerHTML = `
-          <div class="leaderstats-row"><span>${window.GekkyAuth.isFounder() ? '👑' : '👤'} ${acc.displayName}</span><span style="color:#34d399">Lv.${acc.level || 1}</span></div>
+          <div class="leaderstats-row"><span>${window.LahmacunAuth.isFounder() ? '👑' : '👤'} ${acc.displayName}</span><span style="color:#34d399">Lv.${acc.level || 1}</span></div>
           <div class="leaderstats-row"><span>🪙 GC</span><span style="color:#fbbf24">${acc.gekkyCoins || 0}</span></div>
           <div class="leaderstats-row"><span>⭐ Score</span><span style="color:#38bdf8">${player.score}</span></div>
         `;
@@ -1059,6 +1089,14 @@
       }
     }
 
+    showNotice(msg, ms = 5000) {
+      const el = document.createElement('div');
+      el.className = 'gb-notice';
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), ms);
+    }
+
     showToast(msg) {
       const el = document.getElementById('hud-toast');
       if (!el) return;
@@ -1088,6 +1126,17 @@
     }
 
     _bindEvents() {
+      // Drag & drop .blox / .rbxl / .rbxm / .rbxlx / .rbxmx anywhere to import into Studio
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        const f = e.dataTransfer?.files?.[0];
+        if (!f) return;
+        if (!window.LahmacunAuth.getCurrentAccount()) { this.showNotice(window.I18N.t('import_login_first'), 5000); return; }
+        const world = await window.HostBridge.importFile(f);
+        if (world?.parts) { this.saveCustomWorld(world); this.openInStudio(world); }
+      });
+
       // Auth Tabs & Submit
       document.querySelectorAll('[data-auth-tab]').forEach(btn => {
         btn.onclick = () => {
@@ -1102,7 +1151,7 @@
       const submitAuth = async () => {
         const u = document.getElementById('auth-username').value;
         const p = document.getElementById('auth-password').value;
-        const res = this.authMode === 'login' ? await window.GekkyAuth.login(u, p) : await window.GekkyAuth.signup(u, p);
+        const res = this.authMode === 'login' ? await window.LahmacunAuth.login(u, p) : await window.LahmacunAuth.signup(u, p);
         if (!res?.ok) {
           document.getElementById('auth-error').textContent = window.I18N.t(res?.errorKey || 'err_invalid_credentials');
           window.SFX?.oof();
@@ -1115,14 +1164,14 @@
       document.getElementById('auth-password')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAuth(); });
 
       document.querySelectorAll('.btn-logout-trigger').forEach(btn => {
-        btn.onclick = () => { window.GekkyAuth.logout(); this.showLoginScreen(); };
+        btn.onclick = () => { window.LahmacunAuth.logout(); this.showLoginScreen(); };
       });
 
       // Theme Toggle Button
       document.getElementById('btn-header-theme')?.addEventListener('click', () => {
-        const s = window.GekkyAuth.loadSettings();
-        s.theme = s.theme === 'light' ? 'dark' : 'light';
-        window.GekkyAuth.saveSettings(s);
+        const s = window.LahmacunAuth.loadSettings();
+        s.theme = ({ classic: 'dark', dark: 'light', light: 'classic' })[s.theme] || 'classic';
+        window.LahmacunAuth.saveSettings(s);
         this.engine.applySettings(s);
       });
 
@@ -1177,7 +1226,7 @@
       });
       document.getElementById('gd-like')?.addEventListener('click', async () => {
         if (!this.selectedDetailGame) return;
-        await window.GekkyAuth.apiFetch('/api/games/vote', 'POST', { gameId: this.selectedDetailGame.id, vote: 1 });
+        await window.LahmacunAuth.apiFetch('/api/games/vote', 'POST', { gameId: this.selectedDetailGame.id, vote: 1 });
         await this.refreshGamesCatalog();
         window.SFX?.coin();
       });
@@ -1185,7 +1234,7 @@
         if (!this.selectedDetailGame) return;
         const id = this.selectedDetailGame.id;
         if (this.favoriteGameIds.has(id)) this.favoriteGameIds.delete(id); else this.favoriteGameIds.add(id);
-        localStorage.setItem('gekkyblox_favs', JSON.stringify(Array.from(this.favoriteGameIds)));
+        localStorage.setItem('lahmacunblox_favs', JSON.stringify(Array.from(this.favoriteGameIds)));
         window.SFX?.buy();
       });
 
@@ -1204,29 +1253,29 @@
         const txt = inp?.value.trim();
         if (!txt) return;
         inp.value = '';
-        await window.GekkyAuth.apiFetch('/api/social/message', 'POST', { receiverId: this.selectedChatPeerId, groupId: this.selectedGroupId, content: txt });
+        await window.LahmacunAuth.apiFetch('/api/social/message', 'POST', { receiverId: this.selectedChatPeerId, groupId: this.selectedGroupId, content: txt });
         this.renderSocialTab();
       });
       document.getElementById('btn-create-group')?.addEventListener('click', async () => {
         const name = document.getElementById('grp-name-in')?.value.trim();
         const desc = document.getElementById('grp-desc-in')?.value.trim();
         if (!name) return;
-        await window.GekkyAuth.apiFetch('/api/social/group', 'POST', { action: 'create', name, description: desc });
+        await window.LahmacunAuth.apiFetch('/api/social/group', 'POST', { action: 'create', name, description: desc });
         document.getElementById('grp-name-in').value = '';
         this.renderSocialTab();
       });
       document.getElementById('btn-save-bio')?.addEventListener('click', async () => {
         const bio = document.getElementById('social-bio-input')?.value || '';
-        await window.GekkyAuth.syncAvatarAndProfile({ bio });
+        await window.LahmacunAuth.syncAvatarAndProfile({ bio });
         window.SFX?.buy();
       });
 
       // Avatar Controls
       const updateAvatar = async (patch) => {
-        const acc = window.GekkyAuth.getCurrentAccount();
+        const acc = window.LahmacunAuth.getCurrentAccount();
         if (!acc) return;
         const cfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc.avatar, patch);
-        await window.GekkyAuth.syncAvatarAndProfile({ avatar: cfg });
+        await window.LahmacunAuth.syncAvatarAndProfile({ avatar: cfg });
         this.rebuildAvatarPreview();
       };
       ['headColor', 'torsoColor', 'leftArmColor', 'rightArmColor', 'leftLegColor', 'rightLegColor'].forEach(k => {
@@ -1246,11 +1295,11 @@
       document.getElementById('pixel-brush-color')?.addEventListener('input', (e) => { this.brushColor = e.target.value; });
       document.getElementById('btn-clear-pixels')?.addEventListener('click', () => updateAvatar({ customPixels: Array(64).fill('transparent'), shirt: 'custom' }));
       document.getElementById('btn-save-outfit')?.addEventListener('click', async () => {
-        const acc = window.GekkyAuth.getCurrentAccount();
+        const acc = window.LahmacunAuth.getCurrentAccount();
         if (!acc) return;
         const outfits = acc.outfits || [];
         outfits.unshift({ label: `Slot #${outfits.length + 1}`, config: Object.assign({}, acc.avatar) });
-        await window.GekkyAuth.syncAvatarAndProfile({ outfits: outfits.slice(0, 8) });
+        await window.LahmacunAuth.syncAvatarAndProfile({ outfits: outfits.slice(0, 8) });
         window.SFX?.buy();
         this.renderSavedOutfits();
       });
@@ -1268,8 +1317,8 @@
       });
 
       const updateSetting = (patch) => {
-        const s = Object.assign(window.GekkyAuth.loadSettings(), patch);
-        window.GekkyAuth.saveSettings(s);
+        const s = Object.assign(window.LahmacunAuth.loadSettings(), patch);
+        window.LahmacunAuth.saveSettings(s);
         this.engine.applySettings(s);
         this.renderEscSettingsUI();
       };
@@ -1280,9 +1329,9 @@
       document.getElementById('set-vol')?.addEventListener('input', (e) => updateSetting({ volume: parseInt(e.target.value, 10) || 0 }));
       document.getElementById('set-gfx-mode')?.addEventListener('change', (e) => updateSetting({ graphicsMode: e.target.value }));
 
-      document.getElementById('btn-toggle-shiftlock')?.addEventListener('click', () => updateSetting({ shiftLockEnabled: !(window.GekkyAuth.loadSettings().shiftLockEnabled !== false) }));
-      document.getElementById('btn-toggle-shadows')?.addEventListener('click', () => updateSetting({ shadows: !(window.GekkyAuth.loadSettings().shadows !== false) }));
-      document.getElementById('btn-toggle-fps')?.addEventListener('click', () => updateSetting({ showStats: !window.GekkyAuth.loadSettings().showStats }));
+      document.getElementById('btn-toggle-shiftlock')?.addEventListener('click', () => updateSetting({ shiftLockEnabled: !(window.LahmacunAuth.loadSettings().shiftLockEnabled !== false) }));
+      document.getElementById('btn-toggle-shadows')?.addEventListener('click', () => updateSetting({ shadows: !(window.LahmacunAuth.loadSettings().shadows !== false) }));
+      document.getElementById('btn-toggle-fps')?.addEventListener('click', () => updateSetting({ showStats: !window.LahmacunAuth.loadSettings().showStats }));
       document.getElementById('btn-toggle-vr')?.addEventListener('click', async () => { await this.engine.toggleVRMode(); this.renderEscSettingsUI(); });
       document.getElementById('btn-toggle-fullscreen')?.addEventListener('click', () => window.HostBridge.toggleFullscreen());
 
@@ -1365,9 +1414,9 @@
           const txt = chatIn.value.trim();
           chatIn.value = ''; chatIn.blur();
           if (!txt) return;
-          const acc = window.GekkyAuth.getCurrentAccount();
-          this.addChatMessage(acc?.displayName || 'Player', txt, window.GekkyAuth.isFounder() ? '#fbbf24' : '#34d399');
-          window.GekkyAuth.sendWs({ type: 'chat', text: txt });
+          const acc = window.LahmacunAuth.getCurrentAccount();
+          this.addChatMessage(acc?.displayName || 'Player', txt, window.LahmacunAuth.isFounder() ? '#fbbf24' : '#34d399');
+          window.LahmacunAuth.sendWs({ type: 'chat', text: txt });
         }
       });
 
@@ -1396,6 +1445,6 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    window.app = new GekkyBloxApp();
+    window.app = new LahmacunBloxApp();
   });
 })();

@@ -1,4 +1,4 @@
-// GEKKY BLOX — Production Backend Server (Node 24 Built-in SQLite + Scrypt Auth + Economy + Social + Admin + WebSocket Multiplayer)
+// LAHMACUN BLOX — Production Backend Server (Node 24 Built-in SQLite + Scrypt Auth + Economy + Social + Admin + WebSocket Multiplayer)
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,9 +9,9 @@ const { WebSocketServer } = require('ws');
 const PORT = Number(process.env.PORT || 4777);
 const DATA_DIR = path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
-const DB_PATH = path.join(DATA_DIR, 'gekkyblox.db');
+const DB_PATH = path.join(DATA_DIR, 'lahmacunblox.db');
 const WEB_ROOT = path.resolve(__dirname, '..', 'src', 'WebAssets');
-const TOKEN_SECRET = process.env.GEKKY_SECRET || 'gekkyblox_nextgen_hmac_secret_2026_v3';
+const TOKEN_SECRET = process.env.LAHMACUN_SECRET || 'lahmacunblox_nextgen_hmac_secret_2026_v3';
 
 const db = new DatabaseSync(DB_PATH);
 db.exec(`
@@ -208,7 +208,7 @@ function seedDatabase() {
       hash,
       salt,
       JSON.stringify(['FOUNDER', 'ADMIN', 'VERIFIED', 'CREATOR']),
-      'Founder & Lead Architect of Gekky Blox Universe.',
+      'Founder & Lead Architect of Lahmacun Blox Universe.',
       founderAvatar,
       now
     );
@@ -225,16 +225,16 @@ function seedDatabase() {
       `).run(demo.u, demo.u, hashPassword(crypto.randomUUID(), s2), s2, demo.bio, demo.gc, now);
     }
 
-    // Seed Official Gekky Creators Group
+    // Seed Official Lahmacun Creators Group
     db.prepare(`
       INSERT INTO groups (name, description, owner_id, owner_name, members_count, created_at)
-      VALUES ('Gekky Blox Official Creators', 'Official community for Gekky Studio game developers, scripters, and 3D builders!', 1, 'Gekdake', 1, ?)
+      VALUES ('Lahmacun Blox Official Creators', 'Official community for Lahmacun Studio game developers, scripters, and 3D builders!', 1, 'Gekdake', 1, ?)
     `).run(now);
     db.prepare(`INSERT INTO group_members (group_id, user_id, role) VALUES (1, 1, 'owner')`).run();
   }
 
-  // Ensure ONLY Baseplate & Tutorial are seeded as built-in games (all other games come from Gekky Studio)
-  db.prepare(`DELETE FROM games WHERE author_name = 'Gekky Blox' AND id NOT IN ('builtin_baseplate','builtin_tutorial')`).run();
+  // Ensure ONLY Baseplate & Tutorial are seeded as built-in games (all other games come from Lahmacun Studio)
+  db.prepare(`DELETE FROM games WHERE author_name = 'Lahmacun Blox' AND id NOT IN ('builtin_baseplate','builtin_tutorial')`).run();
 }
 seedDatabase();
 
@@ -336,6 +336,16 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
 
   try {
+    // ==================== UTIL: Zstd chunk decompression for .rbxl/.rbxm import ====================
+    if (p === '/api/util/zstd' && req.method === 'POST') {
+      const { b64 } = await readBody(req);
+      try {
+        const out = require('node:zlib').zstdDecompressSync(Buffer.from(String(b64 || ''), 'base64'));
+        if (out.length > 64 * 1024 * 1024) return sendJson(res, 413, { ok: false });
+        return sendJson(res, 200, { ok: true, b64: out.toString('base64') });
+      } catch (_) { return sendJson(res, 400, { ok: false }); }
+    }
+
     // ==================== AUTH API ====================
     if (p === '/api/auth/login' && req.method === 'POST') {
       const { username, password } = await readBody(req);
@@ -371,7 +381,7 @@ const server = http.createServer(async (req, res) => {
         INSERT INTO users (username, display_name, password_hash, password_salt, role, badges_json, gekky_coins, avatar_json, created_at)
         VALUES (?, ?, ?, ?, 'user', '["PLAYER"]', 600, ?, ?)
       `).run(clean, clean, hash, salt, defaultAv, now);
-      db.prepare(`INSERT INTO transactions (user_id, type, amount, note, created_at) VALUES (?, 'welcome_bonus', 600, 'Welcome to Gekky Blox!', ?)`).run(info.lastInsertRowid, now);
+      db.prepare(`INSERT INTO transactions (user_id, type, amount, note, created_at) VALUES (?, 'welcome_bonus', 600, 'Welcome to Lahmacun Blox!', ?)`).run(info.lastInsertRowid, now);
       const user = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
       const token = signToken({ uid: user.id, role: user.role, ts: Date.now() });
       return sendJson(res, 200, { ok: true, token, user: serializeUser(user, true) });
@@ -403,7 +413,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, user: serializeUser(updated, true) });
     }
 
-    // ==================== GEKKY COIN ECONOMY & MARKETPLACE ====================
+    // ==================== LAHMACUN COIN ECONOMY & MARKETPLACE ====================
     if (p === '/api/economy/buy' && req.method === 'POST') {
       const user = getAuthUser(req);
       if (!user) return sendJson(res, 401, { ok: false });
@@ -454,7 +464,7 @@ const server = http.createServer(async (req, res) => {
 
       const now = new Date().toISOString();
       if (safeCoins > 0) {
-        db.prepare('INSERT INTO transactions (user_id, type, amount, note, created_at) VALUES (?, ?, ?, ?, ?)').run(user.id, 'gameplay_reward', safeCoins, `Earned in ${gameId || 'Gekky Blox'}`, now);
+        db.prepare('INSERT INTO transactions (user_id, type, amount, note, created_at) VALUES (?, ?, ?, ?, ?)').run(user.id, 'gameplay_reward', safeCoins, `Earned in ${gameId || 'Lahmacun Blox'}`, now);
         // Creator revenue share if playing a community Studio game!
         const gm = gameId ? db.prepare('SELECT * FROM games WHERE id = ?').get(gameId) : null;
         if (gm && gm.author_id && gm.author_id !== user.id) {
@@ -843,5 +853,5 @@ wss.on('connection', (ws) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`[GEKKY BLOX SERVER] Running on http://localhost:${PORT} (SQLite + WebSocket Multiplayer Ready)`);
+  console.log(`[LAHMACUN BLOX SERVER] Running on http://localhost:${PORT} (SQLite + WebSocket Multiplayer Ready)`);
 });

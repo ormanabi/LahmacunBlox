@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr" data-theme="dark">
+<html lang="tr" data-theme="classic">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>GEKKY BLOX — Next-Gen Gaming Universe</title>
+  <title>LAHMACUN BLOX — Next-Gen Gaming Universe</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
       <div class="login-brand">
         <div class="gekky-logo-mark"></div>
         <div>
-          <div class="login-brand-title">GEKKY BLOX</div>
+          <div class="login-brand-title">LAHMACUN BLOX</div>
           <div style="font-size:11.5px;color:var(--gb-muted);font-weight:700" data-i18n="brand_sub">Next-Gen Gaming Universe</div>
         </div>
       </div>
@@ -37,19 +37,19 @@
       <div id="auth-error" style="color:var(--gb-danger);font-size:12.5px;min-height:18px;text-align:center;font-weight:700"></div>
 
       <button id="auth-submit-btn" class="btn btn-play" style="width:100%;justify-content:center;padding:12px;font-size:14.5px" data-i18n="login_btn">
-        Sign In to Gekky Blox
+        Sign In to Lahmacun Blox
       </button>
 
       <p style="font-size:12px;color:var(--gb-muted);text-align:center;line-height:1.45" data-i18n="auth_tagline"></p>
     </div>
   </div>
 
-  <!-- ==================== MAIN GEKKY BLOX PLATFORM HUB ==================== -->
+  <!-- ==================== MAIN LAHMACUN BLOX PLATFORM HUB ==================== -->
   <div id="hub-screen" class="hidden">
     <header class="gb-topbar">
       <div style="display:flex;align-items:center;gap:12px">
         <div class="gekky-logo-mark" style="width:30px;height:30px;font-size:16px"></div>
-        <strong style="font-size:18px;letter-spacing:-0.4px">GEKKY BLOX</strong>
+        <strong style="font-size:18px;letter-spacing:-0.4px">LAHMACUN BLOX</strong>
         <div class="gb-search-box" style="margin-left:10px">
           <input id="hub-game-search" data-i18n-ph="search_ph" placeholder="Search games...">
         </div>
@@ -58,6 +58,7 @@
       <div class="gb-topbar-right">
         <span id="server-status-pill" style="font-size:11.5px;color:var(--gb-muted);font-weight:700"></span>
         <button id="btn-header-theme" class="btn" style="padding:6px 10px">🌓</button>
+        <button class="btn" data-open-music data-i18n-title="music_title" style="padding:6px 10px">🎵</button>
         <select class="prop-select lang-select-sync" style="width:138px;padding:6px 8px;font-weight:700"></select>
 
         <div class="coin-pill">
@@ -76,14 +77,14 @@
       <button class="nav-btn active" data-tab="discover">🧭 <span data-i18n="nav_discover">Discover</span></button>
       <button class="nav-btn" data-tab="avatar">🧍 <span data-i18n="nav_avatar">Avatar</span></button>
       <button class="nav-btn" data-tab="shop">🛍️ <span data-i18n="nav_marketplace">Marketplace</span></button>
-      <button class="nav-btn" data-tab="economy">🪙 <span data-i18n="nav_economy">Gekky Coin</span></button>
+      <button class="nav-btn" data-tab="economy">🪙 <span data-i18n="nav_economy">Lahmacun Coin</span></button>
       <button class="nav-btn" data-tab="social">💬 <span data-i18n="nav_social">Social &amp; Groups</span></button>
       <button class="nav-btn" data-tab="worlds">🏗️ <span data-i18n="nav_creations">My Creations</span></button>
       <button id="nav-btn-admin" class="nav-btn hidden" data-tab="admin" style="color:var(--gb-gold)">🛡️ <span data-i18n="nav_admin">Admin Panel</span></button>
 
       <button id="btn-open-studio-main" class="nav-studio-btn">
         <div class="gekky-logo-mark studio" style="width:22px;height:22px;font-size:12px"></div>
-        <span data-i18n="nav_studio">Open Gekky Studio</span>
+        <span data-i18n="nav_studio">Open Lahmacun Studio</span>
       </button>
 
       <button class="nav-btn btn-logout-trigger" style="margin-top:auto;color:var(--gb-danger)">
@@ -96,9 +97,9 @@
       <div id="web-download-bar" class="web-download-bar hidden">
         <span data-i18n="dl_banner_text"></span>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a href="downloads/GekkyBlox.exe" download class="btn" style="background:#0b0f17;color:#fff;text-decoration:none">⬇️ GekkyBlox.exe</a>
-          <a href="downloads/GekkyBloxStudio.exe" download class="btn" style="background:#182234;color:#fff;text-decoration:none">⬇️ GekkyBloxStudio.exe</a>
-          <a href="downloads/GekkyBlox.apk" download class="btn" style="background:#10b981;color:#fff;text-decoration:none;border:none">📱 GekkyBlox.apk (Android &amp; VR)</a>
+          <a href="downloads/LahmacunBlox.exe" download class="btn" style="background:#0b0f17;color:#fff;text-decoration:none">⬇️ LahmacunBlox.exe</a>
+          <a href="downloads/LahmacunBloxStudio.exe" download class="btn" style="background:#182234;color:#fff;text-decoration:none">⬇️ LahmacunBloxStudio.exe</a>
+          <a href="downloads/LahmacunBlox.apk" download class="btn" style="background:#10b981;color:#fff;text-decoration:none;border:none">📱 LahmacunBlox.apk (Android &amp; VR)</a>
         </div>
       </div>
 
@@ -266,7 +267,7 @@
               <div style="font-size:12px;font-weight:800;margin-bottom:6px;color:var(--gb-muted)" data-i18n="sec_shirts"></div>
               <div class="option-pills" style="margin-bottom:8px">
                 <button class="pill-btn" data-shirt="none" data-i18n="none_opt"></button>
-                <button class="pill-btn" data-shirt="gekky_core">Gekky Emblem</button>
+                <button class="pill-btn" data-shirt="gekky_core">Lahmacun Emblem</button>
                 <button class="pill-btn" data-shirt="jacket">Cyber Jacket</button>
                 <button class="pill-btn" data-shirt="suit">Suit</button>
                 <button class="pill-btn" data-shirt="custom">8x8 Custom</button>
@@ -302,7 +303,7 @@
         <div id="shop-grid" class="games-grid"></div>
       </section>
 
-      <!-- 4. GEKKY COIN ECONOMY & CREATOR WALLET -->
+      <!-- 4. LAHMACUN COIN ECONOMY & CREATOR WALLET -->
       <section id="tab-economy" class="hidden">
         <h2 style="font-size:22px;font-weight:900;margin-bottom:16px" data-i18n="eco_title"></h2>
         <div class="stat-grid">
@@ -427,6 +428,7 @@
         <div class="gekky-logo-mark" style="width:18px;height:18px;font-size:11px;border-radius:5px"></div>
       </button>
       <button id="unibar-chat-btn" class="unibar-pill">💬</button>
+      <button class="unibar-pill" data-open-music data-i18n-title="music_title">🎵</button>
       <button id="unibar-vr-btn" class="unibar-pill">🥽 <span data-i18n="vr_btn">VR Mode</span></button>
     </div>
 
@@ -487,6 +489,7 @@
           <div class="esc-setting-row">
             <span data-i18n="set_theme"></span>
             <select id="set-theme" class="prop-select" style="max-width:250px;padding:7px">
+              <option value="classic" data-i18n="theme_classic">Classic 2008</option>
               <option value="dark" data-i18n="theme_dark">Dark</option>
               <option value="light" data-i18n="theme_light">Light</option>
             </select>
@@ -585,13 +588,38 @@
     </div>
   </div>
 
-  <!-- ==================== GEKKY STUDIO IDE ==================== -->
+  <!-- ==================== MUSIC PLAYER ==================== -->
+  <div id="music-modal" class="modal-backdrop hidden">
+    <div class="esc-shell" style="width:520px;height:auto;max-height:86vh;padding:22px;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 data-i18n="music_title">Music Player</h3>
+        <button id="music-close" class="btn">✕</button>
+      </div>
+      <div id="music-now" style="font-weight:800"></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="music-prev" class="btn">⏮</button>
+        <button id="music-toggle" class="btn btn-play">▶</button>
+        <button id="music-next" class="btn">⏭</button>
+        <input id="music-vol" type="range" min="0" max="100" value="35" style="flex:1">
+        <span id="music-vol-lbl">35%</span>
+      </div>
+      <div style="font-size:12px;color:var(--gb-muted)" data-i18n="music_builtin"></div>
+      <div id="music-list" style="overflow-y:auto;max-height:260px;display:grid;gap:6px"></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button id="music-add" class="btn btn-accent" data-i18n="music_add"></button>
+        <span style="font-size:11.5px;color:var(--gb-muted);flex:1;min-width:200px" data-i18n="music_note"></span>
+      </div>
+      <input id="music-file" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" multiple class="hidden">
+    </div>
+  </div>
+
+  <!-- ==================== LAHMACUN STUDIO IDE ==================== -->
   <div id="studio-ui" class="hidden">
     <header class="studio-ribbon">
       <div class="studio-menu-strip">
         <div style="display:flex;align-items:center;gap:4px">
           <div class="gekky-logo-mark studio" style="width:18px;height:18px;font-size:11px;border-radius:5px;margin-right:6px"></div>
-          <strong style="font-size:12px;margin-right:8px">GEKKY STUDIO</strong>
+          <strong style="font-size:12px;margin-right:8px">LAHMACUN STUDIO</strong>
           <button class="ribbon-tab-btn active" data-rib-tab="home" data-i18n="st_home"></button>
           <button class="ribbon-tab-btn" data-rib-tab="model" data-i18n="st_model"></button>
           <button class="ribbon-tab-btn" data-rib-tab="terrain" data-i18n="st_terrain"></button>
@@ -701,7 +729,7 @@
 
     <div id="studio-doctabs" class="studio-doctabs"></div>
 
-    <!-- Embedded GekkyScript IDE -->
+    <!-- Embedded LahmacunScript IDE -->
     <section id="studio-script-ide" class="hidden">
       <div class="ide-toolbar">
         <strong id="ide-script-title" style="color:#10b981;font-size:12.5px;margin-right:8px">Script</strong>
@@ -755,7 +783,7 @@
       <div id="studio-output" class="output-log"></div>
       <div class="studio-cmd-bar">
         <span style="color:#10b981;font-weight:900;font-family:Consolas">&gt;</span>
-        <input id="studio-cmd-input" placeholder="GekkyScript command bar: print(world.parts.length)">
+        <input id="studio-cmd-input" placeholder="LahmacunScript command bar: print(world.parts.length)">
       </div>
     </footer>
   </div>
@@ -793,11 +821,11 @@
     </div>
   </div>
 
-  <!-- GEKKYSCRIPT API DOCUMENTATION MODAL -->
+  <!-- LAHMACUNSCRIPT API DOCUMENTATION MODAL -->
   <div id="api-docs-modal" class="modal-backdrop hidden">
     <div class="esc-shell" style="width:680px;height:auto;max-height:82vh;padding:24px;gap:12px;overflow-y:auto">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3 data-i18n="st_api_docs">GekkyScript API Reference</h3>
+        <h3 data-i18n="st_api_docs">LahmacunScript API Reference</h3>
         <button id="btn-close-api-docs" class="btn">✕</button>
       </div>
       <pre style="background:#0b101b;color:#34d399;padding:14px;border-radius:10px;font-size:12.5px;line-height:1.5;overflow-x:auto">-- Events (Lua-inspired &amp; JS compatible)
@@ -825,6 +853,8 @@ function onClick() { ... }</pre>
   <script src="js/textures.js"></script>
   <script src="js/avatar.js"></script>
   <script src="js/presets.js"></script>
+  <script src="js/rbx-import.js"></script>
+  <script src="js/music.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/studio.js"></script>
   <script src="js/app.js"></script>

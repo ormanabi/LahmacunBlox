@@ -1,4 +1,4 @@
-// GEKKY STUDIO — Next-Gen 3D Game Engine IDE: Gizmos, Sculptable 3D Terrain, Anim & Sound Editors, GekkyScript IDE, AI World/NPC/Script Assistant, Team Sync & Platform Publish
+// LAHMACUN STUDIO — Next-Gen 3D Game Engine IDE: Gizmos, Sculptable 3D Terrain, Anim & Sound Editors, LahmacunScript IDE, AI World/NPC/Script Assistant, Team Sync & Platform Publish
 (function () {
   const TOOLBOX_ITEMS = [
     // Parts (build)
@@ -13,18 +13,18 @@
 
     // Gameplay Mechanics (mech)
     { id: 'spawn', cat: 'mech', icon: '💠', label: 'SpawnLocation', make: () => [{ name: 'SpawnLocation', shape: 'Block', size: [7, 0.6, 7], color: '#10b981', behavior: 'SpawnLocation' }] },
-    { id: 'vehicle', cat: 'mech', icon: '🚗', label: 'Gekky Rover', make: () => [{ name: 'GekkyRover', shape: 'Block', size: [5.5, 2.4, 9.5], color: '#00d2ff', material: 'Metal', behavior: 'Vehicle', params: { maxSpeed: 58, turnSpeed: 2.3 } }] },
+    { id: 'vehicle', cat: 'mech', icon: '🚗', label: 'Lahmacun Rover', make: () => [{ name: 'LahmacunRover', shape: 'Block', size: [5.5, 2.4, 9.5], color: '#00d2ff', material: 'Metal', behavior: 'Vehicle', params: { maxSpeed: 58, turnSpeed: 2.3 } }] },
     { id: 'jumppad', cat: 'mech', icon: '⚡', label: 'Jump Pad', make: () => [{ name: 'JumpPad', shape: 'Block', size: [5, 0.7, 5], color: '#fde047', material: 'Neon', behavior: 'JumpPad', params: { power: 84 } }] },
     { id: 'conveyor', cat: 'mech', icon: '⏩', label: 'Conveyor Belt', make: () => [{ name: 'Conveyor', shape: 'Block', size: [5, 1, 14], color: '#1e293b', behavior: 'Conveyor', params: { speed: 15, dirX: 0, dirZ: 1 } }] },
     { id: 'checkpoint', cat: 'mech', icon: '🚩', label: 'Checkpoint', make: () => [{ name: 'Checkpoint', shape: 'Block', size: [5, 0.6, 5], color: '#10b981', material: 'Neon', behavior: 'Checkpoint', params: { stage: 2 } }] },
-    { id: 'coin', cat: 'mech', icon: '🪙', label: 'Gekky Coin', make: () => [{ name: 'GekkyCoin', shape: 'Cylinder', size: [2, 0.45, 2], rotation: [0, 0, 90], color: '#fbbf24', material: 'Neon', canCollide: false, behavior: 'Coin', params: { value: 15 } }] },
+    { id: 'coin', cat: 'mech', icon: '🪙', label: 'Lahmacun Coin', make: () => [{ name: 'LahmacunCoin', shape: 'Cylinder', size: [2, 0.45, 2], rotation: [0, 0, 90], color: '#fbbf24', material: 'Neon', canCollide: false, behavior: 'Coin', params: { value: 15 } }] },
     { id: 'spinner', cat: 'mech', icon: '🌀', label: 'Laser Spinner', make: () => [{ name: 'Spinner', shape: 'Block', size: [12, 1, 1], color: '#f43f5e', material: 'Neon', behavior: 'Spinner', params: { speed: 2.0, kill: true } }] },
     { id: 'moving', cat: 'mech', icon: '↔️', label: 'Moving Pad', make: () => [{ name: 'MovingPad', shape: 'Block', size: [7, 1.2, 7], color: '#06b6d4', behavior: 'Moving', params: { axis: 'x', range: 9, speed: 2.0 } }] },
     { id: 'lava', cat: 'mech', icon: '🔥', label: 'Hazard Lava', make: () => [{ name: 'HazardBlock', shape: 'Block', size: [6, 1, 6], color: '#ff2a00', material: 'Lava', behavior: 'Kill' }] },
     { id: 'victory', cat: 'mech', icon: '🏆', label: 'Finish Trophy', make: () => [{ name: 'FinishTrophy', shape: 'Cylinder', size: [3.6, 6.2, 3.6], color: '#fde047', material: 'Neon', behavior: 'Victory' }] },
 
     // Rigs, NPCs & Gear Givers (npc)
-    { id: 'quest_npc', cat: 'npc', icon: '💬', label: 'Quest Guide NPC', make: () => [{ name: 'QuestMentor', shape: 'Block', size: [2.5, 5, 2.5], color: '#10b981', behavior: 'QuestNPC', params: { name: 'Quest Mentor', rigType: 'R15', torsoColor: '#059669', dialogText: 'Collect all Gekky Coins and reach the Trophy!' } }] },
+    { id: 'quest_npc', cat: 'npc', icon: '💬', label: 'Quest Guide NPC', make: () => [{ name: 'QuestMentor', shape: 'Block', size: [2.5, 5, 2.5], color: '#10b981', behavior: 'QuestNPC', params: { name: 'Quest Mentor', rigType: 'R15', torsoColor: '#059669', dialogText: 'Collect all Lahmacun Coins and reach the Trophy!' } }] },
     { id: 'r15_rig', cat: 'npc', icon: '🏃', label: 'R15 Character Rig', make: () => [{ name: 'R15_Rig', shape: 'Block', size: [2.5, 5, 2.5], color: '#2563eb', behavior: 'Dummy', params: { name: 'R15 Rig', rigType: 'R15', torsoColor: '#2563eb' } }] },
     { id: 'r6_rig', cat: 'npc', icon: '🧍', label: 'R6 Classic Rig', make: () => [{ name: 'R6_Rig', shape: 'Block', size: [2.5, 5, 2.5], color: '#0284c7', behavior: 'Dummy', params: { name: 'R6 Rig', rigType: 'R6', torsoColor: '#0284c7' } }] },
     { id: 'guard_npc', cat: 'npc', icon: '🛡️', label: 'Patrol Guard NPC', make: () => [{ name: 'PatrolGuard', shape: 'Block', size: [2.5, 5, 2.5], color: '#dc2626', behavior: 'NPC', params: { name: 'Arena Guard', hp: 100, speed: 13, torsoColor: '#dc2626' } }] },
@@ -61,7 +61,7 @@
   ];
 
   const SCRIPT_SNIPPETS = {
-    coinpad: `-- GekkyScript (Lua/JS Hybrid) Reward Pad\nfunction onTouch(player) {\n  const palette = ['#10b981', '#06b6d4', '#8b5cf6', '#fbbf24'];\n  part.setColor(palette[Math.floor(Math.random() * palette.length)]);\n  player.giveCoins(10);\n  part.playSound(740);\n  print(part.name + ' granted +10 GC!');\n}`,
+    coinpad: `-- LahmacunScript (Lua/JS Hybrid) Reward Pad\nfunction onTouch(player) {\n  const palette = ['#10b981', '#06b6d4', '#8b5cf6', '#fbbf24'];\n  part.setColor(palette[Math.floor(Math.random() * palette.length)]);\n  player.giveCoins(10);\n  part.playSound(740);\n  print(part.name + ' granted +10 GC!');\n}`,
     spinner: `-- Continuous smooth rotation\nfunction onUpdate(dt) {\n  part.rotate(0, 90 * dt, 0);\n}`,
     elevator: `-- Smooth vertical elevator\nlet t = 0;\nlet startY = 0;\nfunction onStart() {\n  startY = part.position.y;\n}\nfunction onUpdate(dt) {\n  t += dt * 2;\n  part.setPosition(part.position.x, startY + Math.sin(t) * 8, part.position.z);\n}`,
     teleporter: `-- Sky Teleporter Pad\nfunction onTouch(player) {\n  player.teleport(0, 35, 0);\n  workspace.toast('Teleported to Sky Deck!');\n}`,
@@ -130,7 +130,7 @@
 
     _loadUserPrefabs() {
       try {
-        const raw = localStorage.getItem('gekkyblox_user_toolbox_v3');
+        const raw = localStorage.getItem('lahmacunblox_user_toolbox_v3');
         if (raw) return JSON.parse(raw);
       } catch (_) {}
       return [];
@@ -142,7 +142,7 @@
       const copy = JSON.parse(JSON.stringify(rt.data));
       delete copy.id;
       this.userPrefabs.unshift({ id: 'usr_' + Date.now(), cat: 'mine', icon: '⭐', label: copy.name, partTemplate: copy });
-      try { localStorage.setItem('gekkyblox_user_toolbox_v3', JSON.stringify(this.userPrefabs)); } catch (_) {}
+      try { localStorage.setItem('lahmacunblox_user_toolbox_v3', JSON.stringify(this.userPrefabs)); } catch (_) {}
       this.toolboxCategory = 'mine';
       this.renderToolbox();
       window.SFX?.buy();
@@ -375,7 +375,7 @@
         this.aiGenerateWorldFromPrompt(prompt);
       });
       document.getElementById('btn-ai-add-npc')?.addEventListener('click', () => {
-        const prompt = document.getElementById('ai-world-prompt')?.value || 'Explore the world and collect 50 Gekky Coins!';
+        const prompt = document.getElementById('ai-world-prompt')?.value || 'Explore the world and collect 50 Lahmacun Coins!';
         this.spawnPrefabList([{
           name: 'AI_QuestNPC', shape: 'Block', size: [2.5, 5, 2.5], color: '#10b981', behavior: 'QuestNPC',
           params: { name: 'AI Quest Giver', rigType: 'R15', torsoColor: '#059669', dialogText: prompt }
@@ -432,7 +432,7 @@
           else if (kind === 'r15') this.spawnPrefabList([{ name: 'R15_Rig', shape: 'Block', size: [2.5, 5, 2.5], color: '#10b981', behavior: 'Dummy', params: { name: 'R15 Rig', rigType: 'R15', torsoColor: '#10b981' } }]);
           else if (kind === 'quest') this.spawnPrefabList([{ name: 'QuestMentor', shape: 'Block', size: [2.5, 5, 2.5], color: '#059669', behavior: 'QuestNPC', params: { name: 'Quest Mentor', rigType: 'R15', torsoColor: '#059669', dialogText: 'Welcome explorer!' } }]);
           else if (kind === 'guard') this.spawnPrefabList([{ name: 'GuardNPC', shape: 'Block', size: [2.5, 5, 2.5], color: '#dc2626', behavior: 'NPC', params: { name: 'Guard', hp: 100, speed: 13, torsoColor: '#dc2626' } }]);
-          else if (kind === 'vehicle') this.spawnPrefabList([{ name: 'GekkyRover', shape: 'Block', size: [5.5, 2.4, 9.5], color: '#00d2ff', material: 'Metal', behavior: 'Vehicle', params: { maxSpeed: 58, turnSpeed: 2.3 } }]);
+          else if (kind === 'vehicle') this.spawnPrefabList([{ name: 'LahmacunRover', shape: 'Block', size: [5.5, 2.4, 9.5], color: '#00d2ff', material: 'Metal', behavior: 'Vehicle', params: { maxSpeed: 58, turnSpeed: 2.3 } }]);
         };
       });
 
@@ -560,7 +560,7 @@
           idePane?.classList.remove('hidden');
           document.getElementById('ide-script-title').textContent = `${rt.data.name}.gekky`;
           const ta = document.getElementById('script-textarea');
-          ta.value = rt.data.script || `-- GekkyScript for ${rt.data.name}\npart.Touched:Connect(function(player)\n  print('${rt.data.name} touched!');\n}\n`;
+          ta.value = rt.data.script || `-- LahmacunScript for ${rt.data.name}\npart.Touched:Connect(function(player)\n  print('${rt.data.name} touched!');\n}\n`;
           this._updateIdeLineNumbers();
         }
       }
@@ -698,7 +698,7 @@
       this.selectPart('__workspace__');
       this.refreshExplorer();
       this.renderDocTabs();
-      this.engine.log(`Gekky Studio Ready: "${this.engine.worldData.meta.title}"`, 'success');
+      this.engine.log(`Lahmacun Studio Ready: "${this.engine.worldData.meta.title}"`, 'success');
     }
 
     closeStudio() {
@@ -787,7 +787,7 @@
         }));
         this.engine.worldData.parts.push(pData);
         this.engine.addPartToScene(pData);
-        window.GekkyAuth?.sendWs({ type: 'studio_op', op: { kind: 'add', part: pData } });
+        window.LahmacunAuth?.sendWs({ type: 'studio_op', op: { kind: 'add', part: pData } });
         lastId = pData.id;
       });
       this.refreshExplorer();
@@ -950,7 +950,7 @@
 
       box.innerHTML = `
         <button id="btn-open-script" class="btn ${hasScript ? 'btn-play' : 'btn-accent'}" style="width:100%;justify-content:center;margin-bottom:4px;font-size:12px">
-          📜 ${hasScript ? 'Edit GekkyScript' : '+ Add GekkyScript'}
+          📜 ${hasScript ? 'Edit LahmacunScript' : '+ Add LahmacunScript'}
         </button>
         <div class="prop-row"><label>Name</label><input id="pr-name" class="prop-input" value="${d.name}"></div>
         <div class="prop-row"><label>Shape</label>
@@ -1075,18 +1075,18 @@
       if (!this.engine.worldData) return;
       this.saveProject();
       const meta = this.engine.worldData.meta;
-      const res = await window.GekkyAuth.publishStudioGame({
+      const res = await window.LahmacunAuth.publishStudioGame({
         id: meta.id,
-        title: meta.title || 'My Gekky World',
-        description: meta.description || 'Created in Gekky Studio',
+        title: meta.title || 'My Lahmacun World',
+        description: meta.description || 'Created in Lahmacun Studio',
         category: meta.category || 'adventure',
         world: this.engine.worldData
       });
       if (res?.ok) {
         meta.id = res.gameId;
         window.SFX?.victory();
-        this.engine.log(`🚀 Published "${meta.title}" to Gekky Blox Discover (${res.gameId})!`, 'success');
-        this.engine.toast(`🚀 Published "${meta.title}" to Gekky Blox!`);
+        this.engine.log(`🚀 Published "${meta.title}" to Lahmacun Blox Discover (${res.gameId})!`, 'success');
+        this.engine.toast(`🚀 Published "${meta.title}" to Lahmacun Blox!`);
         await this.app.refreshGamesCatalog();
       }
     }

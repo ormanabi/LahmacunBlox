@@ -43,10 +43,10 @@ public sealed class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
 
 #if STUDIO_BUILD
-        Text = "GEKKY STUDIO — Next-Gen 3D Game Engine & AI Suite";
+        Text = "LAHMACUN STUDIO — Next-Gen 3D Game Engine & AI Suite";
         LoadEmbeddedIcon("web/studio.ico");
 #else
-        Text = "GEKKY BLOX — Next-Gen Gaming Universe";
+        Text = "LAHMACUN BLOX — Next-Gen Gaming Universe";
         LoadEmbeddedIcon("web/game.ico");
 #endif
 
@@ -130,8 +130,8 @@ public sealed class MainForm : Form
 
         // Check side-by-side <ExeName>.blox for exported standalone .EXE games!
         string exeBase = Path.GetFileNameWithoutExtension(_exePath);
-        if (!string.Equals(exeBase, "GekkyBlox", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(exeBase, "GekkyBloxStudio", StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(exeBase, "LahmacunBlox", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(exeBase, "LahmacunBloxStudio", StringComparison.OrdinalIgnoreCase))
         {
             string sidecarBlox = Path.Combine(_exeDir, exeBase + ".blox");
             if (File.Exists(sidecarBlox))
@@ -144,7 +144,7 @@ public sealed class MainForm : Form
                     if (doc.RootElement.TryGetProperty("meta", out var meta) &&
                         meta.TryGetProperty("title", out var tProp))
                     {
-                        Text = $"{tProp.GetString()} — GekkyBlox";
+                        Text = $"{tProp.GetString()} — LahmacunBlox";
                     }
                 }
                 catch { }
@@ -165,7 +165,7 @@ public sealed class MainForm : Form
             string exeBase = Path.GetFileNameWithoutExtension(_exePath);
             string userDataDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "GekkyBlox",
+                "LahmacunBlox",
                 "RuntimeProfile_" + exeBase
             );
             Directory.CreateDirectory(userDataDir);
@@ -285,14 +285,24 @@ public sealed class MainForm : Form
                 {
                     using var ofd = new OpenFileDialog
                     {
-                        Title = "BloxVerse Dünyası Aç (.blox)",
-                        Filter = "BloxVerse Dünya Dosyası (*.blox;*.json)|*.blox;*.json",
+                        Title = "Open world (.blox) or Roblox file (.rbxl / .rbxm / .rbxlx / .rbxmx)",
+                        Filter = "World & Roblox files|*.blox;*.json;*.rbxl;*.rbxm;*.rbxlx;*.rbxmx|All files (*.*)|*.*",
                         InitialDirectory = _worldsDir
                     };
                     if (ofd.ShowDialog(this) == DialogResult.OK)
                     {
-                        string content = File.ReadAllText(ofd.FileName, Encoding.UTF8);
-                        Reply(reqId, new { ok = true, json = content });
+                        string ext = Path.GetExtension(ofd.FileName).ToLowerInvariant();
+                        string fname = Path.GetFileName(ofd.FileName);
+                        if (ext == ".blox" || ext == ".json")
+                        {
+                            string content = File.ReadAllText(ofd.FileName, Encoding.UTF8);
+                            Reply(reqId, new { ok = true, json = content, name = fname });
+                        }
+                        else
+                        {
+                            byte[] bytes = File.ReadAllBytes(ofd.FileName);
+                            Reply(reqId, new { ok = true, base64 = Convert.ToBase64String(bytes), name = fname });
+                        }
                     }
                     else
                     {
@@ -318,8 +328,8 @@ public sealed class MainForm : Form
                         string targetExe = sfd.FileName;
                         string targetBlox = Path.ChangeExtension(targetExe, ".blox");
 
-                        // Prefer copying GekkyBlox.exe if located next to GekkyBloxStudio.exe so exported games get the red game icon
-                        string sourceRunner = Path.Combine(_exeDir, "GekkyBlox.exe");
+                        // Prefer copying LahmacunBlox.exe if located next to LahmacunBloxStudio.exe so exported games get the red game icon
+                        string sourceRunner = Path.Combine(_exeDir, "LahmacunBlox.exe");
                         if (!File.Exists(sourceRunner)) sourceRunner = _exePath;
 
                         File.Copy(sourceRunner, targetExe, overwrite: true);

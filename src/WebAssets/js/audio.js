@@ -1,4 +1,4 @@
-// GekkyBlox Procedural WebAudio Synthesizer with Live Master Volume Mixer
+// LahmacunBlox Procedural WebAudio Synthesizer with Live Master Volume Mixer
 (function () {
   class SoundEngine {
     constructor() {

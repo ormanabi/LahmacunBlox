@@ -1,4 +1,4 @@
-/* ==================== GEKKY BLOX — NEXT-GEN ORIGINAL UI (DARK & LIGHT THEMES, FLUID ANIMATIONS, MOBILE APK & VR) ==================== */
+/* ==================== LAHMACUN BLOX — NEXT-GEN ORIGINAL UI (DARK & LIGHT THEMES, FLUID ANIMATIONS, MOBILE APK & VR) ==================== */
 :root {
   --gb-bg: #0b0f17;
   --gb-surface: #111827;
@@ -65,7 +65,7 @@ body, html {
 #viewport-container canvas { display: block; width: 100%; height: 100%; }
 .hidden { display: none !important; }
 
-/* ==================== ORIGINAL GEKKY BLOX HEXAGONAL PRISM LOGO ==================== */
+/* ==================== ORIGINAL LAHMACUN BLOX HEXAGONAL PRISM LOGO ==================== */
 .gekky-logo-mark {
   width: 34px;
   height: 34px;
@@ -82,7 +82,7 @@ body, html {
   flex-shrink: 0;
 }
 .gekky-logo-mark::after {
-  content: 'G';
+  content: 'L';
   letter-spacing: -1px;
   text-shadow: 0 2px 6px rgba(0,0,0,0.35);
 }
@@ -926,7 +926,7 @@ body.studio-play-active #play-hud { top: 112px; }
   gap: 12px;
 }
 
-/* ==================== GEKKY STUDIO IDE ==================== */
+/* ==================== LAHMACUN STUDIO IDE ==================== */
 #studio-ui {
   position: fixed;
   inset: 0;
@@ -1131,3 +1131,73 @@ body.studio-play-active #play-hud { top: 112px; }
   .gb-sidebar { flex-direction: row; overflow-x: auto; border-right: none; border-top: 1px solid var(--gb-border); padding: 6px; }
   .avatar-layout, .social-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ==================== NOTICE TOAST + MUSIC ==================== */
+.gb-notice {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 90;
+  background: #111827; color: #fff; border: 1px solid #10b981; padding: 12px 18px;
+  border-radius: 10px; font-weight: 700; font-size: 13px; max-width: 80vw; box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  animation: fadeUp .25s ease;
+}
+.music-active { outline: 2px solid #34d399; }
+
+/* ==================== CLASSIC 2008 CATALOG THEME ==================== */
+[data-theme="classic"] {
+  --gb-bg: #ffffff; --gb-surface: #ffffff; --gb-card: #f3f3f3; --gb-hover: #e4ecf9; --gb-input: #ffffff;
+  --gb-border: rgba(0, 0, 0, 0.3); --gb-primary: #2f8f25; --gb-primary-hover: #3fae33;
+  --gb-secondary: #2c5aa0; --gb-violet: #6a4bb0; --gb-gold: #7a5a00; --gb-danger: #c0392b;
+  --gb-text: #111111; --gb-muted: #555555; --gb-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  --font: Verdana, Arial, 'Segoe UI', sans-serif;
+}
+[data-theme="classic"] body { font-size: 13px; }
+[data-theme="classic"] #hub-screen { grid-template-columns: 200px 1fr; }
+[data-theme="classic"] .gb-topbar {
+  background: linear-gradient(#7aa3dc, #3f6db3 55%, #33609f); border-bottom: 2px solid #1f3f7a; color: #fff;
+}
+[data-theme="classic"] .gb-topbar > div > strong { color: #fff; text-shadow: 1px 1px 0 #1f3f7a; }
+[data-theme="classic"] .gb-search-box input { border-radius: 2px; border: 1px solid #6b6b6b; }
+[data-theme="classic"] .gb-topbar-right .active-username-label { color: #111; }
+[data-theme="classic"] #server-status-pill { color: #fff !important; }
+[data-theme="classic"] .coin-pill { background: #fff6d6; border: 1px solid #c9a227; color: #7a5a00; border-radius: 3px; }
+[data-theme="classic"] .gb-sidebar { background: #fff; border-right: 1px solid #bbb; padding: 14px 10px; gap: 2px; }
+[data-theme="classic"] .nav-btn { border-radius: 0; padding: 5px 6px; font-size: 13px; color: #0033cc; font-weight: 400; }
+[data-theme="classic"] .nav-btn:hover { background: transparent; text-decoration: underline; transform: none; color: #0033cc; }
+[data-theme="classic"] .nav-btn.active { background: transparent; color: #000; font-weight: 700; }
+[data-theme="classic"] .nav-btn.active::before { content: '■'; color: #cc2200; font-size: 9px; margin-right: 2px; }
+[data-theme="classic"] .nav-studio-btn { border-radius: 3px; background: linear-gradient(#6fb866, #2e8a24); border: 1px solid #1c5e15; box-shadow: none; }
+[data-theme="classic"] .hub-main { padding: 16px 22px; background: #fff; }
+[data-theme="classic"] .hero-card { background: #eaf1fb; border: 1px solid #9db4d6; border-radius: 0; }
+[data-theme="classic"] .hero-card h1 { color: #1d3f7a; font-size: 24px; }
+[data-theme="classic"] .hero-card p { color: #333; }
+[data-theme="classic"] .btn {
+  border-radius: 3px; background: linear-gradient(#ffffff, #dcdcdc); border: 1px solid #7d7d7d; color: #111;
+  box-shadow: inset 0 1px 0 #fff; font-weight: 700;
+}
+[data-theme="classic"] .btn:hover { background: linear-gradient(#fff, #cfd9ea); transform: none; }
+[data-theme="classic"] .btn-play { background: linear-gradient(#7fd072, #2f8f25); border: 1px solid #1c5e15; color: #fff; box-shadow: none; text-shadow: 0 1px 0 rgba(0,0,0,.35); }
+[data-theme="classic"] .btn-play:hover { background: linear-gradient(#96e08a, #37a52c); }
+[data-theme="classic"] .btn-accent { background: linear-gradient(#7aa3dc, #2f5fa8); border: 1px solid #1f3f7a; color: #fff; }
+[data-theme="classic"] .btn-danger { background: linear-gradient(#f08a7e, #c0392b); border: 1px solid #8c2418; color: #fff; }
+[data-theme="classic"] .pill-btn { border-radius: 2px; background: #f3f3f3; color: #0033cc; border: 1px solid #999; }
+[data-theme="classic"] .pill-btn.active, [data-theme="classic"] .pill-btn:hover { background: #3f6db3; color: #fff; border-color: #1f3f7a; }
+[data-theme="classic"] .game-card { border-radius: 0; border: 1px solid #aaa; box-shadow: none; background: #fff; }
+[data-theme="classic"] .game-card:hover { transform: none; border-color: #3f6db3; box-shadow: 0 0 0 1px #3f6db3; }
+[data-theme="classic"] .game-thumb { height: 140px; }
+[data-theme="classic"] .game-card-title { font-size: 13px; color: #0033cc; font-weight: 700; }
+[data-theme="classic"] .game-badge { border-radius: 0; }
+[data-theme="classic"] .stat-box, [data-theme="classic"] .shop-card, [data-theme="classic"] .social-col,
+[data-theme="classic"] .avatar-controls-panel, [data-theme="classic"] .pixel-editor-wrap,
+[data-theme="classic"] .login-card, [data-theme="classic"] .esc-shell, [data-theme="classic"] .esc-confirm-card { border-radius: 0; }
+[data-theme="classic"] .shop-card:hover { transform: none; }
+[data-theme="classic"] .shop-icon-box { border-radius: 0; background: #f3f3f3; }
+[data-theme="classic"] .shop-price-tag { background: #fff; color: #7a5a00; border: 1px solid #c9a227; border-radius: 0; }
+[data-theme="classic"] .stat-box .val { color: #2f8f25; }
+[data-theme="classic"] .avatar-preview-box { background: radial-gradient(circle at 50% 40%, #dfe9f7, #9fb6d9); border-radius: 0; }
+[data-theme="classic"] #login-screen { background: linear-gradient(#cfe0f5, #ffffff 60%); }
+[data-theme="classic"] .login-brand-title { background: none; -webkit-text-fill-color: initial; color: #1d3f7a; }
+[data-theme="classic"] .login-tabs, [data-theme="classic"] .login-tab { border-radius: 0; }
+[data-theme="classic"] .gb-input { border-radius: 2px; }
+[data-theme="classic"] .web-download-bar { border-radius: 0; background: linear-gradient(#7aa3dc, #3f6db3); }
+[data-theme="classic"] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
+[data-theme="classic"] .esc-tabs { background: #e9edf3; }

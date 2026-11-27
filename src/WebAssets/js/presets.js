@@ -1,5 +1,5 @@
-// GEKKY BLOX Official Starter Worlds: ONLY Classic Baseplate & Interactive Tutorial Island!
-// (All other games on the platform are built & published exclusively via Gekky Studio!)
+// LAHMACUN BLOX Official Starter Worlds: ONLY Classic Baseplate & Interactive Tutorial Island!
+// (All other games on the platform are built & published exclusively via Lahmacun Studio!)
 (function () {
   let _uid = 1;
   function p(overrides) {
@@ -27,8 +27,8 @@
     const parts = [
       p({ name: 'Baseplate', position: [0, 0, 0], size: [256, 2, 256], color: '#475569', material: 'Plastic' }),
       p({ name: 'SpawnLocation', position: [0, 1.3, 0], size: [8, 0.6, 8], color: '#10b981', behavior: 'SpawnLocation' }),
-      // Driveable Gekky Sports Rover parked nearby for testing physics & driving!
-      p({ name: 'GekkyRover', position: [14, 2.8, -10], size: [5.5, 2.4, 9.5], color: '#00d2ff', material: 'Metal', behavior: 'Vehicle', params: { maxSpeed: 54, turnSpeed: 2.3 } })
+      // Driveable Lahmacun Sports Rover parked nearby for testing physics & driving!
+      p({ name: 'LahmacunRover', position: [14, 2.8, -10], size: [5.5, 2.4, 9.5], color: '#00d2ff', material: 'Metal', behavior: 'Vehicle', params: { maxSpeed: 54, turnSpeed: 2.3 } })
     ];
 
     return {
@@ -37,9 +37,9 @@
         titleKey: 'world_baseplate_title',
         descKey: 'world_baseplate_desc',
         title: 'Classic Baseplate',
-        author: 'Gekky Blox',
+        author: 'Lahmacun Blox',
         category: 'sandbox',
-        description: 'Clean 256x256 studded Baseplate with a driveable Gekky Rover. Open Gekky Studio to build and publish your own worlds!',
+        description: 'Clean 256x256 studded Baseplate with a driveable Lahmacun Rover. Open Lahmacun Studio to build and publish your own worlds!',
         sky: 'day',
         gravity: 115,
         walkSpeed: 21,
@@ -53,7 +53,7 @@
     };
   }
 
-  // ==================== 2. INTERACTIVE GEKKY BLOX TUTORIAL ====================
+  // ==================== 2. INTERACTIVE LAHMACUN BLOX TUTORIAL ====================
   function createTutorialWorld() {
     _uid = 300;
     const parts = [];
@@ -80,12 +80,12 @@
       }
     }));
 
-    // Step 2: Movement, Jump Pads & Gekky Coin Collection Bridge
+    // Step 2: Movement, Jump Pads & Lahmacun Coin Collection Bridge
     parts.push(p({ name: 'BridgeWalkway', position: [0, 0.5, -46], size: [12, 1.5, 28], color: '#334155', material: 'Plastic' }));
     for (let i = 0; i < 5; i++) {
       const z = -36 - i * 5;
       parts.push(p({
-        name: `GekkyCoin_${i + 1}`,
+        name: `LahmacunCoin_${i + 1}`,
         shape: 'Cylinder',
         position: [0, 3.2, z],
         size: [2.0, 0.45, 2.0],
@@ -129,10 +129,10 @@
         id: 'builtin_tutorial',
         titleKey: 'world_tutorial_title',
         descKey: 'world_tutorial_desc',
-        title: 'Gekky Blox Interactive Tutorial',
-        author: 'Gekky Blox',
+        title: 'Lahmacun Blox Interactive Tutorial',
+        author: 'Lahmacun Blox',
         category: 'tutorial',
-        description: 'Learn movement, R6/R15 animation, quests, Jetpack flight, vehicle driving, VR mode, and how to publish your own games in Gekky Studio!',
+        description: 'Learn movement, R6/R15 animation, quests, Jetpack flight, vehicle driving, VR mode, and how to publish your own games in Lahmacun Studio!',
         sky: 'day',
         gravity: 115,
         walkSpeed: 21,

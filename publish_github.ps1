@@ -11,7 +11,7 @@ if (!(Get-Command gh -ErrorAction SilentlyContinue)) {
     }
 }
 
-Write-Host "=== GekkyBlox GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
+Write-Host "=== LahmacunBlox GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
 $ErrorActionPreference = "Continue"
 & $ghExe auth status >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
@@ -23,35 +23,35 @@ if ($LASTEXITCODE -ne 0) {
 $owner = (& $ghExe api user --jq .login).Trim()
 Write-Host "GitHub Kullanıcısı: $owner" -ForegroundColor Green
 
-& $ghExe repo view "$owner/GekkyBlox" >$null 2>&1
+& $ghExe repo view "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe repo create GekkyBlox --public --source=. --remote=origin --push --description "GEKKY BLOX — Next-Generation 3D Gaming Universe, Gekky Studio, VR & Android Platform (.EXE + .APK + Web)"
+    & $ghExe repo create LahmacunBlox --public --source=. --remote=origin --push --description "LAHMACUN BLOX — Next-Generation 3D Gaming Universe, Lahmacun Studio, VR & Android Platform (.EXE + .APK + Web)"
 } else {
     git remote remove origin >$null 2>&1
-    git remote add origin "https://github.com/$owner/GekkyBlox.git"
+    git remote add origin "https://github.com/$owner/LahmacunBlox.git"
     git push -u origin main --force
 }
 
 Write-Host "GitHub Pages (/docs) aktifleştiriliyor..." -ForegroundColor Cyan
-& $ghExe api "repos/$owner/GekkyBlox/pages" -X POST -f "source[branch]=main" -f "source[path]=/docs" >$null 2>&1
+& $ghExe api "repos/$owner/LahmacunBlox/pages" -X POST -f "source[branch]=main" -f "source[path]=/docs" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe api "repos/$owner/GekkyBlox/pages" -X PUT -f "source[branch]=main" -f "source[path]=/docs" >$null 2>&1
+    & $ghExe api "repos/$owner/LahmacunBlox/pages" -X PUT -f "source[branch]=main" -f "source[path]=/docs" >$null 2>&1
 }
 
 Write-Host "GitHub Release v3.0.0 (.EXE ve .APK dosyaları) yükleniyor..." -ForegroundColor Cyan
-$releaseAssets = @("$PSScriptRoot\GekkyBlox.exe", "$PSScriptRoot\GekkyBloxStudio.exe")
-if (Test-Path "$PSScriptRoot\GekkyBlox.apk") {
-    $releaseAssets += "$PSScriptRoot\GekkyBlox.apk"
+$releaseAssets = @("$PSScriptRoot\LahmacunBlox.exe", "$PSScriptRoot\LahmacunBloxStudio.exe")
+if (Test-Path "$PSScriptRoot\LahmacunBlox.apk") {
+    $releaseAssets += "$PSScriptRoot\LahmacunBlox.apk"
 }
-& $ghExe release view v3.0.0 --repo "$owner/GekkyBlox" >$null 2>&1
+& $ghExe release view v3.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe release create v3.0.0 @releaseAssets --repo "$owner/GekkyBlox" --title "GEKKY BLOX & Gekky Studio v3.0.0 (.EXE + .APK + VR)" --notes "GEKKY BLOX v3.0.0 Tam Sürüm: GekkyBlox.exe (Windows Masaüstü İstemcisi + VR + R6/R15 + Gekky Coin), GekkyBloxStudio.exe (3D Oyun Motoru + Terrain + AI + GekkyScript IDE) ve GekkyBlox.apk (Android Mobil & VR Paketi)."
+    & $ghExe release create v3.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LAHMACUN BLOX & Lahmacun Studio v3.0.0 (.EXE + .APK + VR)" --notes "LAHMACUN BLOX v3.0.0 Tam Sürüm: LahmacunBlox.exe (Windows Masaüstü İstemcisi + VR + R6/R15 + Lahmacun Coin), LahmacunBloxStudio.exe (3D Oyun Motoru + Terrain + AI + LahmacunScript IDE) ve LahmacunBlox.apk (Android Mobil & VR Paketi)."
 } else {
-    & $ghExe release upload v3.0.0 @releaseAssets --clobber --repo "$owner/GekkyBlox"
+    & $ghExe release upload v3.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
 }
 
-$repoUrl = "https://github.com/$owner/GekkyBlox"
-$siteUrl = "https://$owner.github.io/GekkyBlox/"
+$repoUrl = "https://github.com/$owner/LahmacunBlox"
+$siteUrl = "https://$owner.github.io/LahmacunBlox/"
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Green
 Write-Host "BAŞARIYLA YAYINLANDI!" -ForegroundColor Green

@@ -1,4 +1,4 @@
-// GEKKY BLOX Advanced 3D Avatar System: True Distinct R6 (6-Part) & R15 (15-Joint Articulated) + Hair, Hats, Shirts, Shoes, Animation Packs & Marketplace!
+// LAHMACUN BLOX Advanced 3D Avatar System: True Distinct R6 (6-Part) & R15 (15-Joint Articulated) + Hair, Hats, Shirts, Shoes, Animation Packs & Marketplace!
 (function () {
   const DEFAULT_AVATAR = {
     name: 'Player',

@@ -1,10 +1,10 @@
-// GEKKY BLOX Full-Stack Client SDK: Auth (Protected Founder "Gekdake"), Gekky Coin Economy, Social, Admin & WebSocket Multiplayer
+// LAHMACUN BLOX Full-Stack Client SDK: Auth (Protected Founder "Gekdake"), Lahmacun Coin Economy, Social, Admin & WebSocket Multiplayer
 (function () {
   // SHA-256("gekdake::Banana 2015::gekky_v3") — Zero plaintext password stored in client!
   const FOUNDER_SHA256 = '76b0f4e2ec99a6db3df537eb313e2c60f9705148241de04b488a1d7df029224e';
 
   const DEFAULT_SETTINGS = {
-    theme: 'dark', // dark | light
+    theme: 'classic', // classic | dark | light
     cameraMode: 'classic',
     shiftLockEnabled: true,
     sensitivity: 1.0,
@@ -66,14 +66,14 @@
   }
 
   // Detect live backend URL (either served from port 4777 or running alongside Desktop .EXE on localhost:4777)
-  let API_BASE = localStorage.getItem('gekkyblox_server_url') || 'http://localhost:4777';
+  let API_BASE = localStorage.getItem('lahmacunblox_server_url') || 'http://localhost:4777';
   if (location.protocol.startsWith('http') && location.port === '4777') {
     API_BASE = location.origin;
   }
 
   let serverOnline = false;
   let activeUser = null;
-  let authToken = localStorage.getItem('gekkyblox_jwt') || '';
+  let authToken = localStorage.getItem('lahmacunblox_jwt') || '';
   let wsConn = null;
   let wsCallbacks = {};
 
@@ -101,7 +101,7 @@
   // Local Mirror Store (when offline on Android APK or offline PC)
   function getLocalDB() {
     try {
-      const raw = localStorage.getItem('gekkyblox_offline_db_v3');
+      const raw = localStorage.getItem('lahmacunblox_offline_db_v3');
       if (raw) return JSON.parse(raw);
     } catch (_) {}
     const init = {
@@ -113,7 +113,7 @@
           pwHash: FOUNDER_SHA256,
           role: 'admin',
           badges: ['FOUNDER', 'ADMIN', 'VERIFIED', 'CREATOR'],
-          bio: 'Founder & Architect of Gekky Blox.',
+          bio: 'Founder & Architect of Lahmacun Blox.',
           gekkyCoins: 250000,
           xp: 5000,
           level: 25,
@@ -131,16 +131,16 @@
       },
       publishedGames: [],
       transactions: [],
-      groups: [{ id: 1, name: 'Gekky Blox Official Creators', description: 'Official creator hub', owner_name: 'Gekdake', members_count: 1 }],
+      groups: [{ id: 1, name: 'Lahmacun Blox Official Creators', description: 'Official creator hub', owner_name: 'Gekdake', members_count: 1 }],
       messages: [],
       reports: []
     };
-    localStorage.setItem('gekkyblox_offline_db_v3', JSON.stringify(init));
+    localStorage.setItem('lahmacunblox_offline_db_v3', JSON.stringify(init));
     return init;
   }
 
   function saveLocalDB(dbObj) {
-    try { localStorage.setItem('gekkyblox_offline_db_v3', JSON.stringify(dbObj)); } catch (_) {}
+    try { localStorage.setItem('lahmacunblox_offline_db_v3', JSON.stringify(dbObj)); } catch (_) {}
   }
 
   async function restoreSession() {
@@ -152,7 +152,7 @@
         return activeUser;
       }
     }
-    const localKey = localStorage.getItem('gekkyblox_local_session_user');
+    const localKey = localStorage.getItem('lahmacunblox_local_session_user');
     if (localKey) {
       const ldb = getLocalDB();
       if (ldb.users[localKey]) {
@@ -172,8 +172,8 @@
       if (!remote.ok) return remote;
       authToken = remote.token;
       activeUser = remote.user;
-      localStorage.setItem('gekkyblox_jwt', authToken);
-      localStorage.setItem('gekkyblox_local_session_user', clean.toLowerCase());
+      localStorage.setItem('lahmacunblox_jwt', authToken);
+      localStorage.setItem('lahmacunblox_local_session_user', clean.toLowerCase());
       connectMultiplayerSocket();
       return { ok: true, user: activeUser };
     }
@@ -187,7 +187,7 @@
     if (u.banned) return { ok: false, errorKey: 'err_account_banned' };
 
     activeUser = u;
-    localStorage.setItem('gekkyblox_local_session_user', clean.toLowerCase());
+    localStorage.setItem('lahmacunblox_local_session_user', clean.toLowerCase());
     return { ok: true, user: activeUser };
   }
 
@@ -202,8 +202,8 @@
       if (!remote.ok) return remote;
       authToken = remote.token;
       activeUser = remote.user;
-      localStorage.setItem('gekkyblox_jwt', authToken);
-      localStorage.setItem('gekkyblox_local_session_user', clean.toLowerCase());
+      localStorage.setItem('lahmacunblox_jwt', authToken);
+      localStorage.setItem('lahmacunblox_local_session_user', clean.toLowerCase());
       connectMultiplayerSocket();
       return { ok: true, user: activeUser };
     }
@@ -228,18 +228,18 @@
       avatar: Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, { name: clean })
     };
     ldb.users[clean.toLowerCase()] = newUser;
-    ldb.transactions.unshift({ id: 1, type: 'welcome_bonus', amount: 600, note: 'Welcome to Gekky Blox!', created_at: new Date().toISOString() });
+    ldb.transactions.unshift({ id: 1, type: 'welcome_bonus', amount: 600, note: 'Welcome to Lahmacun Blox!', created_at: new Date().toISOString() });
     saveLocalDB(ldb);
     activeUser = newUser;
-    localStorage.setItem('gekkyblox_local_session_user', clean.toLowerCase());
+    localStorage.setItem('lahmacunblox_local_session_user', clean.toLowerCase());
     return { ok: true, user: activeUser };
   }
 
   function logout() {
     activeUser = null;
     authToken = '';
-    localStorage.removeItem('gekkyblox_jwt');
-    localStorage.removeItem('gekkyblox_local_session_user');
+    localStorage.removeItem('lahmacunblox_jwt');
+    localStorage.removeItem('lahmacunblox_local_session_user');
     if (wsConn) { try { wsConn.close(); } catch (_) {} wsConn = null; }
   }
 
@@ -377,17 +377,17 @@
 
   function loadSettings() {
     try {
-      const raw = localStorage.getItem('gekkyblox_settings_v3');
+      const raw = localStorage.getItem('lahmacunblox_settings_v3');
       if (raw) return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
     } catch (_) {}
     return Object.assign({}, DEFAULT_SETTINGS);
   }
 
   function saveSettings(s) {
-    try { localStorage.setItem('gekkyblox_settings_v3', JSON.stringify(s)); } catch (_) {}
+    try { localStorage.setItem('lahmacunblox_settings_v3', JSON.stringify(s)); } catch (_) {}
   }
 
-  window.GekkyAuth = {
+  window.LahmacunAuth = {
     isServerOnline: () => serverOnline,
     getCurrentAccount: () => activeUser,
     isAdmin: () => !!(activeUser && (activeUser.role === 'admin' || activeUser.role === 'moderator')),

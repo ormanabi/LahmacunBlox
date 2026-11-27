@@ -1,4 +1,4 @@
-// GEKKY BLOX — 100% Complete & Accurate Multi-Language Localization System
+// LAHMACUN BLOX — 100% Complete & Accurate Multi-Language Localization System
 // Zero untranslated strings: Exhaustive EN & TR dictionaries + DE, FR, ES, RU, AZ, JA, KO, AR
 (function () {
   const LANGUAGES = [
@@ -20,15 +20,15 @@
     signup_tab: 'Sign Up',
     username_ph: 'Username',
     password_ph: 'Password',
-    login_btn: 'Sign In to Gekky Blox',
+    login_btn: 'Sign In to Lahmacun Blox',
     signup_btn: 'Create Account',
-    auth_tagline: 'Create worlds in Gekky Studio, customize R6 & R15 avatars, connect with friends, and play across PC, Mobile APK & VR.',
+    auth_tagline: 'Create worlds in Lahmacun Studio, customize R6 & R15 avatars, connect with friends, and play across PC, Mobile APK & VR.',
     err_invalid_credentials: 'Invalid username or password.',
     err_account_banned: 'This account has been suspended.',
     err_username_format: 'Username must be 3–20 alphanumeric characters.',
     err_password_short: 'Password must be at least 4 characters.',
     err_username_taken: 'That username is already taken.',
-    err_not_enough_coins: 'Not enough Gekky Coins (GC)!',
+    err_not_enough_coins: 'Not enough Lahmacun Coins (GC)!',
     err_founder_only: 'Exclusive to verified Founder.',
     err_admin_only: 'Authorized Administrators only.',
 
@@ -36,10 +36,10 @@
     nav_discover: 'Discover',
     nav_avatar: 'Avatar',
     nav_marketplace: 'Marketplace',
-    nav_economy: 'Gekky Coin',
+    nav_economy: 'Lahmacun Coin',
     nav_social: 'Social & Groups',
     nav_creations: 'My Creations',
-    nav_studio: 'Open Gekky Studio',
+    nav_studio: 'Open Lahmacun Studio',
     nav_admin: 'Admin Panel',
     nav_logout: 'Sign Out',
     search_ph: 'Search games, creators, or genres...',
@@ -47,12 +47,12 @@
     theme_light: 'Light',
     server_online: 'Multiplayer Online',
     server_local: 'Local Mode',
-    dl_banner_text: 'Download Gekky Blox for Windows (.EXE), Gekky Studio (.EXE), or Android Mobile & VR (.APK)!',
+    dl_banner_text: 'Download Lahmacun Blox for Windows (.EXE), Lahmacun Studio (.EXE), or Android Mobile & VR (.APK)!',
 
     // Discover & Game Details
     hero_title: 'Build Everything. Play Everywhere.',
-    hero_desc: 'Start in Classic Baseplate or the Interactive Tutorial. Every new game on Gekky Blox is crafted and published by creators like you inside Gekky Studio!',
-    hero_cta_studio: 'Create in Gekky Studio',
+    hero_desc: 'Start in Classic Baseplate or the Interactive Tutorial. Every new game on Lahmacun Blox is crafted and published by creators like you inside Lahmacun Studio!',
+    hero_cta_studio: 'Create in Lahmacun Studio',
     hero_cta_tutorial: 'Play Tutorial',
     filter_all: 'All Games',
     filter_popular: 'Popular',
@@ -67,11 +67,11 @@
     cat_racing: 'Vehicles & Racing',
     cat_obby: 'Parkour',
     cat_roleplay: 'Roleplay',
-    studio_required_note: 'Game creation requires Gekky Studio. Publish from Studio to list your game here!',
-    world_tutorial_title: 'Gekky Blox Interactive Tutorial',
-    world_tutorial_desc: 'Master movement, R6/R15 rigs, quests, Jetpack flight, vehicle driving, VR mode, and learn how to publish games in Gekky Studio!',
+    studio_required_note: 'Game creation requires Lahmacun Studio. Publish from Studio to list your game here!',
+    world_tutorial_title: 'Lahmacun Blox Interactive Tutorial',
+    world_tutorial_desc: 'Master movement, R6/R15 rigs, quests, Jetpack flight, vehicle driving, VR mode, and learn how to publish games in Lahmacun Studio!',
     world_baseplate_title: 'Classic Baseplate',
-    world_baseplate_desc: 'Clean 256x256 studded sandbox Baseplate with a driveable Gekky Sports Rover. Open Gekky Studio to create your own experience!',
+    world_baseplate_desc: 'Clean 256x256 studded sandbox Baseplate with a driveable Lahmacun Sports Rover. Open Lahmacun Studio to create your own experience!',
     badge_official_tutorial: 'OFFICIAL TUTORIAL',
     badge_starter_sandbox: 'STARTER BASEPLATE',
     badge_community_game: 'STUDIO PUBLISHED',
@@ -125,7 +125,7 @@
     none_opt: 'None',
 
     // Marketplace & Items
-    market_title: 'Gekky Coin Marketplace',
+    market_title: 'Lahmacun Coin Marketplace',
     mcat_all: 'All Items',
     mcat_hat: 'Hats & Hair',
     mcat_wear: 'Wings, Shoes & Anim',
@@ -138,7 +138,7 @@
     item_founder_crown: 'Founder Sovereign Crown',
     item_quantum_wings: 'Quantum Founder Wings',
     item_founder_aura: 'Founder Astral Lightning',
-    item_hat_visor: 'Gekky Neon Visor',
+    item_hat_visor: 'Lahmacun Neon Visor',
     item_hat_tophat: 'Executive Top Hat',
     item_hat_headphones: 'Pulse DJ Headphones',
     item_hat_valkyrie: 'Starlight Valkyrie Crest',
@@ -162,7 +162,7 @@
     item_gear_speedcoil: 'Hyper Speed Coil',
 
     // Economy & Wallet
-    eco_title: 'Gekky Coin Wallet & Creator Economy',
+    eco_title: 'Lahmacun Coin Wallet & Creator Economy',
     wallet_balance: 'Current Wallet Balance',
     dev_earnings: 'Creator Revenue Earned',
     player_level: 'Account Level & XP',
@@ -192,9 +192,9 @@
 
     // My Creations
     creations_title: 'My Studio Projects',
-    open_in_studio_hint: 'All games are built and published inside Gekky Studio.',
+    open_in_studio_hint: 'All games are built and published inside Lahmacun Studio.',
     new_project_btn: '+ New Studio Project',
-    import_project_btn: 'Import .blox File',
+    import_project_btn: 'Import .blox / .rbxl / .rbxm',
     export_exe_btn: 'Export .EXE',
     delete_btn: 'Delete',
 
@@ -222,7 +222,7 @@
     quest_explore_baseplate: 'Explore Baseplate & Test Rover',
     quest_collect_5_coins: 'Collect 50 GC on Tutorial Bridge',
     quest_reach_trophy: 'Drive Rover to Finish Trophy',
-    tut_npc_welcome: 'Welcome to Gekky Blox! Collect coins across the bridge, grab the Jetpack upstairs, and drive the Rover to the Trophy!',
+    tut_npc_welcome: 'Welcome to Lahmacun Blox! Collect coins across the bridge, grab the Jetpack upstairs, and drive the Rover to the Trophy!',
     vehicle_prompt: 'Press [E] or Tap to Drive / Exit Vehicle',
     vr_btn: 'VR Mode',
     vr_exit: 'Exit VR',
@@ -235,6 +235,15 @@
     esc_leave: 'Leave Experience',
     esc_resume: 'Resume Game',
     esc_cancel_btn: 'Dont Leave',
+    theme_classic: 'Classic 2008',
+    music_title: 'Music Player',
+    music_add: '+ Add my music files',
+    music_note: 'Add your own MP3/OGG/WAV files (for example your favorite game soundtrack). They are stored on this device only.',
+    music_builtin: 'Built-in ambient tracks and your own files',
+    music_empty: 'No tracks yet.',
+    import_report: 'Imported {n} parts. {s} Lua scripts skipped (not run). {m} meshes/unions shown as blocks.{t}',
+    import_terrain: ' Terrain skipped.',
+    import_login_first: 'Sign in first, then drop the file again.',
     esc_confirm_leave_title: 'Leave Experience?',
     esc_confirm_leave_desc: 'Press [Enter] or [L] to leave now, or [ESC] to keep playing.',
     esc_confirm_reset_title: 'Reset Character?',
@@ -257,7 +266,7 @@
     auto: 'Automatic',
     manual: 'Manual',
 
-    // Gekky Studio IDE & AI Suite
+    // Lahmacun Studio IDE & AI Suite
     st_home: 'HOME',
     st_model: 'MODEL',
     st_terrain: 'TERRAIN',
@@ -297,8 +306,8 @@
     st_toolbox: 'Toolbox',
     st_explorer: 'Explorer',
     st_properties: 'Properties',
-    st_output: 'Output & GekkyScript Console',
-    st_api_docs: 'GekkyScript API Docs'
+    st_output: 'Output & LahmacunScript Console',
+    st_api_docs: 'LahmacunScript API Docs'
   };
 
   const TR = {
@@ -307,25 +316,25 @@
     signup_tab: 'Kayıt Ol',
     username_ph: 'Kullanıcı Adı',
     password_ph: 'Şifre',
-    login_btn: 'Gekky Blox\'a Giriş Yap',
+    login_btn: 'Lahmacun Blox\'a Giriş Yap',
     signup_btn: 'Hesap Oluştur',
-    auth_tagline: 'Gekky Studio ile dünyalar kur, R6 ve R15 avatarını tasarla, arkadaşlarınla bağlan; PC (.EXE), Mobil (.APK) ve VR\'da oyna.',
+    auth_tagline: 'Lahmacun Studio ile dünyalar kur, R6 ve R15 avatarını tasarla, arkadaşlarınla bağlan; PC (.EXE), Mobil (.APK) ve VR\'da oyna.',
     err_invalid_credentials: 'Kullanıcı adı veya şifre hatalı.',
     err_account_banned: 'Bu hesap askıya alınmıştır.',
     err_username_format: 'Kullanıcı adı 3–20 harf/rakam olmalıdır.',
     err_password_short: 'Şifre en az 4 karakter olmalıdır.',
     err_username_taken: 'Bu kullanıcı adı zaten alınmış.',
-    err_not_enough_coins: 'Yetersiz Gekky Coin (GC)!',
+    err_not_enough_coins: 'Yetersiz Lahmacun Coin (GC)!',
     err_founder_only: 'Yalnızca doğrulanmış Kurucu hesabına özeldir.',
     err_admin_only: 'Yalnızca yetkili yöneticiler erişebilir.',
 
     nav_discover: 'Keşfet',
     nav_avatar: 'Avatar',
     nav_marketplace: 'Mağaza',
-    nav_economy: 'Gekky Coin',
+    nav_economy: 'Lahmacun Coin',
     nav_social: 'Sosyal & Gruplar',
     nav_creations: 'Oluşturduklarım',
-    nav_studio: 'Gekky Studio\'yu Aç',
+    nav_studio: 'Lahmacun Studio\'yu Aç',
     nav_admin: 'Yönetici Paneli',
     nav_logout: 'Çıkış Yap',
     search_ph: 'Oyunlarda, geliştiricilerde veya kategorilerde ara...',
@@ -333,11 +342,11 @@
     theme_light: 'Açık',
     server_online: 'Çok Oyunculu Çevrimiçi',
     server_local: 'Yerel Mod',
-    dl_banner_text: 'Gekky Blox Windows (.EXE), Gekky Studio (.EXE) ve Android Mobil + VR (.APK) Sürümlerini İndir!',
+    dl_banner_text: 'Lahmacun Blox Windows (.EXE), Lahmacun Studio (.EXE) ve Android Mobil + VR (.APK) Sürümlerini İndir!',
 
     hero_title: 'Hayal Et, Tasarla, Her Yerde Oyna.',
-    hero_desc: 'Klasik Baseplate veya İnteraktif Başlangıç Eğitimi ile başla. Gekky Blox üzerindeki tüm yeni oyunlar yalnızca Gekky Studio ile üretilir ve yayınlanır!',
-    hero_cta_studio: 'Gekky Studio\'da Üret',
+    hero_desc: 'Klasik Baseplate veya İnteraktif Başlangıç Eğitimi ile başla. Lahmacun Blox üzerindeki tüm yeni oyunlar yalnızca Lahmacun Studio ile üretilir ve yayınlanır!',
+    hero_cta_studio: 'Lahmacun Studio\'da Üret',
     hero_cta_tutorial: 'Eğitimi Oyna',
     filter_all: 'Tüm Oyunlar',
     filter_popular: 'Popüler',
@@ -352,11 +361,11 @@
     cat_racing: 'Araç & Yarış',
     cat_obby: 'Parkur',
     cat_roleplay: 'Rol Yapma',
-    studio_required_note: 'Oyun oluşturmak için Gekky Studio gereklidir. Studio\'dan yayınladığın oyunlar anında burada listelenir!',
-    world_tutorial_title: 'Gekky Blox İnteraktif Eğitim Adası',
-    world_tutorial_desc: 'Hareket, R6/R15 eklemler, görevler, Jetpack uçuşu, araç sürme, VR modu ve Gekky Studio ile oyun yayınlamayı öğren!',
+    studio_required_note: 'Oyun oluşturmak için Lahmacun Studio gereklidir. Studio\'dan yayınladığın oyunlar anında burada listelenir!',
+    world_tutorial_title: 'Lahmacun Blox İnteraktif Eğitim Adası',
+    world_tutorial_desc: 'Hareket, R6/R15 eklemler, görevler, Jetpack uçuşu, araç sürme, VR modu ve Lahmacun Studio ile oyun yayınlamayı öğren!',
     world_baseplate_title: 'Klasik Baseplate',
-    world_baseplate_desc: 'Sürülebilir Gekky Rover aracı içeren 256x256 başlangıç dünyası. Kendi oyununu yapmak için Gekky Studio\'yu aç!',
+    world_baseplate_desc: 'Sürülebilir Lahmacun Rover aracı içeren 256x256 başlangıç dünyası. Kendi oyununu yapmak için Lahmacun Studio\'yu aç!',
     badge_official_tutorial: 'RESMİ EĞİTİM',
     badge_starter_sandbox: 'BAŞLANGIÇ BASEPLATE',
     badge_community_game: 'STUDIO YAYINI',
@@ -408,7 +417,7 @@
     clear_btn: 'Temizle',
     none_opt: 'Yok',
 
-    market_title: 'Gekky Coin Mağazası',
+    market_title: 'Lahmacun Coin Mağazası',
     mcat_all: 'Tüm Ürünler',
     mcat_hat: 'Şapka & Saç',
     mcat_wear: 'Kanat, Ayakkabı & Anim',
@@ -421,7 +430,7 @@
     item_founder_crown: 'Kurucu Hükümdar Tacı',
     item_quantum_wings: 'Kuantum Kurucu Kanatları',
     item_founder_aura: 'Kurucu Yıldırım Aurası',
-    item_hat_visor: 'Gekky Neon Vizör',
+    item_hat_visor: 'Lahmacun Neon Vizör',
     item_hat_tophat: 'Klasik Silindir Şapka',
     item_hat_headphones: 'Pulse DJ Kulaklığı',
     item_hat_valkyrie: 'Yıldız Valkyrie Miğferi',
@@ -444,7 +453,7 @@
     item_gear_grapple: 'İvme Kancası',
     item_gear_speedcoil: 'Hiper Hız Yayı',
 
-    eco_title: 'Gekky Coin Cüzdanı & Geliştirici Ekonomisi',
+    eco_title: 'Lahmacun Coin Cüzdanı & Geliştirici Ekonomisi',
     wallet_balance: 'Mevcut Cüzdan Bakiyesi',
     dev_earnings: 'Geliştirici Gelir Kazancı',
     player_level: 'Hesap Seviyesi & XP',
@@ -471,10 +480,10 @@
     profile_bio_label: 'Profil Biyografim',
     save_bio_btn: 'Biyografiyi Kaydet',
 
-    creations_title: 'Gekky Studio Projelerim',
-    open_in_studio_hint: 'Platformdaki tüm oyunlar Gekky Studio üzerinden oluşturulur ve yayınlanır.',
+    creations_title: 'Lahmacun Studio Projelerim',
+    open_in_studio_hint: 'Platformdaki tüm oyunlar Lahmacun Studio üzerinden oluşturulur ve yayınlanır.',
     new_project_btn: '+ Yeni Studio Projesi',
-    import_project_btn: '.blox Dosyası Yükle',
+    import_project_btn: '.blox / .rbxl / .rbxm İçe Aktar',
     export_exe_btn: '.EXE Paketle',
     delete_btn: 'Sil',
 
@@ -500,7 +509,7 @@
     quest_explore_baseplate: 'Baseplate\'i Keşfet ve Aracı Sür',
     quest_collect_5_coins: 'Eğitim Köprüsünde 50 GC Topla',
     quest_reach_trophy: 'Araçla Bitiş Kupasına Ulaş',
-    tut_npc_welcome: 'Gekky Blox\'a hoş geldin! Köprüdeki altınları topla, üst terastan Jetpack al ve araçla Bitiş Kupasına sür!',
+    tut_npc_welcome: 'Lahmacun Blox\'a hoş geldin! Köprüdeki altınları topla, üst terastan Jetpack al ve araçla Bitiş Kupasına sür!',
     vehicle_prompt: 'Araca Binmek / İnmek için [E] veya Dokun',
     vr_btn: 'VR Modu',
     vr_exit: 'VR Kapat',
@@ -513,6 +522,15 @@
     esc_leave: 'Deneyimden Ayrıl',
     esc_resume: 'Oyuna Dön',
     esc_cancel_btn: 'İptal Et',
+    theme_classic: 'Klasik 2008',
+    music_title: 'Müzik Çalar',
+    music_add: '+ Kendi müziklerimi ekle',
+    music_note: 'Kendi MP3/OGG/WAV dosyalarını ekle (örneğin sevdiğin oyun müzikleri). Yalnızca bu cihazda saklanır.',
+    music_builtin: 'Hazır ambient parçalar ve kendi dosyaların',
+    music_empty: 'Henüz parça yok.',
+    import_report: '{n} parça içe aktarıldı. {s} Lua betiği atlandı (çalıştırılmaz). {m} mesh/union blok olarak gösterildi.{t}',
+    import_terrain: ' Arazi (Terrain) atlandı.',
+    import_login_first: 'Önce giriş yap, sonra dosyayı tekrar bırak.',
     esc_confirm_leave_title: 'Oyundan Çıkmak İstiyor musun?',
     esc_confirm_leave_desc: 'Hemen çıkmak için [Enter] veya [L] tuşuna, oyuna dönmek için [ESC] tuşuna bas.',
     esc_confirm_reset_title: 'Karakteri Sıfırla?',
@@ -574,8 +592,8 @@
     st_toolbox: 'Araç Kutusu',
     st_explorer: 'Gezgin',
     st_properties: 'Özellikler',
-    st_output: 'Çıktı & GekkyScript Konsolu',
-    st_api_docs: 'GekkyScript API Rehberi'
+    st_output: 'Çıktı & LahmacunScript Konsolu',
+    st_api_docs: 'LahmacunScript API Rehberi'
   };
 
   const DICT = {
@@ -583,63 +601,63 @@
     tr: TR,
     de: Object.assign({}, EN, {
       brand_sub: 'Next-Gen Spieleuniversum', login_tab: 'Anmelden', signup_tab: 'Registrieren', username_ph: 'Benutzername', password_ph: 'Passwort',
-      login_btn: 'Bei Gekky Blox anmelden', signup_btn: 'Konto erstellen', nav_discover: 'Entdecken', nav_avatar: 'Avatar', nav_marketplace: 'Marktplatz',
-      nav_economy: 'Gekky Coin', nav_social: 'Freunde & Gruppen', nav_creations: 'Meine Welten', nav_studio: 'Gekky Studio öffnen', nav_admin: 'Admin-Panel', nav_logout: 'Abmelden',
+      login_btn: 'Bei Lahmacun Blox anmelden', signup_btn: 'Konto erstellen', nav_discover: 'Entdecken', nav_avatar: 'Avatar', nav_marketplace: 'Marktplatz',
+      nav_economy: 'Lahmacun Coin', nav_social: 'Freunde & Gruppen', nav_creations: 'Meine Welten', nav_studio: 'Lahmacun Studio öffnen', nav_admin: 'Admin-Panel', nav_logout: 'Abmelden',
       search_ph: 'Spiele, Ersteller oder Genres suchen...', hero_title: 'Alles bauen. Überall spielen.', play_btn: 'Spielen', details_btn: 'Details & Server',
       esc_people: 'Spieler', esc_settings: 'Einstellungen', esc_achievements: 'Erfolge', esc_help: 'Steuerung', esc_reset: 'Charakter zurücksetzen', esc_leave: 'Verlassen', esc_resume: 'Fortsetzen',
       on: 'Ein', off: 'Aus', auto: 'Automatisch', manual: 'Manuell'
     }),
     fr: Object.assign({}, EN, {
       brand_sub: 'Univers de Jeu Nouvelle Génération', login_tab: 'Connexion', signup_tab: 'Inscription', username_ph: 'Nom d\'utilisateur', password_ph: 'Mot de passe',
-      login_btn: 'Se connecter à Gekky Blox', signup_btn: 'Créer un compte', nav_discover: 'Découvrir', nav_avatar: 'Avatar', nav_marketplace: 'Boutique',
-      nav_economy: 'Gekky Coin', nav_social: 'Social & Groupes', nav_creations: 'Mes Créations', nav_studio: 'Ouvrir Gekky Studio', nav_admin: 'Administration', nav_logout: 'Déconnexion',
+      login_btn: 'Se connecter à Lahmacun Blox', signup_btn: 'Créer un compte', nav_discover: 'Découvrir', nav_avatar: 'Avatar', nav_marketplace: 'Boutique',
+      nav_economy: 'Lahmacun Coin', nav_social: 'Social & Groupes', nav_creations: 'Mes Créations', nav_studio: 'Ouvrir Lahmacun Studio', nav_admin: 'Administration', nav_logout: 'Déconnexion',
       search_ph: 'Rechercher des jeux ou créateurs...', hero_title: 'Créez tout. Jouez partout.', play_btn: 'Jouer', details_btn: 'Détails & Serveurs',
       esc_people: 'Joueurs', esc_settings: 'Paramètres', esc_achievements: 'Succès', esc_help: 'Aide', esc_reset: 'Réinitialiser', esc_leave: 'Quitter', esc_resume: 'Reprendre',
       on: 'Activé', off: 'Désactivé', auto: 'Automatique', manual: 'Manuel'
     }),
     es: Object.assign({}, EN, {
       brand_sub: 'Universo de Juegos de Nueva Generación', login_tab: 'Iniciar Sesión', signup_tab: 'Registrarse', username_ph: 'Usuario', password_ph: 'Contraseña',
-      login_btn: 'Entrar a Gekky Blox', signup_btn: 'Crear Cuenta', nav_discover: 'Descubrir', nav_avatar: 'Avatar', nav_marketplace: 'Mercado',
-      nav_economy: 'Gekky Coin', nav_social: 'Social y Grupos', nav_creations: 'Mis Creaciones', nav_studio: 'Abrir Gekky Studio', nav_admin: 'Panel Admin', nav_logout: 'Cerrar Sesión',
+      login_btn: 'Entrar a Lahmacun Blox', signup_btn: 'Crear Cuenta', nav_discover: 'Descubrir', nav_avatar: 'Avatar', nav_marketplace: 'Mercado',
+      nav_economy: 'Lahmacun Coin', nav_social: 'Social y Grupos', nav_creations: 'Mis Creaciones', nav_studio: 'Abrir Lahmacun Studio', nav_admin: 'Panel Admin', nav_logout: 'Cerrar Sesión',
       search_ph: 'Buscar juegos, creadores o géneros...', hero_title: 'Construye todo. Juega donde quieras.', play_btn: 'Jugar', details_btn: 'Detalles y Servidores',
       esc_people: 'Jugadores', esc_settings: 'Ajustes', esc_achievements: 'Logros', esc_help: 'Ayuda', esc_reset: 'Reiniciar', esc_leave: 'Salir', esc_resume: 'Reanudar',
       on: 'Sí', off: 'No', auto: 'Automático', manual: 'Manual'
     }),
     ru: Object.assign({}, EN, {
       brand_sub: 'Игровая Вселенная Нового Поколения', login_tab: 'Вход', signup_tab: 'Регистрация', username_ph: 'Имя пользователя', password_ph: 'Пароль',
-      login_btn: 'Войти в Gekky Blox', signup_btn: 'Создать аккаунт', nav_discover: 'Игры', nav_avatar: 'Аватар', nav_marketplace: 'Магазин',
-      nav_economy: 'Gekky Coin', nav_social: 'Друзья и Группы', nav_creations: 'Мои Проекты', nav_studio: 'Открыть Gekky Studio', nav_admin: 'Админ-панель', nav_logout: 'Выйти',
+      login_btn: 'Войти в Lahmacun Blox', signup_btn: 'Создать аккаунт', nav_discover: 'Игры', nav_avatar: 'Аватар', nav_marketplace: 'Магазин',
+      nav_economy: 'Lahmacun Coin', nav_social: 'Друзья и Группы', nav_creations: 'Мои Проекты', nav_studio: 'Открыть Lahmacun Studio', nav_admin: 'Админ-панель', nav_logout: 'Выйти',
       search_ph: 'Поиск игр и авторов...', hero_title: 'Создавай всё. Играй везде.', play_btn: 'Играть', details_btn: 'Серверы',
       esc_people: 'Игроки', esc_settings: 'Настройки', esc_achievements: 'Достижения', esc_help: 'Помощь', esc_reset: 'Сброс', esc_leave: 'Выйти', esc_resume: 'Продолжить',
       on: 'Вкл', off: 'Выкл', auto: 'Авто', manual: 'Вручную'
     }),
     az: Object.assign({}, TR, {
       brand_sub: 'Yeni Nəsil Oyun Kainatı', login_tab: 'Daxil Ol', signup_tab: 'Qeydiyyat', username_ph: 'İstifadəçi adı', password_ph: 'Şifrə',
-      login_btn: 'Gekky Blox-a Daxil Ol', signup_btn: 'Hesab Yarat', nav_discover: 'Kəşf Et', nav_avatar: 'Avatar', nav_marketplace: 'Mağaza',
-      nav_economy: 'Gekky Coin', nav_social: 'Dostlar & Qruplar', nav_creations: 'Yaratdıqlarım', nav_studio: 'Gekky Studio Aç', nav_admin: 'Admin Paneli', nav_logout: 'Çıxış',
+      login_btn: 'Lahmacun Blox-a Daxil Ol', signup_btn: 'Hesab Yarat', nav_discover: 'Kəşf Et', nav_avatar: 'Avatar', nav_marketplace: 'Mağaza',
+      nav_economy: 'Lahmacun Coin', nav_social: 'Dostlar & Qruplar', nav_creations: 'Yaratdıqlarım', nav_studio: 'Lahmacun Studio Aç', nav_admin: 'Admin Paneli', nav_logout: 'Çıxış',
       play_btn: 'Oyna', esc_people: 'Oyunçular', esc_settings: 'Tənzimləmələr', esc_resume: 'Davam Et', on: 'Açıq', off: 'Bağlı'
     }),
     ja: Object.assign({}, EN, {
       brand_sub: '次世代ゲームユニバース', login_tab: 'ログイン', signup_tab: '新規登録', username_ph: 'ユーザー名', password_ph: 'パスワード',
-      login_btn: 'Gekky Bloxにログイン', signup_btn: 'アカウント作成', nav_discover: '発見', nav_avatar: 'アバター', nav_marketplace: 'ショップ',
-      nav_economy: 'Gekky Coin', nav_social: 'ソーシャル', nav_creations: 'マイ制作', nav_studio: 'Gekky Studioを開く', nav_admin: '管理パネル', nav_logout: 'ログアウト',
+      login_btn: 'Lahmacun Bloxにログイン', signup_btn: 'アカウント作成', nav_discover: '発見', nav_avatar: 'アバター', nav_marketplace: 'ショップ',
+      nav_economy: 'Lahmacun Coin', nav_social: 'ソーシャル', nav_creations: 'マイ制作', nav_studio: 'Lahmacun Studioを開く', nav_admin: '管理パネル', nav_logout: 'ログアウト',
       play_btn: 'プレイ', esc_people: 'プレイヤー', esc_settings: '設定', esc_resume: '再開', on: 'オン', off: 'オフ'
     }),
     ko: Object.assign({}, EN, {
       brand_sub: '차세대 게이밍 유니버스', login_tab: '로그인', signup_tab: '회원가입', username_ph: '사용자 이름', password_ph: '비밀번호',
-      login_btn: 'Gekky Blox 로그인', signup_btn: '계정 만들기', nav_discover: '탐색', nav_avatar: '아바타', nav_marketplace: '상점',
-      nav_economy: 'Gekky Coin', nav_social: '소셜 & 그룹', nav_creations: '내 작품', nav_studio: 'Gekky Studio 열기', nav_admin: '관리자 패널', nav_logout: '로그아웃',
+      login_btn: 'Lahmacun Blox 로그인', signup_btn: '계정 만들기', nav_discover: '탐색', nav_avatar: '아바타', nav_marketplace: '상점',
+      nav_economy: 'Lahmacun Coin', nav_social: '소셜 & 그룹', nav_creations: '내 작품', nav_studio: 'Lahmacun Studio 열기', nav_admin: '관리자 패널', nav_logout: '로그아웃',
       play_btn: '플레이', esc_people: '플레이어', esc_settings: '설정', esc_resume: '계속하기', on: '켜짐', off: '꺼짐'
     }),
     ar: Object.assign({}, EN, {
       brand_sub: 'عالم الألعاب من الجيل القادم', login_tab: 'تسجيل الدخول', signup_tab: 'إنشاء حساب', username_ph: 'اسم المستخدم', password_ph: 'كلمة المرور',
-      login_btn: 'دخول إلى Gekky Blox', signup_btn: 'إنشاء حساب', nav_discover: 'استكشاف', nav_avatar: 'الأفاتار', nav_marketplace: 'المتجر',
-      nav_economy: 'عملة Gekky', nav_social: 'الأصدقاء والمجموعات', nav_creations: 'إبداعاتي', nav_studio: 'فتح Gekky Studio', nav_admin: 'لوحة الإدارة', nav_logout: 'تسجيل الخروج',
+      login_btn: 'دخول إلى Lahmacun Blox', signup_btn: 'إنشاء حساب', nav_discover: 'استكشاف', nav_avatar: 'الأفاتار', nav_marketplace: 'المتجر',
+      nav_economy: 'عملة Lahmacun', nav_social: 'الأصدقاء والمجموعات', nav_creations: 'إبداعاتي', nav_studio: 'فتح Lahmacun Studio', nav_admin: 'لوحة الإدارة', nav_logout: 'تسجيل الخروج',
       play_btn: 'العب', esc_people: 'اللاعبون', esc_settings: 'الإعدادات', esc_resume: 'استئناف', on: 'مفعل', off: 'معطل'
     })
   };
 
-  let currentLang = localStorage.getItem('gekkyblox_lang') || 'tr';
+  let currentLang = localStorage.getItem('lahmacunblox_lang') || 'tr';
   if (!DICT[currentLang]) currentLang = 'tr';
 
   function t(key) {
@@ -670,7 +688,7 @@
   function setLanguage(code) {
     if (!DICT[code]) return;
     currentLang = code;
-    try { localStorage.setItem('gekkyblox_lang', code); } catch (_) {}
+    try { localStorage.setItem('lahmacunblox_lang', code); } catch (_) {}
     applyTranslations();
     if (window.app?.onLanguageChanged) window.app.onLanguageChanged(code);
   }
