@@ -173,6 +173,8 @@
 
       this.keys = {};
       this.rmbDown = false;
+      this._gamePointerLocked = false;
+      this._camRaycaster = new THREE.Raycaster();
       this.onLog = null;
       this.onHudUpdate = null;
       this.onToast = null;
@@ -310,24 +312,38 @@
         this.player.pitch = THREE.MathUtils.clamp(THREE.MathUtils.degToRad((e.beta || 60) - 65), -1.1, 1.2);
       });
 
+      // Handle Chromium/WebView2 swallowing ESC when exiting Shift-Lock PointerLock
+      document.addEventListener('pointerlockchange', () => {
+        const locked = document.pointerLockElement === this.renderer.domElement;
+        if (!locked && this._gamePointerLocked) {
+          this._gamePointerLocked = false;
+          if (this.isPlaying() && this.player.shiftLock && !this.isMenuBlocking()) {
+            window.app?.openEscMenu('settings');
+          }
+        }
+      });
+
       window.addEventListener('keydown', (e) => {
         if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (this.isMenuBlocking()) return;
         this.keys[e.code] = true;
 
         if (this.isPlaying()) {
           if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && this.settings.shiftLockEnabled !== false && !e.repeat) {
             this.player.shiftLock = !this.player.shiftLock;
             document.getElementById('shiftlock-crosshair')?.classList.toggle('hidden', !this.player.shiftLock);
-            if (this.player.shiftLock) this.renderer.domElement.requestPointerLock?.();
-            else if (document.pointerLockElement) document.exitPointerLock?.();
+            if (this.player.shiftLock) {
+              this._gamePointerLocked = true;
+              this.renderer.domElement.requestPointerLock?.();
+            } else {
+              this._gamePointerLocked = false;
+              if (document.pointerLockElement) document.exitPointerLock?.();
+            }
           }
           if (e.code === 'KeyE' && !e.repeat) {
             this.tryInteractOrDrive();
           }
-          if (e.code === 'KeyR' && !e.ctrlKey) {
-            this.killPlayer(window.I18N.t('esc_reset'));
-          }
-          if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(e.code)) {
+          if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(e.code) && !e.repeat) {
             this.equipToolSlot(parseInt(e.code.replace('Digit', ''), 10) - 1);
           }
         }
@@ -336,23 +352,42 @@
       window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
       const dom = this.renderer.domElement;
+      let lastMx = null, lastMy = null;
       dom.addEventListener('contextmenu', (e) => e.preventDefault());
       dom.addEventListener('mousedown', (e) => {
+        if (this.isMenuBlocking()) return;
         window.SFX?.init();
+        lastMx = e.clientX;
+        lastMy = e.clientY;
         if (e.button === 2) this.rmbDown = true;
-        else if (e.button === 0 && this.isPlaying()) this._handlePlayClick(e);
+        else if (e.button === 0 && this.isPlaying()) {
+          if (this.player.shiftLock && document.pointerLockElement !== dom) {
+            this._gamePointerLocked = true;
+            dom.requestPointerLock?.();
+          }
+          this._handlePlayClick(e);
+        }
       });
       window.addEventListener('mouseup', (e) => { if (e.button === 2) this.rmbDown = false; });
       window.addEventListener('mousemove', (e) => {
-        if (!this.isPlaying()) return;
+        if (!this.isPlaying() || this.isMenuBlocking()) {
+          lastMx = e.clientX;
+          lastMy = e.clientY;
+          return;
+        }
+        const dx = (document.pointerLockElement === dom || e.movementX) ? e.movementX : (lastMx !== null ? e.clientX - lastMx : 0);
+        const dy = (document.pointerLockElement === dom || e.movementY) ? e.movementY : (lastMy !== null ? e.clientY - lastMy : 0);
+        lastMx = e.clientX;
+        lastMy = e.clientY;
+
         if (this.rmbDown || document.pointerLockElement === dom || this.player.shiftLock || this.vrActive || this.settings.cameraMode === 'firstperson') {
           const sens = this.settings.sensitivity || 1.0;
-          this.player.yaw -= e.movementX * 0.0044 * sens;
-          this.player.pitch = THREE.MathUtils.clamp(this.player.pitch + e.movementY * 0.0038 * sens, -1.15, 1.38);
+          this.player.yaw -= dx * 0.0044 * sens;
+          this.player.pitch = THREE.MathUtils.clamp(this.player.pitch + dy * 0.0038 * sens, -1.05, 1.38);
         }
       });
       dom.addEventListener('wheel', (e) => {
-        if (!this.isPlaying() || this.settings.cameraMode === 'firstperson') return;
+        if (!this.isPlaying() || this.isMenuBlocking() || this.settings.cameraMode === 'firstperson') return;
         this.player.camDist = THREE.MathUtils.clamp(this.player.camDist + (e.deltaY > 0 ? 2.2 : -2.2), 0, 52);
       }, { passive: true });
 
@@ -384,6 +419,50 @@
     }
 
     isPlaying() { return this.mode === 'play' || this.mode === 'studio_play'; }
+
+    isMenuBlocking() {
+      const pm = document.getElementById('pause-modal');
+      return !!(pm && !pm.classList.contains('hidden'));
+    }
+
+    pauseInputs() {
+      this.keys = {};
+      this.rmbDown = false;
+      this.touchMove = { x: 0, y: 0 };
+      this._gamePointerLocked = false;
+    }
+
+    _getSupportGroundY(wx, wz, curBottomY) {
+      let bestY = null;
+      const th = this.getTerrainHeightAt(wx, wz);
+      if (th !== null) bestY = th;
+
+      const pt = new THREE.Vector3(wx, curBottomY, wz);
+      const invQ = new THREE.Quaternion();
+      for (const rt of this.partRuntime.values()) {
+        if (!rt.mesh.visible || rt.data.canCollide === false) continue;
+        const b = rt.data.behavior;
+        if (b === 'NPC' || b === 'Dummy' || b === 'QuestNPC' || b === 'Vehicle' || b === 'Coin') continue;
+
+        const sx = rt.data.size[0] * 0.5, sy = rt.data.size[1] * 0.5, sz = rt.data.size[2] * 0.5;
+        invQ.copy(rt.mesh.quaternion).invert();
+        const loc = pt.clone().sub(rt.mesh.position).applyQuaternion(invQ);
+        if (Math.abs(loc.x) <= sx + 0.6 && Math.abs(loc.z) <= sz + 0.6) {
+          let topWorldY;
+          if (rt.data.shape === 'Wedge') {
+            const t = THREE.MathUtils.clamp((loc.z + sz) / (2 * sz), 0, 1);
+            const localTop = -sy + t * (2 * sy);
+            topWorldY = new THREE.Vector3(loc.x, localTop, loc.z).applyQuaternion(rt.mesh.quaternion).add(rt.mesh.position).y;
+          } else {
+            topWorldY = rt.mesh.position.y + sy;
+          }
+          if (topWorldY <= curBottomY + 2.8 && (bestY === null || topWorldY > bestY)) {
+            bestY = topWorldY;
+          }
+        }
+      }
+      return bestY;
+    }
 
     // ==================== 3D SCULPTABLE TERRAIN SYSTEM ====================
     buildOrUpdateTerrain(terrainData) {
@@ -631,7 +710,8 @@
       const mergedTools = [...(this.worldData.meta?.starterTools || [])];
       (acc?.equippedGears || []).forEach(g => { if (!mergedTools.includes(g)) mergedTools.push(g); });
       this.player.tools = mergedTools;
-      this.player.equippedIdx = this.player.tools.length > 0 ? 0 : -1;
+      // Tools start unequipped in the Backpack Hotbar (press 1-5 to equip in hand, just like Roblox!)
+      this.player.equippedIdx = -1;
 
       const avatarCfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc?.avatar || {}, {
         name: acc?.displayName || 'Player',
@@ -639,7 +719,7 @@
       });
       this.player.rig = window.BloxAvatar.createCharacterRig(avatarCfg, true);
       this.player.rig.root.position.copy(this.player.pos);
-      if (this.player.equippedIdx >= 0) this.player.rig.setTool(this.player.tools[this.player.equippedIdx]);
+      this.player.rig.setTool(null);
       this.dynamicGroup.add(this.player.rig.root);
 
       for (const rt of this.partRuntime.values()) {
@@ -953,12 +1033,15 @@
         return;
       }
 
-      let mx = this.touchMove.x || 0;
-      let mz = this.touchMove.y || 0;
-      if (this.keys['KeyW'] || this.keys['ArrowUp']) mz -= 1;
-      if (this.keys['KeyS'] || this.keys['ArrowDown']) mz += 1;
-      if (this.keys['KeyA'] || this.keys['ArrowLeft']) mx -= 1;
-      if (this.keys['KeyD'] || this.keys['ArrowRight']) mx += 1;
+      const blocked = this.isMenuBlocking();
+      let mx = blocked ? 0 : (this.touchMove.x || 0);
+      let mz = blocked ? 0 : (this.touchMove.y || 0);
+      if (!blocked) {
+        if (this.keys['KeyW'] || this.keys['ArrowUp']) mz -= 1;
+        if (this.keys['KeyS'] || this.keys['ArrowDown']) mz += 1;
+        if (this.keys['KeyA'] || this.keys['ArrowLeft']) mx -= 1;
+        if (this.keys['KeyD'] || this.keys['ArrowRight']) mx += 1;
+      }
 
       // ==================== VEHICLE DRIVING PHYSICS ====================
       if (p.drivingVehicle) {
@@ -981,9 +1064,21 @@
         vRt.mesh.position.x += Math.sin(heading) * p.vehicleSpeed * dt;
         vRt.mesh.position.z += Math.cos(heading) * p.vehicleSpeed * dt;
 
-        // Spin wheels & snap to terrain/ground
-        const th = this.getTerrainHeightAt(vRt.mesh.position.x, vRt.mesh.position.z);
-        if (th !== null) vRt.mesh.position.y = Math.max(2.4, th + 1.5);
+        // Ground & Ramp Support + Gravity for Vehicle!
+        vRt.velY = (vRt.velY || 0) - 95 * dt;
+        vRt.mesh.position.y += vRt.velY * dt;
+        const wheelRestOffset = 1.40;
+        const gY = this._getSupportGroundY(vRt.mesh.position.x, vRt.mesh.position.z, vRt.mesh.position.y - wheelRestOffset + 0.8);
+        if (gY !== null && vRt.mesh.position.y - wheelRestOffset <= gY) {
+          vRt.mesh.position.y = gY + wheelRestOffset;
+          if (vRt.velY < 0) vRt.velY = 0;
+        }
+        if (vRt.mesh.position.y < -65) {
+          vRt.mesh.position.copy(vRt.basePos);
+          vRt.velY = 0;
+          this.killPlayer('Vehicle fell out of bounds!');
+          return;
+        }
         (vRt.mesh.userData.wheels || []).forEach(w => { w.rotation.x += p.vehicleSpeed * dt * 0.6; });
 
         p.pos.copy(vRt.mesh.position).add(new THREE.Vector3(0, 0.9, -0.3));
@@ -993,7 +1088,6 @@
           p.rig.root.rotation.y = heading;
           p.rig.animate(dt, 0, true);
         }
-        // Check triggers (e.g. Trophy at end of race track!) while driving
         this._resolvePlayerCollisions();
       } else {
         // ==================== ON-FOOT R6/R15 CHARACTER PHYSICS ====================
@@ -1028,12 +1122,12 @@
           }
         }
 
-        if (this.keys['Space'] && p.onGround) {
+        if (!blocked && this.keys['Space'] && p.onGround) {
           p.vel.y = jumpPower;
           p.onGround = false;
           p.groundPart = null;
           window.SFX?.jump();
-        } else if (this.keys['Space'] && activeTool === 'jetpack') {
+        } else if (!blocked && this.keys['Space'] && activeTool === 'jetpack') {
           p.vel.y = Math.min(44, p.vel.y + 185 * dt);
           p.onGround = false;
           if (Math.random() < 0.5) this.spawnBurst(p.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), '#06b6d4', 2);
@@ -1106,7 +1200,28 @@
           Math.sin(p.pitch) * effectiveDist,
           Math.cos(p.yaw) * Math.cos(p.pitch) * effectiveDist
         );
-        this.camera.position.copy(headFocus).add(camOffset);
+        // PopperCam Anti-Clip Raycast (prevents camera from going below floor or behind walls!)
+        const dirNorm = camOffset.clone().normalize();
+        this._camRaycaster.set(headFocus, dirNorm);
+        this._camRaycaster.near = 0.2;
+        this._camRaycaster.far = effectiveDist;
+        const occluders = [];
+        for (const rt of this.partRuntime.values()) {
+          if (rt.mesh.visible && rt.data.canCollide !== false && (rt.data.transparency || 0) < 0.75 && rt.data.behavior !== 'Vehicle') {
+            occluders.push(rt.mesh);
+          }
+        }
+        if (this.terrainMesh) occluders.push(this.terrainMesh);
+        const camHits = this._camRaycaster.intersectObjects(occluders, false);
+        let safeDist = effectiveDist;
+        if (camHits.length > 0) {
+          safeDist = Math.max(1.8, camHits[0].distance - 0.55);
+        }
+        this.camera.position.copy(headFocus).addScaledVector(dirNorm, safeDist);
+        const camGroundY = this._getSupportGroundY(this.camera.position.x, this.camera.position.z, this.camera.position.y + 4);
+        if (camGroundY !== null && this.camera.position.y < camGroundY + 0.75) {
+          this.camera.position.y = camGroundY + 0.75;
+        }
         this.camera.lookAt(headFocus);
       }
 

@@ -240,25 +240,54 @@
     const g = new THREE.Group();
     if (!toolId) return g;
     if (toolId === 'pulsesword' || toolId === 'sword') {
-      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.7, 8), new THREE.MeshStandardMaterial({ color: '#1e293b' }));
-      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.14, 0.22), new THREE.MeshStandardMaterial({ color: '#10b981', metalness: 0.7 }));
-      guard.position.y = 0.35;
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.7, 0.09), new THREE.MeshStandardMaterial({ color: '#06b6d4', emissive: '#10b981', emissiveIntensity: 0.95 }));
+      // Held in hand at (0,0,0), pointing forward (+Z) and slightly up
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.75, 10), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5 }));
+      const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.8 }));
+      pommel.position.y = -0.4;
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.14, 0.24), new THREE.MeshStandardMaterial({ color: '#10b981', metalness: 0.75, roughness: 0.2 }));
+      guard.position.y = 0.38;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.55, 0.08), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#10b981', emissiveIntensity: 0.9, metalness: 0.5 }));
       blade.position.y = 1.72;
-      g.add(handle, guard, blade);
-      g.rotation.x = Math.PI / 2.2; g.position.set(0, -0.95, 0.35);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.38, 4), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#10b981', emissiveIntensity: 0.95 }));
+      tip.position.y = 3.16; tip.rotation.y = Math.PI / 4;
+      g.add(grip, pommel, guard, blade, tip);
+      g.rotation.x = Math.PI / 2.35;
+      g.position.set(0, -0.05, 0.22);
     } else if (toolId === 'grapple') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 1.5), new THREE.MeshStandardMaterial({ color: '#8b5cf6', metalness: 0.6 }));
-      body.position.set(0, -0.75, 0.55);
-      g.add(body);
+      // Sleek Cyber Grapple Hook Launcher held in hand (no blocky purple rectangle!)
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.52, 0.26), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5 }));
+      handle.position.set(0, -0.1, 0.1);
+      handle.rotation.x = 0.25;
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.95, 12), new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.75, roughness: 0.25 }));
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(0, 0.16, 0.48);
+      const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.045, 8, 16), new THREE.MeshStandardMaterial({ color: '#06b6d4', emissive: '#06b6d4', emissiveIntensity: 0.9 }));
+      coreRing.position.set(0, 0.16, 0.52);
+      const hookHead = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.36, 6), new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#10b981', emissiveIntensity: 0.65, metalness: 0.8 }));
+      hookHead.rotation.x = Math.PI / 2;
+      hookHead.position.set(0, 0.16, 1.08);
+      g.add(handle, barrel, coreRing, hookHead);
+      g.rotation.x = 1.32;
+      g.position.set(0, -0.08, 0.12);
     } else if (toolId === 'jetpack') {
-      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.38), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.85 }));
-      core.position.set(0, -0.95, 0.35);
-      g.add(core);
+      // Compact Flight Thruster Controller held cleanly in hand
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.55, 10), new THREE.MeshStandardMaterial({ color: '#0f172a' }));
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.26), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#06b6d4', emissiveIntensity: 0.95 }));
+      orb.position.y = 0.38;
+      g.add(handle, orb);
+      g.rotation.x = Math.PI / 2.4;
+      g.position.set(0, -0.05, 0.18);
     } else if (toolId === 'speedcoil' || toolId === 'coil') {
-      const torus = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.12, 8, 18), new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#059669', emissiveIntensity: 0.7 }));
-      torus.position.set(0, -0.5, 0);
-      g.add(torus);
+      // Classic glowing helical Speed Coil wrapping cleanly around the right forearm!
+      const coilGroup = new THREE.Group();
+      const ringMat = new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#059669', emissiveIntensity: 0.8, metalness: 0.5 });
+      for (let i = 0; i < 4; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.085, 8, 20), ringMat);
+        ring.rotation.x = Math.PI / 2 + 0.18;
+        ring.position.y = 0.18 + i * 0.24;
+        coilGroup.add(ring);
+      }
+      g.add(coilGroup);
     }
     return g;
   }
@@ -360,7 +389,7 @@
       const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 });
       const jointMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.5 });
       const shoulder = new THREE.Group();
-      shoulder.position.set(isRight ? -1.52 : 1.52, chestY - 0.12, 0);
+      shoulder.position.set(isRight ? -1.50 : 1.50, isR15 ? (chestY - 0.12) : 1.75, 0);
       const elbow = new THREE.Group();
       const wrist = new THREE.Group();
 
@@ -380,11 +409,11 @@
         elbow.add(lower, wrist);
         shoulder.add(upper, elbowBall, elbow);
       } else {
-        // R6: Single solid 1x2x1 block arm!
+        // R6: Single solid 1x2x1 block arm flush with torso top & bottom!
         const solid = new THREE.Mesh(new THREE.BoxGeometry(0.98, 2.0, 0.98), mat);
-        solid.position.y = -0.9; solid.castShadow = true;
-        elbow.position.y = -0.9;
-        wrist.position.y = -0.9;
+        solid.position.y = -0.75; solid.castShadow = true;
+        elbow.position.y = -0.85;
+        wrist.position.y = -0.80;
         elbow.add(wrist);
         shoulder.add(solid, elbow);
       }
@@ -435,8 +464,13 @@
     bodyHolder.add(lLeg.hip, rLeg.hip);
 
     const toolMount = new THREE.Group();
-    if (isR15) rArm.wrist.add(toolMount);
-    else rArm.shoulder.add(toolMount);
+    if (isR15) {
+      toolMount.position.set(0, -0.22, 0.12);
+      rArm.wrist.add(toolMount);
+    } else {
+      toolMount.position.set(0, -1.62, 0.12);
+      rArm.shoulder.add(toolMount);
+    }
 
     if (showNametag && config.name) {
       const tag = createNameTagSprite(config.name, config.tagColor || '#ffffff', !!config.isFounder);

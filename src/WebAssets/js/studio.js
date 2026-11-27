@@ -1034,6 +1034,7 @@
       this.gizmo.detach(); this.gizmo.visible = false; this.gizmo.enabled = false;
       this.gridHelper.visible = false; this.selectionBox.visible = false;
 
+      document.body.classList.add('studio-play-active');
       document.getElementById('studio-ui')?.classList.add('playtesting');
       document.querySelectorAll('.btn-studio-play-trigger').forEach(b => b.classList.add('hidden'));
       document.querySelectorAll('.btn-studio-stop-trigger').forEach(b => b.classList.remove('hidden'));
@@ -1045,9 +1046,11 @@
     stopPlaytest() {
       if (!this.playtesting) return;
       this.playtesting = false;
+      document.body.classList.remove('studio-play-active');
       if (document.pointerLockElement) document.exitPointerLock?.();
       document.getElementById('play-hud')?.classList.add('hidden');
       document.getElementById('pause-modal')?.classList.add('hidden');
+      document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
       document.getElementById('studio-ui')?.classList.remove('playtesting');
       document.querySelectorAll('.btn-studio-play-trigger').forEach(b => b.classList.remove('hidden'));
       document.querySelectorAll('.btn-studio-stop-trigger').forEach(b => b.classList.add('hidden'));

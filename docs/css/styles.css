@@ -598,7 +598,8 @@ body, html {
 .pixel-cell { width: 21px; height: 21px; background: #0f172a; cursor: crosshair; }
 
 /* ==================== IN-GAME HUD, QUESTS, VEHICLE PROMPT, MOBILE TOUCH & VR ==================== */
-#play-hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+#play-hud { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
+body.studio-play-active #play-hud { top: 112px; }
 
 .gb-unibar {
   position: absolute;
@@ -849,6 +850,35 @@ body, html {
   flex-direction: column;
   overflow: hidden;
   box-shadow: var(--gb-shadow);
+  position: relative;
+}
+
+.esc-confirm-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgba(7, 10, 16, 0.84);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.esc-confirm-card {
+  width: 410px;
+  max-width: 92%;
+  background: var(--gb-surface);
+  border: 1px solid var(--gb-border);
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: var(--gb-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  animation: fadeUp 0.18s ease;
 }
 .esc-tabs {
   display: flex;

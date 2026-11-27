@@ -254,13 +254,16 @@
 
     showHub(tab = 'discover') {
       if (!window.GekkyAuth.getCurrentAccount()) { this.showLoginScreen(); return; }
+      document.body.classList.remove('studio-play-active');
       if (document.pointerLockElement) document.exitPointerLock?.();
       this.engine.toggleVRMode(false);
       this.studio.closeStudio();
       this.engine.clearScene();
       this.engine.mode = 'idle';
+      this.escConfirmMode = null;
       document.getElementById('play-hud')?.classList.add('hidden');
       document.getElementById('pause-modal')?.classList.add('hidden');
+      document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
       document.getElementById('hub-screen')?.classList.remove('hidden');
       this.refreshAccountHeader();
       this.switchHubTab(tab);
@@ -654,10 +657,13 @@
 
     playWorld(worldJson, serverOpts = null, isStandaloneGame = false) {
       this.isStandaloneGame = isStandaloneGame;
+      this.escConfirmMode = null;
+      document.body.classList.remove('studio-play-active');
       this.studio.closeStudio();
       document.getElementById('login-screen')?.classList.add('hidden');
       document.getElementById('hub-screen')?.classList.add('hidden');
       document.getElementById('pause-modal')?.classList.add('hidden');
+      document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
       document.getElementById('game-detail-modal')?.classList.add('hidden');
       document.getElementById('play-hud')?.classList.remove('hidden');
 
@@ -695,9 +701,9 @@
 
       if (!this.avatarPreview) {
         const scene = new THREE.Scene();
-        const cam = new THREE.PerspectiveCamera(44, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.1, 100);
-        cam.position.set(0, 3.8, 11.4);
-        cam.lookAt(0, 3.1, 0);
+        const cam = new THREE.PerspectiveCamera(42, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.1, 100);
+        cam.position.set(0, 3.25, 10.6);
+        cam.lookAt(0, 2.85, 0);
 
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
         renderer.setSize(wrap.clientWidth || 340, wrap.clientHeight || 460);
@@ -718,10 +724,11 @@
         scene.add(pedestal);
 
         const holder = new THREE.Group();
+        holder.rotation.y = -0.35;
         scene.add(holder);
 
-        let dragging = false, lastX = 0, autoSpin = true;
-        renderer.domElement.addEventListener('mousedown', (e) => { dragging = true; autoSpin = false; lastX = e.clientX; });
+        let dragging = false, lastX = 0;
+        renderer.domElement.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; });
         window.addEventListener('mouseup', () => { dragging = false; });
         window.addEventListener('mousemove', (e) => {
           if (dragging) { holder.rotation.y += (e.clientX - lastX) * 0.015; lastX = e.clientX; }
@@ -731,8 +738,8 @@
         const anim = () => {
           requestAnimationFrame(anim);
           if (!document.getElementById('tab-avatar')?.classList.contains('hidden')) {
-            if (autoSpin) holder.rotation.y += 0.011;
-            this.avatarPreview.rig?.animate(0.016, 4.4, true);
+            // Calm natural Idle breathing in Avatar Editor (no forced walking or backpack block!)
+            this.avatarPreview.rig?.animate(0.016, 0, true);
             renderer.render(scene, cam);
           }
         };
@@ -790,8 +797,8 @@
 
       if (this.avatarPreview) {
         while (this.avatarPreview.holder.children.length) this.avatarPreview.holder.remove(this.avatarPreview.holder.children[0]);
-        this.avatarPreview.rig = window.BloxAvatar.createCharacterRig(cfg, true);
-        this.avatarPreview.rig.setTool((acc.equippedGears || [])[0] || null);
+        this.avatarPreview.rig = window.BloxAvatar.createCharacterRig(cfg, false);
+        this.avatarPreview.rig.setTool(null);
         this.avatarPreview.holder.add(this.avatarPreview.rig.root);
       }
 
@@ -858,15 +865,63 @@
       document.getElementById('touch-btn-interact')?.addEventListener('click', () => this.engine.tryInteractOrDrive());
     }
 
-    // ==================== ESC SETTINGS & HUD ====================
+    // ==================== ESC SETTINGS, [L] LEAVE & [R] RESET CHARACTER ====================
     openEscMenu(defaultTab = 'settings') {
       const pm = document.getElementById('pause-modal');
       if (!pm) return;
+      this.escConfirmMode = null;
+      document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
+      this.engine.pauseInputs();
       pm.classList.remove('hidden');
       if (document.pointerLockElement) document.exitPointerLock?.();
+      window.SFX?.click();
       this.switchEscTab(defaultTab);
       this.renderEscPeopleAndAchievements();
       this.renderEscSettingsUI();
+    }
+
+    closeEscMenu() {
+      this.escConfirmMode = null;
+      document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
+      document.getElementById('pause-modal')?.classList.add('hidden');
+      this.engine.pauseInputs();
+      if (this.engine.isPlaying() && this.engine.player.shiftLock) {
+        this.engine._gamePointerLocked = true;
+        this.engine.renderer.domElement.requestPointerLock?.();
+      }
+    }
+
+    promptEscConfirm(mode) {
+      this.escConfirmMode = mode;
+      const ov = document.getElementById('esc-confirm-overlay');
+      if (!ov) return;
+      const isLeave = mode === 'leave';
+      document.getElementById('esc-confirm-icon').textContent = isLeave ? '🚪' : '🔄';
+      document.getElementById('esc-confirm-title').textContent = window.I18N.t(isLeave ? 'esc_confirm_leave_title' : 'esc_confirm_reset_title');
+      document.getElementById('esc-confirm-desc').textContent = window.I18N.t(isLeave ? 'esc_confirm_leave_desc' : 'esc_confirm_reset_desc');
+      document.getElementById('esc-confirm-accept-lbl').textContent = window.I18N.t(isLeave ? 'esc_leave' : 'esc_reset');
+      ov.classList.remove('hidden');
+      window.SFX?.click();
+    }
+
+    executeResetCharacter() {
+      this.closeEscMenu();
+      this.engine.killPlayer(window.I18N.t('esc_reset'));
+    }
+
+    executeLeaveGame() {
+      this.escConfirmMode = null;
+      document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
+      document.getElementById('pause-modal')?.classList.add('hidden');
+      this.engine.pauseInputs();
+      window.GekkyAuth.sendWs({ type: 'leave_room' });
+      if (this.studio.playtesting) {
+        this.studio.stopPlaytest();
+      } else if (this.isStandaloneGame) {
+        this.playWorld(this.engine.worldData, null, true);
+      } else {
+        this.showHub('discover');
+      }
     }
 
     switchEscTab(tab) {
@@ -1231,27 +1286,77 @@
       document.getElementById('btn-toggle-vr')?.addEventListener('click', async () => { await this.engine.toggleVRMode(); this.renderEscSettingsUI(); });
       document.getElementById('btn-toggle-fullscreen')?.addEventListener('click', () => window.HostBridge.toggleFullscreen());
 
-      document.getElementById('pause-resume')?.addEventListener('click', () => document.getElementById('pause-modal')?.classList.add('hidden'));
-      document.getElementById('pause-reset')?.addEventListener('click', () => { document.getElementById('pause-modal')?.classList.add('hidden'); this.engine.killPlayer(window.I18N.t('esc_reset')); });
-      document.getElementById('pause-leave')?.addEventListener('click', () => {
-        document.getElementById('pause-modal')?.classList.add('hidden');
-        if (this.studio.playtesting) this.studio.stopPlaytest();
-        else if (this.isStandaloneGame) this.playWorld(this.engine.worldData, null, true);
-        else this.showHub('discover');
+      document.getElementById('pause-resume')?.addEventListener('click', () => this.closeEscMenu());
+      document.getElementById('pause-reset')?.addEventListener('click', () => this.executeResetCharacter());
+      document.getElementById('pause-leave')?.addEventListener('click', () => this.executeLeaveGame());
+
+      document.getElementById('esc-confirm-cancel')?.addEventListener('click', () => {
+        this.escConfirmMode = null;
+        document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
+        window.SFX?.click();
+      });
+      document.getElementById('esc-confirm-accept')?.addEventListener('click', () => {
+        if (this.escConfirmMode === 'leave') this.executeLeaveGame();
+        else if (this.escConfirmMode === 'reset') this.executeResetCharacter();
       });
 
       const chatIn = document.getElementById('chat-input');
       window.addEventListener('keydown', (e) => {
-        if (e.key === '/' && this.engine.isPlaying() && document.activeElement !== chatIn) {
+        if (e.code === 'F11') {
+          e.preventDefault();
+          window.HostBridge.toggleFullscreen();
+          return;
+        }
+        if (!this.engine.isPlaying()) return;
+
+        // If typing in chat input, Escape blurs chat, other keys go to chat
+        if (document.activeElement === chatIn) {
+          if (e.code === 'Escape') { e.preventDefault(); chatIn.blur(); }
+          return;
+        }
+
+        const pm = document.getElementById('pause-modal');
+        const escOpen = pm && !pm.classList.contains('hidden');
+
+        if (escOpen) {
+          if (e.code === 'Escape') {
+            e.preventDefault();
+            if (this.escConfirmMode) {
+              this.escConfirmMode = null;
+              document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
+              window.SFX?.click();
+            } else {
+              this.closeEscMenu();
+            }
+          } else if (e.code === 'KeyL' && !e.ctrlKey && !e.altKey) {
+            e.preventDefault();
+            if (this.escConfirmMode === 'leave') this.executeLeaveGame();
+            else this.promptEscConfirm('leave');
+          } else if (e.code === 'KeyR' && !e.ctrlKey && !e.altKey) {
+            e.preventDefault();
+            if (this.escConfirmMode === 'reset') this.executeResetCharacter();
+            else this.promptEscConfirm('reset');
+          } else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+            if (this.escConfirmMode === 'leave') {
+              e.preventDefault();
+              this.executeLeaveGame();
+            } else if (this.escConfirmMode === 'reset') {
+              e.preventDefault();
+              this.executeResetCharacter();
+            }
+          }
+          return;
+        }
+
+        if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+        if (e.key === '/') {
           e.preventDefault();
           document.getElementById('hud-chat-box')?.classList.remove('hidden');
           chatIn?.focus();
-        } else if (e.code === 'F11') {
-          e.preventDefault(); window.HostBridge.toggleFullscreen();
-        } else if (e.code === 'Escape' && this.engine.isPlaying()) {
-          const pm = document.getElementById('pause-modal');
-          if (pm?.classList.contains('hidden')) this.openEscMenu('settings');
-          else pm?.classList.add('hidden');
+        } else if (e.code === 'Escape') {
+          e.preventDefault();
+          this.openEscMenu('settings');
         }
       });
 
