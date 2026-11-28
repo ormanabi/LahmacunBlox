@@ -131,7 +131,7 @@ public sealed class MainForm : Form
             {
                 using var hc = new HttpClient { Timeout = TimeSpan.FromMilliseconds(900) };
                 var health = await hc.GetStringAsync("http://127.0.0.1:4777/api/health");
-                if (health.Contains("\"7.0.0\"")) needsStart = false;
+                if (health.Contains("\"8.0.0\"")) needsStart = false;
             }
             catch { }
 

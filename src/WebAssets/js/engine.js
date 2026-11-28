@@ -113,7 +113,8 @@
     constructor(containerEl) {
       this.container = containerEl;
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.2, 1600);
+      this.camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.08, 1600);
+      this.scene.add(this.camera);
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -161,6 +162,13 @@
       this.skyDecorGroup = new THREE.Group();
       this.scene.add(this.skyDecorGroup, this.terrainGroup, this.worldGroup, this.dynamicGroup, this.peersGroup, this.fxGroup);
 
+      // Glowing 3D Energy Tether Beam for Physgun / Prop Carry!
+      const beamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -5)]);
+      this.physgunBeam = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 }));
+      this.physgunBeam.visible = false;
+      this.physgunBeam.frustumCulled = false;
+      this.scene.add(this.physgunBeam);
+
       this.mode = 'idle';
       this.worldData = null;
       this.terrainMesh = null;
@@ -185,10 +193,12 @@
 
       this.player = {
         rig: null,
+        fpRig: null,
         pos: new THREE.Vector3(0, 6, 0),
         vel: new THREE.Vector3(0, 0, 0),
         spawnPos: new THREE.Vector3(0, 6, 0),
         onGround: false,
+        wasOnGround: false,
         groundPart: null,
         drivingVehicle: null,
         heldProp: null,
@@ -207,8 +217,12 @@
         toolCooldown: 0,
         trailTimer: 0,
         yaw: 0,
-        pitch: 0.28,
-        camDist: 16,
+        pitch: 0.18,
+        camDist: 14,
+        savedThirdPersonDist: 14,
+        camBobPhase: 0,
+        landCamOffset: 0,
+        interactHint: '',
         shiftLock: false,
         victoryReached: false
       };
@@ -452,7 +466,7 @@
         const locked = document.pointerLockElement === this.renderer.domElement;
         if (!locked && this._gamePointerLocked) {
           this._gamePointerLocked = false;
-          if (this.isPlaying() && this.player.shiftLock && !this.isMenuBlocking()) {
+          if (this.isPlaying() && (this.player.shiftLock || this.isFirstPersonActive()) && !this.isMenuBlocking()) {
             window.app?.openEscMenu('settings');
           }
         }
@@ -482,6 +496,9 @@
               if (document.pointerLockElement) document.exitPointerLock?.();
             }
           }
+          if (e.code === 'KeyV' && !e.repeat) {
+            this.toggleFirstPersonMode();
+          }
           if (e.code === 'KeyE' && !e.repeat) {
             this.tryInteractOrDrive();
           }
@@ -510,7 +527,7 @@
         lastMy = e.clientY;
         if (e.button === 2) this.rmbDown = true;
         else if (e.button === 0 && this.isPlaying()) {
-          if (this.player.shiftLock && document.pointerLockElement !== dom) {
+          if ((this.player.shiftLock || this.isFirstPersonActive()) && document.pointerLockElement !== dom) {
             this._gamePointerLocked = true;
             dom.requestPointerLock?.();
           }
@@ -529,15 +546,28 @@
         lastMx = e.clientX;
         lastMy = e.clientY;
 
-        if (this.rmbDown || document.pointerLockElement === dom || this.player.shiftLock || this.settings.cameraMode === 'firstperson') {
+        if (this.rmbDown || document.pointerLockElement === dom || this.player.shiftLock || this.isFirstPersonActive()) {
           const sens = this.settings.sensitivity || 1.0;
-          this.player.yaw -= dx * 0.0044 * sens;
-          this.player.pitch = THREE.MathUtils.clamp(this.player.pitch + dy * 0.0038 * sens, -1.08, 1.40);
+          this.player.yaw -= dx * 0.0042 * sens;
+          const maxDown = this.isFirstPersonActive() ? 1.44 : 1.40;
+          const maxUp = this.isFirstPersonActive() ? -1.42 : -1.08;
+          this.player.pitch = THREE.MathUtils.clamp(this.player.pitch + dy * 0.0038 * sens, maxUp, maxDown);
+          this.player.fpRig?.addLookDelta(dx * sens, dy * sens);
         }
       });
       dom.addEventListener('wheel', (e) => {
         if (!this.isPlaying() || this.isMenuBlocking() || this.settings.cameraMode === 'firstperson') return;
+        const prevFP = this.isFirstPersonActive();
         this.player.camDist = THREE.MathUtils.clamp(this.player.camDist + (e.deltaY > 0 ? 2.2 : -2.2), 0, 56);
+        if (this.player.camDist >= 4) this.player.savedThirdPersonDist = this.player.camDist;
+        const nowFP = this.isFirstPersonActive();
+        if (!prevFP && nowFP) {
+          this._gamePointerLocked = true;
+          dom.requestPointerLock?.();
+        } else if (prevFP && !nowFP && !this.player.shiftLock && document.pointerLockElement === dom) {
+          this._gamePointerLocked = false;
+          document.exitPointerLock?.();
+        }
       }, { passive: true });
 
       let touchLookId = null, lastTx = 0, lastTy = 0;
@@ -564,6 +594,36 @@
       dom.addEventListener('touchend', (e) => {
         for (const t of e.changedTouches) if (t.identifier === touchLookId) touchLookId = null;
       }, { passive: true });
+    }
+
+    isFirstPersonActive() {
+      return !this.player.drivingVehicle && (this.settings.cameraMode === 'firstperson' || this.player.camDist < 1.5);
+    }
+
+    toggleFirstPersonMode() {
+      const dom = this.renderer.domElement;
+      if (this.isFirstPersonActive()) {
+        if (this.settings.cameraMode === 'firstperson') {
+          this.settings.cameraMode = 'classic';
+          window.LahmacunAuth?.saveSettings?.(this.settings);
+        }
+        this.player.camDist = Math.max(10, this.player.savedThirdPersonDist || 14);
+        if (!this.player.shiftLock && document.pointerLockElement === dom) {
+          this._gamePointerLocked = false;
+          document.exitPointerLock?.();
+        }
+        window.SFX?.click?.();
+        this.toast('🎥 Üçüncü Şahıs Kamerası [V]');
+      } else {
+        if (this.player.camDist >= 4) this.player.savedThirdPersonDist = this.player.camDist;
+        this.player.camDist = 0;
+        this.player.pitch = THREE.MathUtils.clamp(this.player.pitch, -0.5, 0.5);
+        this._gamePointerLocked = true;
+        dom.requestPointerLock?.();
+        window.SFX?.click?.();
+        this.toast('🎥 Birinci Şahıs (FPS) Modu Aktif [V]');
+      }
+      if (this.onHudUpdate) this.onHudUpdate(this.player, this.worldData?.meta);
     }
 
     toggleFlashlight() {
@@ -721,14 +781,20 @@
       this.clearPeers();
       this.flashlightOn = false;
       this.flashlight.intensity = 0;
+      if (this.physgunBeam) this.physgunBeam.visible = false;
+      if (this.player.fpRig?.root) {
+        this.camera.remove(this.player.fpRig.root);
+      }
       this.terrainMesh = null;
       this.partRuntime.clear();
       this.projectiles = [];
       this.particles = [];
       this.player.rig = null;
+      this.player.fpRig = null;
       this.player.drivingVehicle = null;
       this.player.heldProp = null;
       this.player.crouching = false;
+      this.player.interactHint = '';
       this._camInitialized = false;
     }
 
@@ -759,13 +825,14 @@
         const botRig = window.BloxAvatar.createCharacterRig({
           name: pData.params?.name || (isQuest ? 'Rehber Usta' : 'NPC'),
           rigType: 'R6',
-          headColor: pData.params?.headColor || '#f5cd30',
-          torsoColor: pData.params?.torsoColor || pData.color || '#0d69ac',
-          leftArmColor: pData.params?.armColor || '#f5cd30',
-          rightArmColor: pData.params?.armColor || '#f5cd30',
-          leftLegColor: pData.params?.legColor || '#4b974b',
-          rightLegColor: pData.params?.legColor || '#4b974b',
-          face: isQuest ? 'epic_face' : 'smile',
+          headColor: pData.params?.headColor || '#eab696',
+          torsoColor: pData.params?.torsoColor || pData.color || '#1d4ed8',
+          leftArmColor: pData.params?.armColor || pData.params?.torsoColor || pData.color || '#1d4ed8',
+          rightArmColor: pData.params?.armColor || pData.params?.torsoColor || pData.color || '#1d4ed8',
+          leftLegColor: pData.params?.legColor || '#1e293b',
+          rightLegColor: pData.params?.legColor || '#1e293b',
+          hair: isQuest ? 'shaggy' : 'spiky',
+          face: isQuest ? 'smile' : 'determined',
           hat: isQuest ? 'visor' : 'none',
           tagColor: isQuest ? '#34d399' : '#e2e8f0'
         }, true);
@@ -939,6 +1006,12 @@
       this.player.rig.root.position.copy(this.player.pos);
       this.player.rig.setTool(null);
       this.dynamicGroup.add(this.player.rig.root);
+
+      if (window.BloxAvatar.createFirstPersonViewModel) {
+        this.player.fpRig = window.BloxAvatar.createFirstPersonViewModel(avatarCfg);
+        this.player.fpRig.setTool(null, this.player.customToolsMap);
+        this.camera.add(this.player.fpRig.root);
+      }
       this.player.speedBoostBonus = 0;
 
       this.renderCustomStarterGui();
@@ -1196,10 +1269,12 @@
       if (this.player.equippedIdx === idx) {
         this.player.equippedIdx = -1;
         this.player.rig?.setTool(null);
+        this.player.fpRig?.setTool(null, this.player.customToolsMap);
       } else {
         this.player.equippedIdx = idx;
         const nextTool = this.player.tools[idx];
         this.player.rig?.setTool(nextTool);
+        this.player.fpRig?.setTool(nextTool, this.player.customToolsMap);
         this.robloxSession?.notifyCustomToolEquipped(nextTool, true);
         window.SFX?.click();
       }
@@ -1216,12 +1291,13 @@
         this.player.heldProp.physVel.y += 12;
         this.spawnBurst(this.player.heldProp.mesh.position, '#38bdf8', 8);
         this.player.heldProp = null;
+        this.player.fpRig?.triggerSwing();
         window.SFX?.spring?.();
         return;
       }
 
       const rect = this.renderer.domElement.getBoundingClientRect();
-      const lockedCenter = this.player.shiftLock || this.settings.cameraMode === 'firstperson';
+      const lockedCenter = this.player.shiftLock || this.isFirstPersonActive();
       const ndc = new THREE.Vector2(
         lockedCenter ? 0 : ((e.clientX - rect.left) / rect.width) * 2 - 1,
         lockedCenter ? 0 : -((e.clientY - rect.top) / rect.height) * 2 + 1
@@ -1260,6 +1336,7 @@
       if (this.player.customToolsMap.has(activeTool)) {
         this.player.toolCooldown = 0.22;
         this.player.rig?.triggerSwing();
+        this.player.fpRig?.triggerSwing();
         window.SFX?.click?.();
         this.robloxSession?.notifyCustomToolActivated(activeTool);
         return;
@@ -1269,6 +1346,7 @@
         const isCrowbar = activeTool === 'crowbar';
         this.player.toolCooldown = isCrowbar ? 0.20 : 0.26;
         this.player.rig?.triggerSwing();
+        this.player.fpRig?.triggerSwing();
         if (isCrowbar) window.SFX?.tone?.(920, 420, 0.09, 'sawtooth', 0.22);
         else window.SFX?.swordSwing();
 
@@ -1307,6 +1385,7 @@
         if (hitRt && hitRt.data.behavior === 'Normal' && !hitRt.data.locked && Math.max(...hitRt.data.size) <= 24) {
           hitRt.data.anchored = false;
           this.player.heldProp = hitRt;
+          this.player.fpRig?.triggerSwing();
           this.spawnBurst(hitPoint, '#38bdf8', 10);
           window.SFX?.tone?.(520, 960, 0.14, 'sine', 0.2);
           this.toast(`🔫 Fizik Silahı: "${hitRt.data.name}" yakalandı!`);
@@ -1314,6 +1393,7 @@
       } else if (activeTool === 'grapple' && hitPoint && hits[0].distance < 110) {
         this.player.toolCooldown = 0.45;
         this.player.rig?.triggerSwing();
+        this.player.fpRig?.triggerSwing();
         window.SFX?.spring();
         const pull = hitPoint.clone().sub(this.player.pos).normalize();
         this.player.vel.copy(pull.multiplyScalar(72));
@@ -1606,8 +1686,10 @@
           if (Math.random() < 0.5) this.spawnBurst(p.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), '#06b6d4', 2);
         }
 
+        const prevFallSpeed = -p.vel.y;
         p.vel.y -= gravity * dt;
 
+        const prevGround = p.onGround;
         p.onGround = false;
         p.groundPart = null;
         for (let s = 0; s < 2; s++) {
@@ -1622,22 +1704,31 @@
           p.onGround = true;
         }
 
+        // Landing impulse & boot thud!
+        if (!prevGround && p.onGround && prevFallSpeed > 14) {
+          p.landCamOffset = -Math.min(0.32, prevFallSpeed * 0.0055);
+          p.fpRig?.triggerLandImpulse(prevFallSpeed);
+          window.SFX?.land?.();
+        }
+        p.wasOnGround = p.onGround;
+
         if (p.pos.y < -85) {
           this.killPlayer('Harita dışına düştün!');
           return;
         }
 
-        const effectiveDist = this.settings.cameraMode === 'firstperson' ? 0 : p.camDist;
+        const isFP = this.isFirstPersonActive();
         if (p.rig) {
           p.rig.root.position.copy(p.pos);
           p.rig.crouching = p.crouching;
-          if (p.shiftLock || effectiveDist < 1.5) {
-            p.rig.root.rotation.y += shortestAngleDiff(p.yaw + Math.PI, p.rig.root.rotation.y) * dampFactor(26, dt);
+          p.rig.setFirstPersonMode?.(isFP);
+          if (p.shiftLock || isFP) {
+            p.rig.root.rotation.y += shortestAngleDiff(p.yaw + Math.PI, p.rig.root.rotation.y) * dampFactor(28, dt);
           } else if (moveVec.lengthSq() > 0.01) {
             const targetAngle = Math.atan2(moveVec.x, moveVec.z);
             p.rig.root.rotation.y += shortestAngleDiff(targetAngle, p.rig.root.rotation.y) * dampFactor(18, dt);
           }
-          p.rig.root.visible = p.deadTimer <= 0 && effectiveDist >= 1.5;
+          p.rig.root.visible = p.deadTimer <= 0;
           p.rig.animate(dt, Math.hypot(p.vel.x, p.vel.z), p.onGround, true);
         }
       }
@@ -1652,21 +1743,52 @@
         }
       }
 
-      // Ultra-Smooth Camera Follow + PopperCam Anti-Clip + Tactical Flashlight Tracking
-      const effectiveDist = this.settings.cameraMode === 'firstperson' ? 0 : (p.drivingVehicle ? Math.max(18, p.camDist) : p.camDist);
-      const eyeHeight = p.crouching ? 3.55 : 4.38;
-      const headFocus = p.pos.clone().add(new THREE.Vector3(0, eyeHeight, 0));
-      if (p.shiftLock && effectiveDist >= 1.5) {
+      // Ultra-Smooth Camera Follow + AAA First-Person Head-Bob/Viewmodel + Dynamic Sprint FOV + Physgun Beam!
+      const horizSpd = Math.hypot(p.vel.x, p.vel.z);
+      p.landCamOffset = THREE.MathUtils.lerp(p.landCamOffset || 0, 0, dampFactor(14, dt));
+
+      const baseFov = THREE.MathUtils.clamp(this.settings.fov || 74, 50, 110);
+      const sprintFovBonus = (!p.drivingVehicle && horizSpd > 22) ? Math.min(6.5, (horizSpd - 22) * 0.35) : 0;
+      const targetFov = baseFov + sprintFovBonus;
+      if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, dampFactor(10, dt));
+        this.camera.updateProjectionMatrix();
+      }
+
+      const isFP = this.isFirstPersonActive();
+      const effectiveDist = isFP ? 0 : (p.drivingVehicle ? Math.max(18, p.camDist) : p.camDist);
+      const targetEyeH = p.crouching ? 3.52 : 4.56;
+      p._smoothEyeH = p._smoothEyeH === undefined ? targetEyeH : THREE.MathUtils.lerp(p._smoothEyeH, targetEyeH, dampFactor(18, dt));
+
+      const headFocus = p.pos.clone().add(new THREE.Vector3(0, p._smoothEyeH + (p.landCamOffset || 0), 0));
+      if (p.shiftLock && !isFP) {
         headFocus.addScaledVector(new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), 1.75);
       }
 
       const lookDir = new THREE.Vector3(-Math.sin(p.yaw) * Math.cos(p.pitch), -Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch));
 
-      if (effectiveDist < 1.5) {
-        this.camera.position.copy(headFocus);
-        this._smoothCamPos.copy(headFocus);
-        this.camera.lookAt(headFocus.clone().add(lookDir));
+      if (isFP) {
+        if (p.onGround && horizSpd > 0.6) {
+          p.camBobPhase = (p.camBobPhase || 0) + dt * Math.min(13.5, 4.4 + horizSpd * 0.42);
+        }
+        const bobScale = (p.onGround && horizSpd > 0.6) ? Math.min(1, horizSpd / 22) * (p.crouching ? 0.5 : 1.0) : 0;
+        const rightVec = new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
+        const fpEyePos = headFocus.clone()
+          .addScaledVector(rightVec, Math.cos((p.camBobPhase || 0) * 0.5) * 0.045 * bobScale)
+          .add(new THREE.Vector3(0, Math.sin(p.camBobPhase || 0) * 0.055 * bobScale, 0));
+
+        this.camera.position.copy(fpEyePos);
+        this._smoothCamPos.copy(fpEyePos);
+        this.camera.lookAt(fpEyePos.clone().add(lookDir));
+
+        if (p.fpRig) {
+          p.fpRig.root.visible = p.deadTimer <= 0;
+          p.fpRig.update(dt, horizSpd, p.onGround, p.crouching, !!p.heldProp);
+        }
       } else {
+        if (p.fpRig) p.fpRig.root.visible = false;
+        if (p.drivingVehicle && p.rig) p.rig.setFirstPersonMode?.(false);
+
         const camOffset = new THREE.Vector3(
           Math.sin(p.yaw) * Math.cos(p.pitch) * effectiveDist,
           Math.sin(p.pitch) * effectiveDist,
@@ -1703,9 +1825,49 @@
         this.camera.lookAt(headFocus);
       }
 
+      // Live 3D Physgun / Prop Carry Energy Beam!
+      if (this.physgunBeam) {
+        if (p.heldProp && p.deadTimer <= 0) {
+          const beamStart = new THREE.Vector3();
+          if (isFP && p.fpRig?.muzzleAnchor) {
+            this.camera.updateMatrixWorld(true);
+            p.fpRig.muzzleAnchor.getWorldPosition(beamStart);
+          } else {
+            beamStart.copy(p.pos).add(new THREE.Vector3(0, 3.6, 0));
+          }
+          const posArr = this.physgunBeam.geometry.attributes.position;
+          posArr.setXYZ(0, beamStart.x, beamStart.y, beamStart.z);
+          posArr.setXYZ(1, p.heldProp.mesh.position.x, p.heldProp.mesh.position.y, p.heldProp.mesh.position.z);
+          posArr.needsUpdate = true;
+          this.physgunBeam.visible = true;
+        } else {
+          this.physgunBeam.visible = false;
+        }
+      }
+
+      // Interactive [E] Target Prompt Detection for sleek FPS/TPS HUD!
+      let hint = '';
+      if (p.heldProp) {
+        hint = '[E] Bırak  •  [Sol Tık] Fırlat';
+      } else if (p.drivingVehicle) {
+        hint = '[E] Araçtan İn';
+      } else {
+        for (const rt of this.partRuntime.values()) {
+          if (!rt.mesh.visible) continue;
+          const dist = rt.mesh.position.distanceTo(p.pos);
+          if (rt.data.behavior === 'Vehicle' && dist < 11) { hint = '[E] Araca Bin'; break; }
+          if (rt.data.behavior === 'QuestNPC' && dist < 9.5) { hint = `[E] ${rt.data.params?.name || 'NPC ile Konuş'}`; break; }
+          if (rt.data.anchored === false && rt.data.behavior === 'Normal' && dist < 10.5 && Math.max(...rt.data.size) <= 14) {
+            hint = `[E] "${rt.data.name}" Tut`;
+            break;
+          }
+        }
+      }
+      p.interactHint = hint;
+
       if (this.flashlightOn) {
-        this.flashlight.position.copy(headFocus);
-        this.flashlightTarget.position.copy(headFocus).addScaledVector(lookDir, 30);
+        this.flashlight.position.copy(this.camera.position);
+        this.flashlightTarget.position.copy(this.camera.position).addScaledVector(lookDir, 32);
       }
 
       // Broadcast Real-Time State to Both Local Server & Global Cloud Mesh at 16Hz!

@@ -77,9 +77,16 @@
       this.tone(1050, 520, 0.038, 'square', 0.09);
     }
 
-    // Nostalgic plastic stud footstep
+    // Realistic sneaker/boot footstep with subtle surface texture
     step() {
-      this.tone(280 + Math.random() * 60, 140, 0.035, 'triangle', 0.055);
+      this.noise(0.045, 0.055, 720);
+      this.tone(145 + Math.random() * 35, 68, 0.048, 'sine', 0.075);
+    }
+
+    // Crisp cushioned landing thud after jumping/falling
+    land() {
+      this.noise(0.09, 0.12, 520);
+      this.tone(118, 46, 0.11, 'sine', 0.16);
     }
 
     // Classic 2007 "Swoosh!" jump sound

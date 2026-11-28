@@ -9,105 +9,139 @@
       .replace(/'/g, '&#39;');
   }
 
-  // Canlı R6 Yuvarlak Avatar Portresi Çizici (Ana Sayfa ve Arkadaşlar Şeridi İçin)
-  function drawR6Headshot(canvas, avatarCfg = {}) {
+  // Gerçekçi 3D İnsan Karakter Portresi Çizici (Ana Sayfa ve Arkadaşlar Şeridi İçin)
+  function drawR6Headshot(canvas, rawCfg = {}) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Arka Plan Gradyan
-    const g = ctx.createRadialGradient(w * 0.5, h * 0.4, 4, w * 0.5, h * 0.5, w * 0.55);
-    g.addColorStop(0, '#334155');
-    g.addColorStop(1, '#181b24');
+    const avatarCfg = window.BloxAvatar?.normalizeRealisticColors ? window.BloxAvatar.normalizeRealisticColors(rawCfg) : rawCfg;
+    const skinCol = avatarCfg.headColor || '#eab696';
+    const topCol = avatarCfg.torsoColor || '#1d4ed8';
+    const hat = avatarCfg.hat || 'none';
+    const hair = avatarCfg.hair || 'spiky';
+    const face = avatarCfg.face || 'smile';
+
+    // Şık Kozmik Stüdyo Arka Plan Gradyanı
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.35, 3, w * 0.5, h * 0.55, w * 0.62);
+    g.addColorStop(0, '#2a364f');
+    g.addColorStop(1, '#0c101a');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    const headCol = avatarCfg.headColor || '#f5cd30';
-    const torsoCol = avatarCfg.torsoColor || '#0d69ac';
-    const armCol = avatarCfg.leftArmColor || headCol;
-    const hat = avatarCfg.hat || 'none';
-    const face = avatarCfg.face || 'smile';
-
-    // Omuzlar & Gövde
-    ctx.fillStyle = armCol;
-    ctx.fillRect(w * 0.14, h * 0.66, w * 0.16, h * 0.36);
-    ctx.fillRect(w * 0.70, h * 0.66, w * 0.16, h * 0.36);
-    ctx.fillStyle = torsoCol;
-    ctx.fillRect(w * 0.28, h * 0.64, w * 0.44, h * 0.38);
-
-    // Klasik R6 Silindir Baş + 3D Işıklandırma Yansıması
-    ctx.fillStyle = headCol;
+    // Yuvarlatılmış Atletik Omuzlar & Ceket Yakası
+    ctx.fillStyle = topCol;
     ctx.beginPath();
-    ctx.roundRect(w * 0.30, h * 0.23, w * 0.40, h * 0.41, w * 0.11);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.beginPath();
-    ctx.roundRect(w * 0.33, h * 0.25, w * 0.11, h * 0.18, w * 0.05);
+    ctx.ellipse(w * 0.5, h * 0.96, w * 0.40, h * 0.32, 0, Math.PI, 0);
     ctx.fill();
 
-    // Yüz İfadesi + Canlı Göz Parıltısı
-    ctx.fillStyle = '#0f172a';
-    if (face === 'cool' || hat === 'shades') {
-      ctx.fillRect(w * 0.32, h * 0.37, w * 0.36, h * 0.085);
-      ctx.fillStyle = 'rgba(255,255,255,0.4)';
-      ctx.fillRect(w * 0.34, h * 0.38, w * 0.10, h * 0.025);
-    } else {
+    // Boyun
+    ctx.fillStyle = skinCol;
+    ctx.fillRect(w * 0.42, h * 0.56, w * 0.16, h * 0.16);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.fillRect(w * 0.42, h * 0.56, w * 0.16, h * 0.05);
+
+    // Kulaklar
+    ctx.fillStyle = skinCol;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.29, h * 0.43, w * 0.04, h * 0.07, 0, 0, Math.PI * 2);
+    ctx.ellipse(w * 0.71, h * 0.43, w * 0.04, h * 0.07, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Anatomik Oval Baş ve Çene Konturu
+    ctx.fillStyle = skinCol;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, h * 0.41, w * 0.21, h * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Yumuşak 3B Yüz Işığı
+    const faceGlow = ctx.createRadialGradient(w * 0.43, h * 0.33, 2, w * 0.5, h * 0.42, w * 0.24);
+    faceGlow.addColorStop(0, 'rgba(255,255,255,0.22)');
+    faceGlow.addColorStop(1, 'rgba(0,0,0,0.08)');
+    ctx.fillStyle = faceGlow;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.5, h * 0.41, w * 0.21, h * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Saç Katmanı (Şapka yoksa veya vizör/gözlük varsa)
+    if (hair && hair !== 'none' && !['dominus_empyreus', 'dominus_inferno', 'builders_hardhat', 'ninja_mask'].includes(hat)) {
+      ctx.fillStyle = hair === 'shaggy' ? '#4a2e1b' : '#1c1917';
       ctx.beginPath();
-      ctx.arc(w * 0.43, h * 0.41, w * 0.032, 0, Math.PI * 2);
-      ctx.arc(w * 0.57, h * 0.41, w * 0.032, 0, Math.PI * 2);
+      ctx.arc(w * 0.5, h * 0.36, w * 0.225, Math.PI * 0.95, Math.PI * 2.05);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(w * 0.42, h * 0.398, w * 0.012, 0, Math.PI * 2);
-      ctx.arc(w * 0.56, h * 0.398, w * 0.012, 0, Math.PI * 2);
-      ctx.fill();
+      if (hair === 'spiky') {
+        ctx.beginPath();
+        ctx.moveTo(w * 0.32, h * 0.27); ctx.lineTo(w * 0.38, h * 0.16); ctx.lineTo(w * 0.45, h * 0.24);
+        ctx.lineTo(w * 0.51, h * 0.14); ctx.lineTo(w * 0.58, h * 0.24); ctx.lineTo(w * 0.65, h * 0.17); ctx.lineTo(w * 0.68, h * 0.28);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
-    ctx.strokeStyle = '#111827';
-    ctx.lineWidth = Math.max(2, w * 0.032);
-    ctx.beginPath();
-    if (face === 'epic_face') {
-      ctx.fillStyle = '#991b1b';
-      ctx.arc(w * 0.5, h * 0.50, w * 0.08, 0, Math.PI);
+
+    // 3B Gözler (Sklera + Renkli İris + Göz Bebeği + Parıltı + Kaşlar)
+    if (face === 'cool' || hat === 'shades') {
+      ctx.fillStyle = '#09090b';
+      ctx.beginPath();
+      ctx.roundRect(w * 0.32, h * 0.36, w * 0.16, h * 0.09, 3);
+      ctx.roundRect(w * 0.52, h * 0.36, w * 0.16, h * 0.09, 3);
       ctx.fill();
+      ctx.fillRect(w * 0.47, h * 0.38, w * 0.06, h * 0.025);
+      ctx.fillStyle = 'rgba(255,255,255,0.38)';
+      ctx.fillRect(w * 0.34, h * 0.375, w * 0.06, h * 0.022);
+      ctx.fillRect(w * 0.54, h * 0.375, w * 0.06, h * 0.022);
     } else {
-      ctx.arc(w * 0.5, h * 0.48, w * 0.075, 0.15 * Math.PI, 0.85 * Math.PI);
+      for (const ex of [0.42, 0.58]) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(w * ex, h * 0.40, w * 0.042, h * 0.028, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = face === 'chill' ? '#10b981' : '#2563eb';
+        ctx.beginPath(); ctx.arc(w * ex, h * 0.40, w * 0.025, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath(); ctx.arc(w * ex, h * 0.40, w * 0.013, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(w * (ex - 0.009), h * 0.391, w * 0.007, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = '#27201c';
+      ctx.lineWidth = Math.max(1.5, w * 0.024);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.37, h * 0.35); ctx.lineTo(w * 0.46, h * 0.355);
+      ctx.moveTo(w * 0.54, h * 0.355); ctx.lineTo(w * 0.63, h * 0.35);
       ctx.stroke();
     }
 
-    // Klasik 2008 Şapka Detayı
+    // Burun Gölgesi & Doğal Dudak İfadesi
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.beginPath(); ctx.arc(w * 0.5, h * 0.455, w * 0.018, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = '#9f4f43';
+    ctx.lineWidth = Math.max(1.8, w * 0.028);
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.495, w * 0.062, 0.16 * Math.PI, 0.84 * Math.PI);
+    ctx.stroke();
+
+    // Başlık & Aksesuarlar
     if (hat === 'founder_crown') {
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath();
-      ctx.moveTo(w * 0.28, h * 0.27);
-      ctx.lineTo(w * 0.32, h * 0.12);
-      ctx.lineTo(w * 0.43, h * 0.22);
-      ctx.lineTo(w * 0.50, h * 0.10);
-      ctx.lineTo(w * 0.57, h * 0.22);
-      ctx.lineTo(w * 0.68, h * 0.12);
-      ctx.lineTo(w * 0.72, h * 0.27);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(w * 0.30, h * 0.25); ctx.lineTo(w * 0.34, h * 0.11); ctx.lineTo(w * 0.43, h * 0.20);
+      ctx.lineTo(w * 0.50, h * 0.09); ctx.lineTo(w * 0.57, h * 0.20); ctx.lineTo(w * 0.66, h * 0.11); ctx.lineTo(w * 0.70, h * 0.25);
+      ctx.closePath(); ctx.fill();
     } else if (hat === 'visor') {
       ctx.fillStyle = '#dc2626';
-      ctx.fillRect(w * 0.29, h * 0.27, w * 0.42, h * 0.08);
+      ctx.fillRect(w * 0.29, h * 0.24, w * 0.42, h * 0.065);
     } else if (hat === 'tophat' || hat === 'sparkle_fedora') {
       ctx.fillStyle = hat === 'sparkle_fedora' ? '#4c1d95' : '#18181b';
-      ctx.fillRect(w * 0.33, h * 0.08, w * 0.34, h * 0.18);
-      ctx.fillRect(w * 0.24, h * 0.24, w * 0.52, h * 0.05);
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(w * 0.33, h * 0.21, w * 0.34, h * 0.035);
+      ctx.fillRect(w * 0.34, h * 0.08, w * 0.32, h * 0.16);
+      ctx.fillRect(w * 0.25, h * 0.22, w * 0.50, h * 0.045);
     } else if (hat === 'builders_hardhat') {
       ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.arc(w * 0.5, h * 0.27, w * 0.21, Math.PI, 0);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(w * 0.5, h * 0.26, w * 0.21, Math.PI, 0); ctx.fill();
       ctx.fillStyle = '#ea580c';
-      ctx.fillRect(w * 0.26, h * 0.25, w * 0.48, h * 0.045);
+      ctx.fillRect(w * 0.27, h * 0.24, w * 0.46, h * 0.04);
     } else if (hat === 'dominus_empyreus' || hat === 'dominus_inferno') {
       ctx.strokeStyle = hat === 'dominus_inferno' ? '#ef4444' : '#f8fafc';
-      ctx.lineWidth = Math.max(4, w * 0.07);
-      ctx.strokeRect(w * 0.29, h * 0.20, w * 0.42, h * 0.42);
+      ctx.lineWidth = Math.max(3.5, w * 0.065);
+      ctx.beginPath(); ctx.arc(w * 0.5, h * 0.40, w * 0.23, 0, Math.PI * 2); ctx.stroke();
     }
   }
 
@@ -668,7 +702,7 @@
       const titles = {
         home: 'Ana Sayfa',
         discover: 'Oyunlar',
-        avatar: 'Avatar (Klasik R6)',
+        avatar: 'Gerçekçi 3D Karakter',
         shop: 'Ücretsiz Katalog',
         social: 'Arkadaşlar & Sohbet',
         worlds: 'LahmacunStudio Projelerim',
@@ -1476,6 +1510,7 @@
       jumpBtn?.addEventListener('touchstart', () => { this.engine.keys['Space'] = true; }, { passive: true });
       jumpBtn?.addEventListener('touchend', () => { this.engine.keys['Space'] = false; }, { passive: true });
       document.getElementById('touch-btn-interact')?.addEventListener('click', () => this.engine.tryInteractOrDrive());
+      document.getElementById('touch-btn-fp')?.addEventListener('click', () => this.engine.toggleFirstPersonMode());
     }
 
     // ==================== ESC MENÜSÜ ====================
@@ -1498,7 +1533,7 @@
       document.getElementById('esc-confirm-overlay')?.classList.add('hidden');
       document.getElementById('pause-modal')?.classList.add('hidden');
       this.engine.pauseInputs();
-      if (this.engine.isPlaying() && this.engine.player.shiftLock) {
+      if (this.engine.isPlaying() && (this.engine.player.shiftLock || this.engine.isFirstPersonActive?.())) {
         this.engine._gamePointerLocked = true;
         this.engine.renderer.domElement.requestPointerLock?.();
       }
@@ -1636,6 +1671,41 @@
       const pct = Math.max(0, Math.min(100, Math.round((player.hp / player.maxHp) * 100)));
       const bar = document.getElementById('hud-hp-fill');
       if (bar) bar.style.width = pct + '%';
+      const hpTxt = document.getElementById('hud-hp-text');
+      if (hpTxt) hpTxt.textContent = `${Math.max(0, Math.round(player.hp))} / ${Math.round(player.maxHp)}`;
+
+      const isFP = !!this.engine.isFirstPersonActive?.();
+      const fpBtn = document.getElementById('unibar-fp-btn');
+      if (fpBtn) fpBtn.classList.toggle('active-pill', isFP);
+      const flBtn = document.getElementById('unibar-flash-btn');
+      if (flBtn) flBtn.classList.toggle('active-pill', !!this.engine.flashlightOn);
+
+      document.getElementById('hud-pill-fp')?.classList.toggle('hidden', !isFP);
+      document.getElementById('hud-pill-crouch')?.classList.toggle('hidden', !player.crouching);
+      document.getElementById('hud-pill-flash')?.classList.toggle('hidden', !this.engine.flashlightOn);
+
+      // Dynamic Tactical FPS / Shift-Lock Crosshair & [E] Interaction Prompt
+      const ch = document.getElementById('fps-crosshair');
+      if (ch) {
+        const showCh = (isFP || player.shiftLock) && !this.engine.isMenuBlocking();
+        ch.classList.toggle('hidden', !showCh);
+        document.getElementById('shiftlock-crosshair')?.classList.add('hidden');
+        if (showCh) {
+          const spd = Math.hypot(player.vel.x, player.vel.z);
+          const gap = Math.round(5 + Math.min(9, spd * 0.35));
+          ch.style.setProperty('--ch-gap', gap + 'px');
+          ch.classList.toggle('target-lock', !!player.interactHint);
+        }
+      }
+      const promptEl = document.getElementById('hud-interact-prompt');
+      if (promptEl) {
+        if (player.interactHint && !this.engine.isMenuBlocking()) {
+          if (promptEl.textContent !== player.interactHint) promptEl.textContent = player.interactHint;
+          promptEl.classList.remove('hidden');
+        } else {
+          promptEl.classList.add('hidden');
+        }
+      }
 
       const acc = window.LahmacunAuth.getCurrentAccount();
       const ls = document.getElementById('hud-leaderstats-rows');
@@ -1944,6 +2014,12 @@
       ['headColor', 'torsoColor', 'leftArmColor', 'rightArmColor', 'leftLegColor', 'rightLegColor'].forEach(k => {
         document.getElementById('av-' + k)?.addEventListener('input', (e) => updateAvatar({ [k]: e.target.value }));
       });
+      document.querySelectorAll('[data-skin-tone]').forEach(btn => {
+        btn.onclick = () => {
+          const tone = btn.getAttribute('data-skin-tone');
+          if (tone) { window.SFX?.click(); updateAvatar({ headColor: tone }); }
+        };
+      });
       document.querySelectorAll('[data-outfit]').forEach(btn => {
         btn.onclick = () => {
           const p = window.BloxAvatar.OUTFIT_PRESETS[btn.getAttribute('data-outfit')];
@@ -1968,6 +2044,8 @@
       });
 
       document.getElementById('unibar-esc-btn')?.addEventListener('click', () => this.openEscMenu('settings'));
+      document.getElementById('unibar-fp-btn')?.addEventListener('click', () => this.engine.toggleFirstPersonMode());
+      document.getElementById('unibar-flash-btn')?.addEventListener('click', () => this.engine.toggleFlashlight());
       document.getElementById('unibar-chat-btn')?.addEventListener('click', () => document.getElementById('hud-chat-box')?.classList.toggle('hidden'));
       document.getElementById('unibar-reset-btn')?.addEventListener('click', () => this.executeResetCharacter());
       document.getElementById('unibar-leave-btn')?.addEventListener('click', () => this.executeLeaveGame());

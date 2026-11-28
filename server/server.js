@@ -8,7 +8,7 @@ const { WebSocketServer } = require('ws');
 let GoogleGenAI = null;
 try { ({ GoogleGenAI } = require('@google/genai')); } catch (_) {}
 
-const SERVER_VERSION = '7.0.0';
+const SERVER_VERSION = '8.0.0';
 const PORT = Number(process.env.PORT || 4777);
 const rbxThumbCache = new Map();
 const DATA_DIR = path.join(__dirname, 'data');

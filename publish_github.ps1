@@ -14,7 +14,7 @@ if (!(Get-Command gh -ErrorAction SilentlyContinue)) {
     }
 }
 
-Write-Host "=== LahmacunBlox & LahmacunStudio v7.0.0 GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
+Write-Host "=== LahmacunBlox & LahmacunStudio v8.0.0 GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
 $ErrorActionPreference = "Continue"
 & $ghExe auth status >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
@@ -41,7 +41,7 @@ if ($LASTEXITCODE -ne 0) {
     & $ghExe api "repos/$owner/LahmacunBlox/pages" -X PUT -f "source[branch]=main" -f "source[path]=/docs" >$null 2>&1
 }
 
-Write-Host "GitHub Release v7.0.0 (LahmacunBloxInstaller.exe, .EXE ve .APK dosyaları) yükleniyor..." -ForegroundColor Cyan
+Write-Host "GitHub Release v8.0.0 (LahmacunBloxInstaller.exe, .EXE ve .APK dosyaları) yükleniyor..." -ForegroundColor Cyan
 $releaseAssets = @()
 foreach ($f in @("LahmacunBloxInstaller.exe", "LahmacunBlox.exe", "LahmacunStudio.exe", "LahmacunBloxStudio.exe", "LahmacunBlox.apk")) {
     if (Test-Path "$PSScriptRoot\$f") {
@@ -49,11 +49,11 @@ foreach ($f in @("LahmacunBloxInstaller.exe", "LahmacunBlox.exe", "LahmacunStudi
     }
 }
 
-& $ghExe release view v7.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
+& $ghExe release view v8.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe release create v7.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LahmacunBlox & LahmacunStudio v7.0.0 (Source PBR + .RBXL/.GMA + LahmacunBloxInstaller.exe)" --notes "LahmacunBlox & LahmacunStudio v7.0.0 Tam Sürüm: Source Engine PBR dokular + taktik fener [F] + eğilme [C] + fizik kutusu tutma [E] + levye/fizik silahı, Garry's Mod (.gma) ve Source (.bsp/.mdl) aktarımı, tam .RBXL/.RBXM uyumluluğu (rbxassetid:// dokular, devre dışı ScreenGui filtreleme, özel Tool ve Sound desteği), Studio'da Shift çoklu seçim + Ctrl+G Model gruplama + Klasör (Folder) + Ctrl+D kamera düzeltmesi, %100 görünür ve ultra akıcı çok oyunculu senkronizasyon, ve web sitesinde uygulama açma izni penceresi."
+    & $ghExe release create v8.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LahmacunBlox & LahmacunStudio v8.0.0 (Gerçekçi 15-Eklem Karakter + AAA FPS Modu + Kristal Glass UI)" --notes "LahmacunBlox & LahmacunStudio v8.0.0 Tam Sürüm: 15-eklemli gerçekçi insan karakter modeli (anatomik baş, 3B gözler, bükülen dirsek/dizler ve ayakkabılar), [V] ile 3B kol ve silahlı AAA Birinci Şahıs (FPS) kamerası (weapon sway, head-bob, iniş hissi, dinamik taktik nişangah ve Fizik Silahı ışını), kristal glassmorphism şık menüler ve HUD tasarımı."
 } else {
-    & $ghExe release upload v7.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
+    & $ghExe release upload v8.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
 }
 
 $repoUrl = "https://github.com/$owner/LahmacunBlox"

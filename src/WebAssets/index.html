@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LahmacunBlox</title>
-  <link rel="stylesheet" href="css/styles.css?v=7.0.0">
+  <link rel="stylesheet" href="css/styles.css?v=8.0.0">
 </head>
 <body>
   <!-- 3D WebGL2 Sahnesi -->
@@ -27,9 +27,9 @@
         </div>
         <p class="login-hero-desc" data-i18n="auth_tagline"></p>
         <div class="login-feature-list">
-          <div class="login-feat-pill">🌐 <strong>Gerçek Çevrimiçi Çok Oyunculu:</strong> Arkadaş ekle, mesajlaş ve aynı odada R6 karakterlerle canlı oyna</div>
-          <div class="login-feat-pill">✨ <strong>LahmacunStudio &amp; Gerçek Gemini 4 AI:</strong> Gemini ile Türkçe sohbet ederek 3D dünyalar, GUI ve script üret</div>
-          <div class="login-feat-pill">🧍 <strong>Saf Klasik R6 &amp; Ücretsiz Katalog:</strong> Dominus, Valkyrie, Linked Sword ve tüm 2008 eşyaları ücretsiz</div>
+          <div class="login-feat-pill">🌐 <strong>Gerçek Çevrimiçi Çok Oyunculu:</strong> Arkadaş ekle, mesajlaş ve aynı odada kesintisiz canlı oyna</div>
+          <div class="login-feat-pill">🎥 <strong>Gerçekçi 3D Karakter &amp; AAA FPS Modu:</strong> 15-eklemli gerçekçi insan modeli ve <code>[V]</code> ile 3D elli Birinci Şahıs kamerası</div>
+          <div class="login-feat-pill">✨ <strong>LahmacunStudio &amp; Gemini 4 AI:</strong> Türkçe konuşarak 3D dünyalar, GUI ve Luau script üret (<code>.rbxl</code> &amp; <code>.gma</code> destekli)</div>
         </div>
       </div>
 
@@ -69,9 +69,9 @@
           <span class="ric">▶️</span>
           <span class="rlbl">Oyunlar</span>
         </button>
-        <button class="rail-icon-btn" data-tab="avatar" title="Klasik R6 Avatar">
+        <button class="rail-icon-btn" data-tab="avatar" title="Gerçekçi 3D Karakter">
           <span class="ric">🧍</span>
-          <span class="rlbl">Avatar</span>
+          <span class="rlbl">Karakter</span>
         </button>
         <button class="rail-icon-btn" data-tab="shop" title="Ücretsiz Katalog">
           <span class="ric">🛍️</span>
@@ -193,37 +193,46 @@
         <div id="discover-grid" class="roblox-tiles-grid"></div>
       </section>
 
-      <!-- ==================== 2. SAF KLASİK R6 AVATAR ATÖLYESİ ==================== -->
+      <!-- ==================== 2. GERÇEKÇİ 3D EKLEMLİ KARAKTER ATÖLYESİ ==================== -->
       <section id="tab-avatar" class="hidden">
         <div class="section-head">
           <div>
-            <h2 data-i18n="avatar_title">Klasik R6 Karakter ve 2008 Eşya Atölyesi</h2>
-            <p style="color:var(--gb-muted);font-size:12.5px;margin-top:2px">Tüm 2008 şapkaları, miğferleri ve aksesuarları biletsiz ve ücretsizdir.</p>
+            <h2 data-i18n="avatar_title">Gerçekçi 3D Karakter &amp; Ekipman Atölyesi</h2>
+            <p style="color:var(--gb-muted);font-size:12.5px;margin-top:2px">15-eklemli gerçekçi insan anatomisi • Tüm başlıklar, pelerinler ve Source silahları ücretsizdir.</p>
           </div>
           <button id="btn-save-outfit" class="btn btn-play">💾 <span data-i18n="save_outfit_btn">Kombini Kaydet</span></button>
         </div>
 
         <div class="avatar-layout">
           <div class="avatar-preview-box">
-            <div class="r6-badge-floating">🧍 Klasik R6 (6 Parça) • Ücretsiz</div>
+            <div class="r6-badge-floating">✨ Gerçekçi 15-Eklem 3D Karakter • Ücretsiz</div>
             <div id="avatar-preview-canvas-wrap"></div>
             <div class="preview-footer-hint" data-i18n="preview_drag_hint"></div>
           </div>
 
           <div class="avatar-controls-panel">
             <div>
-              <div class="ctrl-sec-title" data-i18n="sec_presets">Hazır 2008 Kombinleri &amp; Kayıtlılar</div>
+              <div class="ctrl-sec-title" data-i18n="sec_presets">Hazır Karakter Stilleri &amp; Kayıtlılar</div>
               <div class="option-pills" style="margin-bottom:8px">
-                <button class="pill-btn" data-outfit="classic_noob">🟡 Klasik 2008 Noob</button>
-                <button class="pill-btn" data-outfit="bloxxer_2008">⚔️ 2008 Bloxxer</button>
-                <button class="pill-btn" data-outfit="dominus_lord">🤍 Dominus Lordu</button>
-                <button class="pill-btn" data-outfit="builder_2008">👷 Builders Club</button>
+                <button class="pill-btn" data-outfit="classic_noob">🏃 Modern Atletik</button>
+                <button class="pill-btn" data-outfit="bloxxer_2008">🕵️ Taktik Ajan</button>
+                <button class="pill-btn" data-outfit="dominus_lord">⚔️ Siber Şövalye</button>
+                <button class="pill-btn" data-outfit="builder_2008">👷 Saha Mühendisi</button>
               </div>
               <div id="saved-outfits-list" class="option-pills"></div>
             </div>
 
             <div>
-              <div class="ctrl-sec-title" data-i18n="sec_colors">R6 Vücut Renkleri</div>
+              <div class="ctrl-sec-title" data-i18n="sec_colors">Cilt Tonu ve Kıyafet Renkleri</div>
+              <div style="display:flex;align-items:center;gap:7px;margin-bottom:9px;flex-wrap:wrap">
+                <span style="font-size:11px;color:var(--gb-muted);font-weight:700">Doğal Cilt Tonları:</span>
+                <button class="skin-tone-dot" data-skin-tone="#f8dccb" style="background:#f8dccb" title="Açık Ten"></button>
+                <button class="skin-tone-dot" data-skin-tone="#eab696" style="background:#eab696" title="Doğal Buğday"></button>
+                <button class="skin-tone-dot" data-skin-tone="#dfa684" style="background:#dfa684" title="Sıcak Bronz"></button>
+                <button class="skin-tone-dot" data-skin-tone="#c68663" style="background:#c68663" title="Esmer"></button>
+                <button class="skin-tone-dot" data-skin-tone="#8d5524" style="background:#8d5524" title="Koyu Bronz"></button>
+                <button class="skin-tone-dot" data-skin-tone="#5c3822" style="background:#5c3822" title="Derin Koyu"></button>
+              </div>
               <div class="limb-color-grid">
                 <div><span data-i18n="limb_head"></span><input id="av-headColor" type="color" class="prop-input" style="height:32px;padding:2px"></div>
                 <div><span data-i18n="limb_torso"></span><input id="av-torsoColor" type="color" class="prop-input" style="height:32px;padding:2px"></div>
@@ -472,32 +481,43 @@
     </div>
   </div>
 
-  <!-- ==================== OYUN İÇİ HUD & STARTERGUI ==================== -->
+  <!-- ==================== OYUN İÇİ ŞIK CAM (GLASS) HUD & TAKTİK FPS NİŞANGAHI ==================== -->
   <div id="play-hud" class="hidden">
     <div id="custom-starter-gui-layer"></div>
 
     <div class="gb-unibar">
-      <button id="unibar-esc-btn" class="unibar-pill">⚙️ Menü [ESC]</button>
-      <button id="unibar-chat-btn" class="unibar-pill">💬 Sohbet [/]</button>
-      <button class="unibar-pill" data-toggle-bgm>🔊 Müzik: Açık</button>
-      <button id="unibar-reset-btn" class="unibar-pill">🔄 Sıfırla [R]</button>
-      <button id="unibar-leave-btn" class="unibar-pill unibar-danger">🚪 Çıkış [L]</button>
+      <button id="unibar-esc-btn" class="unibar-pill">⚙️ Menü <kbd>ESC</kbd></button>
+      <button id="unibar-fp-btn" class="unibar-pill unibar-accent" title="Birinci / Üçüncü Şahıs Geçişi [V]">🎥 Görünüm <kbd>V</kbd></button>
+      <button id="unibar-flash-btn" class="unibar-pill" title="Source Taktik Fener [F]">🔦 Fener <kbd>F</kbd></button>
+      <button id="unibar-chat-btn" class="unibar-pill">💬 Sohbet <kbd>/</kbd></button>
+      <button class="unibar-pill" data-toggle-bgm>🔊 Müzik</button>
+      <button id="unibar-reset-btn" class="unibar-pill">🔄 Sıfırla <kbd>R</kbd></button>
+      <button id="unibar-leave-btn" class="unibar-pill unibar-danger">🚪 Çıkış <kbd>L</kbd></button>
     </div>
 
     <div id="perf-stats-bar" class="hidden">FPS: 60</div>
     <div class="hud-status-center"><div id="hud-toast" class="game-toast hidden"></div></div>
 
     <div class="hud-leaderstats">
-      <div class="leaderstats-title"><span>Oyuncular</span><span>Durum</span></div>
+      <div class="leaderstats-title"><span>OYUNCULAR</span><span>DURUM</span></div>
       <div id="hud-leaderstats-rows"></div>
     </div>
 
     <div id="hud-quest-tracker" class="hud-quest-tracker hidden">
-      <strong style="color:#34d399" data-i18n="hud_quests">Aktif Görevler</strong>
+      <strong style="color:#34d399;letter-spacing:0.4px" data-i18n="hud_quests">Aktif Görevler</strong>
       <div id="hud-quest-rows"></div>
     </div>
 
+    <!-- Dinamik Taktik FPS / Shift-Lock Nişangahı + Etkileşim İpucu -->
     <div id="shiftlock-crosshair" class="hidden"></div>
+    <div id="fps-crosshair" class="fps-crosshair hidden">
+      <span class="ch-dot"></span>
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-bottom"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-line ch-right"></span>
+    </div>
+    <div id="hud-interact-prompt" class="hud-interact-prompt hidden"></div>
 
     <div id="hud-chat-box" class="hud-chat">
       <div class="chat-room-header" id="chat-room-title">💬 Oyun İçi Sohbet</div>
@@ -505,9 +525,17 @@
       <input id="chat-input" class="chat-input" data-i18n-ph="chat_ph" placeholder="Konuşmak için / tuşuna bas...">
     </div>
 
-    <div class="hud-health-wrap">
+    <div id="hud-vitals-card" class="hud-health-wrap">
+      <div class="hud-vitals-top">
+        <span class="hud-health-label">❤️ CAN DURUMU</span>
+        <span id="hud-hp-text" class="hud-hp-num">100 / 100</span>
+      </div>
       <div class="gb-health-bottom"><div id="hud-hp-fill" class="health-bar-fill"></div></div>
-      <div class="hud-health-label">CAN</div>
+      <div class="hud-state-chips">
+        <span id="hud-pill-fp" class="hud-mini-chip hidden">🎥 FPS</span>
+        <span id="hud-pill-crouch" class="hud-mini-chip hidden">🦵 EĞİLDİ</span>
+        <span id="hud-pill-flash" class="hud-mini-chip hidden">🔦 FENER</span>
+      </div>
     </div>
     <div id="hud-hotbar" class="hud-hotbar"></div>
 
@@ -516,7 +544,8 @@
         <div id="touch-joystick-knob" class="touch-joystick-knob"></div>
       </div>
       <div class="touch-action-cluster">
-        <button id="touch-btn-interact" class="touch-circle-btn">🚗</button>
+        <button id="touch-btn-fp" class="touch-circle-btn" title="FPS Modu">🎥</button>
+        <button id="touch-btn-interact" class="touch-circle-btn">✋</button>
         <button id="touch-btn-jump" class="touch-circle-btn">⬆️</button>
       </div>
     </div>
@@ -605,11 +634,11 @@
 
         <div id="esc-pane-help" class="hidden">
           <div style="display:grid;gap:8px;font-size:13px">
+            <div class="esc-setting-row"><span>Birinci Şahıs (FPS) / Üçüncü Şahıs</span><span><code>V</code> (veya Fare Tekerleği)</span></div>
             <div class="esc-setting-row"><span>Hareket, Zıplama &amp; Eğilme</span><span><code>W A S D</code> + <code>Space</code> + <code>C</code></span></div>
             <div class="esc-setting-row"><span>Araca Bin / NPC / Fizik Kutusu Tut</span><span><code>E</code> (Sol Tık: Fırlat)</span></div>
             <div class="esc-setting-row"><span>Source Taktik Fener</span><span><code>F</code></span></div>
-            <div class="esc-setting-row"><span>Kamera &amp; Yakınlaştır</span><span><code>Sağ Tık</code> + <code>Tekerlek</code></span></div>
-            <div class="esc-setting-row"><span>Shift-Lock</span><span><code>Shift</code></span></div>
+            <div class="esc-setting-row"><span>Kamera &amp; Shift-Lock</span><span><code>Sağ Tık</code> + <code>Shift</code></span></div>
             <div class="esc-setting-row"><span>Sohbet (3D Balon)</span><span><code>/</code> + <code>Enter</code></span></div>
             <div class="esc-setting-row"><span>ESC İçinde Sıfırla / Çık</span><span><code>R</code> / <code>L</code> + <code>Enter</code></span></div>
           </div>
@@ -1017,20 +1046,20 @@ return Config</pre>
     </div>
   </div>
 
-  <script src="js/three-bundle.js?v=7.0.0"></script>
-  <script src="js/i18n.js?v=7.0.0"></script>
-  <script src="js/online.js?v=7.0.0"></script>
-  <script src="js/auth.js?v=7.0.0"></script>
-  <script src="js/audio.js?v=7.0.0"></script>
-  <script src="js/textures.js?v=7.0.0"></script>
-  <script src="js/avatar.js?v=7.0.0"></script>
-  <script src="js/presets.js?v=7.0.0"></script>
-  <script src="js/gma-import.js?v=7.0.0"></script>
-  <script src="js/rbx-import.js?v=7.0.0"></script>
-  <script src="js/luau-vm.js?v=7.0.0"></script>
-  <script src="js/music.js?v=7.0.0"></script>
-  <script src="js/engine.js?v=7.0.0"></script>
-  <script src="js/studio.js?v=7.0.0"></script>
-  <script src="js/app.js?v=7.0.0"></script>
+  <script src="js/three-bundle.js?v=8.0.0"></script>
+  <script src="js/i18n.js?v=8.0.0"></script>
+  <script src="js/online.js?v=8.0.0"></script>
+  <script src="js/auth.js?v=8.0.0"></script>
+  <script src="js/audio.js?v=8.0.0"></script>
+  <script src="js/textures.js?v=8.0.0"></script>
+  <script src="js/avatar.js?v=8.0.0"></script>
+  <script src="js/presets.js?v=8.0.0"></script>
+  <script src="js/gma-import.js?v=8.0.0"></script>
+  <script src="js/rbx-import.js?v=8.0.0"></script>
+  <script src="js/luau-vm.js?v=8.0.0"></script>
+  <script src="js/music.js?v=8.0.0"></script>
+  <script src="js/engine.js?v=8.0.0"></script>
+  <script src="js/studio.js?v=8.0.0"></script>
+  <script src="js/app.js?v=8.0.0"></script>
 </body>
 </html>

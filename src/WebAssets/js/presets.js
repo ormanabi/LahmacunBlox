@@ -62,35 +62,40 @@
     parts.push(p({ name: 'MeydanCerceve', position: [0, 1.05, 0], size: [58, 0.2, 58], color: '#0f172a', material: 'SmoothPlastic', locked: true }));
     parts.push(p({ name: 'SpawnLocation', position: [0, 1.35, 20], size: [8, 0.5, 8], color: '#3b82f6', behavior: 'SpawnLocation' }));
 
-    // Adım 1 Rehber NPC
+    // Adım 1 Rehber NPC + Source Fizik Kutuları
     parts.push(p({
       name: 'Egitmen_Usta',
       position: [-6, 3.6, 8],
       size: [2.5, 5, 2.5],
-      color: '#0d69ac',
+      color: '#1d4ed8',
       behavior: 'QuestNPC',
       params: {
         name: 'Eğitmen Usta [E]',
         rigType: 'R6',
-        torsoColor: '#0d69ac',
-        legColor: '#4b974b',
-        dialogText: 'Adım 1: W-A-S-S-D ile yürü, Space ile zıpla, Shift ile nişangah aç ve / tuşuna basıp sohbet balonunu dene!'
+        headColor: '#eab696',
+        torsoColor: '#1d4ed8',
+        legColor: '#1e293b',
+        dialogText: 'Adım 1: [V] tuşuyla Birinci Şahıs (FPS) modunu aç, [E] ile fizik kutularını tutup Sol Tık ile fırlat, [F] ile feneri aç!'
       }
     }));
+
+    parts.push(p({ name: 'FizikKutusu_1', position: [6, 3.5, 11], size: [2.8, 2.8, 2.8], color: '#ea580c', material: 'SourceDevOrange', anchored: false }));
+    parts.push(p({ name: 'FizikKutusu_2', position: [9.5, 3.5, 11], size: [2.8, 2.8, 2.8], color: '#b45309', material: 'Wood', anchored: false }));
 
     // Adım 2 NPC: Sohbet & Eşya Kuşanma
     parts.push(p({
       name: 'Silah_Ustasi',
       position: [7, 3.6, -12],
       size: [2.5, 5, 2.5],
-      color: '#10b981',
+      color: '#059669',
       behavior: 'QuestNPC',
       params: {
         name: 'Ekipman Rehberi [E]',
         rigType: 'R6',
-        torsoColor: '#10b981',
-        legColor: '#1e293b',
-        dialogText: 'Adım 2: Alt çubuktan [1] ve [2] tuşlarına basarak Linked Sword kılıcını ve Hız Yayını kuşan! Köprüden yıldızları topla!'
+        headColor: '#dfa684',
+        torsoColor: '#059669',
+        legColor: '#0f172a',
+        dialogText: 'Adım 2: Alt çubuktan [1], [2], [3] tuşlarıyla Levye, Fizik Silahı ve Kılıcı kuşan! FPS modunda [V] vuruş hissini dene!'
       }
     }));
 
@@ -149,7 +154,7 @@
         gravity: 115,
         walkSpeed: 21,
         jumpPower: 53,
-        starterTools: ['pulsesword', 'speedcoil'],
+        starterTools: ['crowbar', 'physgun', 'pulsesword', 'speedcoil'],
         quests: [
           { id: 'q_coins', titleKey: 'quest_collect_5_coins', type: 'coins', goal: 50, rewardCoins: 0, rewardXp: 150 },
           { id: 'q_finish', titleKey: 'quest_reach_trophy', type: 'victory', goal: 1, rewardCoins: 0, rewardXp: 250 }
@@ -159,15 +164,17 @@
             id: 'gui_tut_hint',
             type: 'TextLabel',
             name: 'NasilOynanirRehber',
-            x: 50,
+            x: 34,
             y: 2,
-            w: 420,
-            h: 36,
-            bg: 'rgba(15, 23, 42, 0.82)',
-            color: '#38bdf8',
-            borderColor: '#38bdf8',
+            w: 480,
+            h: 34,
+            bg: 'rgba(11, 16, 27, 0.78)',
+            color: '#7dd3fc',
+            borderColor: 'rgba(56, 189, 248, 0.35)',
+            borderWidth: 1,
+            borderRadius: 99,
             fontSize: 12,
-            text: '🎓 Rehber: WASD Yürü • Space Zıpla • [1-2] Eşya • [E] Konuş/Araç • [/] Sohbet'
+            text: '🎥 [V] FPS Modu • [E] Kutu Tut / Araç • [F] Fener • [C] Eğil • [1-4] Silahlar'
           }
         ]
       },
