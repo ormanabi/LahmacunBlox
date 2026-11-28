@@ -36,17 +36,17 @@ public sealed class MainForm : Form
         _worldsDir = Path.Combine(_exeDir, "Worlds");
         Directory.CreateDirectory(_worldsDir);
 
-        BackColor = Color.FromArgb(15, 17, 23);
-        ForeColor = Color.White;
+        BackColor = Color.FromArgb(220, 228, 242);
+        ForeColor = Color.Black;
         MinimumSize = new Size(1024, 640);
-        Size = new Size(1400, 860);
+        Size = new Size(1280, 820);
         StartPosition = FormStartPosition.CenterScreen;
 
 #if STUDIO_BUILD
-        Text = "LAHMACUN STUDIO — Next-Gen 3D Game Engine & AI Suite";
+        Text = "LahmacunBlox Studio (2008 Edition)";
         LoadEmbeddedIcon("web/studio.ico");
 #else
-        Text = "LAHMACUN BLOX — Next-Gen Gaming Universe";
+        Text = "LAHMACUNBLOX — Online Building Toy (2008)";
         LoadEmbeddedIcon("web/game.ico");
 #endif
 
@@ -55,13 +55,12 @@ public sealed class MainForm : Form
         _webView = new WebView2
         {
             Dock = DockStyle.Fill,
-            DefaultBackgroundColor = Color.FromArgb(15, 17, 23)
+            DefaultBackgroundColor = Color.FromArgb(220, 228, 242)
         };
         Controls.Add(_webView);
 
         Shown += async (_, _) =>
         {
-            EnableDarkTitleBar();
             await InitializeEngineAsync();
         };
     }
@@ -170,7 +169,8 @@ public sealed class MainForm : Form
             );
             Directory.CreateDirectory(userDataDir);
 
-            var env = await CoreWebView2Environment.CreateAsync(null, userDataDir);
+            var envOpts = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
+            var env = await CoreWebView2Environment.CreateAsync(null, userDataDir, envOpts);
             await _webView.EnsureCoreWebView2Async(env);
 
             var core = _webView.CoreWebView2;

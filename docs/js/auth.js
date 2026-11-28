@@ -4,7 +4,7 @@
   const FOUNDER_SHA256 = '76b0f4e2ec99a6db3df537eb313e2c60f9705148241de04b488a1d7df029224e';
 
   const DEFAULT_SETTINGS = {
-    theme: 'classic', // classic | dark | light
+    theme: 'classic',
     cameraMode: 'classic',
     shiftLockEnabled: true,
     sensitivity: 1.0,
@@ -13,8 +13,7 @@
     graphicsMode: 'auto',
     graphicsQuality: 8,
     shadows: true,
-    showStats: false,
-    vrStereo: false
+    showStats: false
   };
 
   // Pure JS SHA-256 (works everywhere including file:// Android WebView & WebView2!)
@@ -378,7 +377,11 @@
   function loadSettings() {
     try {
       const raw = localStorage.getItem('lahmacunblox_settings_v3');
-      if (raw) return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
+      if (raw) {
+        const s = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
+        s.theme = 'classic';
+        return s;
+      }
     } catch (_) {}
     return Object.assign({}, DEFAULT_SETTINGS);
   }

@@ -1,4 +1,4 @@
-// LAHMACUN BLOX Next-Gen 3D Engine: WebXR & Stereoscopic VR, Driveable 3D Vehicles, Sculptable Terrain, Multiplayer Peers, Quests/XP & LahmacunScript VM
+// LAHMACUN BLOX Classic 3D Engine: Driveable 3D Vehicles, Sculptable Terrain, Multiplayer Peers, Quests/XP & LahmacunScript VM
 (function () {
   function createWedgeGeometry() {
     const geo = new THREE.BufferGeometry();
@@ -82,8 +82,6 @@
       this.container = containerEl;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.2, 1300);
-      this.stereoCam = new THREE.StereoCamera();
-      this.stereoCam.eyeSep = 0.064;
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -131,8 +129,6 @@
       this.projectiles = [];
       this.particles = [];
       this.netSyncTimer = 0;
-
-      this.vrActive = false;
       this.touchMove = { x: 0, y: 0 };
 
       this.fpsFrames = 0;
@@ -140,8 +136,8 @@
       this.currentFps = 60;
       this.lastFrameMs = 2.0;
       this.settings = window.LahmacunAuth ? window.LahmacunAuth.loadSettings() : {
-        theme: 'dark', cameraMode: 'classic', shiftLockEnabled: true, sensitivity: 1.0,
-        fov: 72, volume: 80, graphicsMode: 'auto', graphicsQuality: 8, shadows: true, showStats: false, vrStereo: false
+        theme: 'classic', cameraMode: 'classic', shiftLockEnabled: true, sensitivity: 1.0,
+        fov: 72, volume: 80, graphicsMode: 'auto', graphicsQuality: 8, shadows: true, showStats: false
       };
 
       this.player = {
@@ -188,36 +184,10 @@
       this.renderer.setAnimationLoop(() => this._loop());
     }
 
-    // ==================== VR MODE (WEBXR + STEREOSCOPIC SPLIT-EYE HEADSET) ====================
-    async toggleVRMode(forceState) {
-      const next = forceState !== undefined ? forceState : !this.vrActive;
-      if (next && navigator.xr) {
-        try {
-          const supported = await navigator.xr.isSessionSupported('immersive-vr');
-          if (supported) {
-            this.renderer.xr.enabled = true;
-            const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
-            await this.renderer.xr.setSession(session);
-            this.vrActive = true;
-            session.addEventListener('end', () => { this.vrActive = false; this.renderer.xr.enabled = false; });
-            return true;
-          }
-        } catch (_) {}
-      }
-      // Universal Stereoscopic Split-Screen Headset VR Mode (works on PC, Laptop & Android VR Headsets!)
-      this.vrActive = next;
-      this.settings.vrStereo = next;
-      document.getElementById('vr-stereo-overlay')?.classList.toggle('hidden', !next);
-      this.renderer.setScissorTest(next);
-      if (!next) {
-        this.renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
-      }
-      return this.vrActive;
-    }
-
     applySettings(newSettings) {
       this.settings = Object.assign(this.settings, newSettings || {});
-      document.documentElement.setAttribute('data-theme', this.settings.theme || 'dark');
+      this.settings.theme = 'classic';
+      document.documentElement.setAttribute('data-theme', 'classic');
       const q = this.settings.graphicsMode === 'auto' ? 8 : THREE.MathUtils.clamp(this.settings.graphicsQuality || 8, 1, 10);
 
       this.camera.fov = THREE.MathUtils.clamp(this.settings.fov || 72, 50, 110);
@@ -305,13 +275,6 @@
         this.renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // Gyroscope Orientation for Mobile / Android VR Headset!
-      window.addEventListener('deviceorientation', (e) => {
-        if (!this.vrActive || !this.isPlaying() || e.alpha == null) return;
-        this.player.yaw = THREE.MathUtils.degToRad(e.alpha);
-        this.player.pitch = THREE.MathUtils.clamp(THREE.MathUtils.degToRad((e.beta || 60) - 65), -1.1, 1.2);
-      });
-
       // Handle Chromium/WebView2 swallowing ESC when exiting Shift-Lock PointerLock
       document.addEventListener('pointerlockchange', () => {
         const locked = document.pointerLockElement === this.renderer.domElement;
@@ -380,7 +343,7 @@
         lastMx = e.clientX;
         lastMy = e.clientY;
 
-        if (this.rmbDown || document.pointerLockElement === dom || this.player.shiftLock || this.vrActive || this.settings.cameraMode === 'firstperson') {
+        if (this.rmbDown || document.pointerLockElement === dom || this.player.shiftLock || this.settings.cameraMode === 'firstperson') {
           const sens = this.settings.sensitivity || 1.0;
           this.player.yaw -= dx * 0.0044 * sens;
           this.player.pitch = THREE.MathUtils.clamp(this.player.pitch + dy * 0.0038 * sens, -1.05, 1.38);
@@ -422,8 +385,7 @@
 
     isMenuBlocking() {
       const pm = document.getElementById('pause-modal');
-      const mm = document.getElementById('music-modal');
-      return !!((pm && !pm.classList.contains('hidden')) || (mm && !mm.classList.contains('hidden')));
+      return !!(pm && !pm.classList.contains('hidden'));
     }
 
     pauseInputs() {
@@ -843,7 +805,7 @@
       if (this.player.deadTimer > 0) return;
 
       const rect = this.renderer.domElement.getBoundingClientRect();
-      const lockedCenter = this.player.shiftLock || this.settings.cameraMode === 'firstperson' || this.vrActive;
+      const lockedCenter = this.player.shiftLock || this.settings.cameraMode === 'firstperson';
       const ndc = new THREE.Vector2(
         lockedCenter ? 0 : ((e.clientX - rect.left) / rect.width) * 2 - 1,
         lockedCenter ? 0 : -((e.clientY - rect.top) / rect.height) * 2 + 1
@@ -1156,7 +1118,7 @@
           return;
         }
 
-        const effectiveDist = (this.settings.cameraMode === 'firstperson' || this.vrActive) ? 0 : p.camDist;
+        const effectiveDist = this.settings.cameraMode === 'firstperson' ? 0 : p.camDist;
         if (p.rig) {
           p.rig.root.position.copy(p.pos);
           if (p.shiftLock || effectiveDist < 1.5) {
@@ -1184,8 +1146,8 @@
         }
       }
 
-      // Camera Follow (On-foot, Vehicle, First-Person, or VR)
-      const effectiveDist = (this.settings.cameraMode === 'firstperson' || this.vrActive) ? 0 : (p.drivingVehicle ? Math.max(18, p.camDist) : p.camDist);
+      // Camera Follow (On-foot, Vehicle, or First-Person)
+      const effectiveDist = this.settings.cameraMode === 'firstperson' ? 0 : (p.drivingVehicle ? Math.max(18, p.camDist) : p.camDist);
       const headFocus = p.pos.clone().add(new THREE.Vector3(0, 4.35, 0));
       if (p.shiftLock && effectiveDist >= 1.5) {
         headFocus.addScaledVector(new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), 1.75);
@@ -1395,23 +1357,7 @@
       }
 
       if (this.mode !== 'idle') {
-        if (this.vrActive && !this.renderer.xr.isPresenting) {
-          // Stereoscopic Split-Eye Left & Right Eye Rendering!
-          const w = window.innerWidth, h = window.innerHeight;
-          this.camera.updateMatrixWorld();
-          this.stereoCam.update(this.camera);
-
-          this.renderer.setScissorTest(true);
-          this.renderer.setScissor(0, 0, w / 2, h);
-          this.renderer.setViewport(0, 0, w / 2, h);
-          this.renderer.render(this.scene, this.stereoCam.cameraL);
-
-          this.renderer.setScissor(w / 2, 0, w / 2, h);
-          this.renderer.setViewport(w / 2, 0, w / 2, h);
-          this.renderer.render(this.scene, this.stereoCam.cameraR);
-        } else {
-          this.renderer.render(this.scene, this.camera);
-        }
+        this.renderer.render(this.scene, this.camera);
       }
 
       this.fpsFrames++;

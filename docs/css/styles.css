@@ -1323,3 +1323,234 @@ body.studio-play-active #play-hud { top: 112px; }
 .retro-search-box {
   width: 280px; max-width: 60vw; padding: 3px 7px; border: 1px solid #6b7280; background: #fff; font-size: 12px;
 }
+
+
+/* ==================== STRICT PERMANENT RAW 2007–2008 OLD ROBLOX STYLE (NO SLEEK MODERN CHROME) ==================== */
+* {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+}
+
+body, html {
+  background: #dce4f2 !important;
+  color: #000000 !important;
+  font-family: Verdana, Tahoma, Arial, sans-serif !important;
+  font-size: 12px !important;
+}
+
+/* 2008 Homepage Login Box */
+#login-screen {
+  background: #dce4f2 !important;
+  align-items: flex-start !important;
+  padding-top: 18px !important;
+  overflow-y: auto !important;
+}
+.old2008-login-frame {
+  width: 920px;
+  max-width: 96vw;
+  background: #ffffff;
+  border: 1px solid #000000;
+}
+.old2008-login-columns {
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  gap: 16px;
+  padding: 16px;
+}
+.old2008-box {
+  border: 1px solid #555555;
+  background: #eeeeee;
+}
+.old2008-box-header {
+  background: #6e99c9;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 5px 8px;
+  border-bottom: 1px solid #555555;
+}
+.old2008-box-body { padding: 12px; }
+
+/* 2008 Raw Bevelled Buttons & Inputs */
+.btn, .pill-btn, .login-tab {
+  background: #dfdfdf !important;
+  color: #000000 !important;
+  border: 2px outset #f8f8f8 !important;
+  font-family: Verdana, Tahoma, Arial, sans-serif !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  padding: 4px 10px !important;
+  transform: none !important;
+}
+.btn:active, .pill-btn.active, .login-tab.active {
+  border-style: inset !important;
+  background: #c8d4e8 !important;
+}
+.btn-play {
+  background: #3b9c2d !important;
+  color: #ffffff !important;
+  border: 2px outset #8ce07e !important;
+}
+.btn-accent {
+  background: #3b6db3 !important;
+  color: #ffffff !important;
+  border: 2px outset #9dc0f0 !important;
+}
+.btn-danger, .bgm-off {
+  background: #b83227 !important;
+  color: #ffffff !important;
+  border: 2px outset #f09289 !important;
+}
+
+.gb-input, .prop-input, .prop-select, .retro-search-box {
+  border: 1px solid #7f9db9 !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  padding: 4px 6px !important;
+}
+
+/* 2008 Hub Container & Section Bars */
+#hub-screen { background: #dce4f2 !important; }
+.classic-only-block, .hub-main {
+  border-color: #000000 !important;
+  max-width: 980px !important;
+}
+.old2008-section-bar {
+  background: #e6ecf5;
+  border: 1px solid #7f9db9;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.game-card, .shop-card, .stat-box, .social-col, .avatar-controls-panel, .pixel-editor-wrap {
+  border: 1px solid #777777 !important;
+  background: #ffffff !important;
+  transform: none !important;
+}
+.game-card:hover, .shop-card:hover {
+  border-color: #0033cc !important;
+  transform: none !important;
+}
+.game-card-title {
+  color: #0000cc !important;
+  text-decoration: underline !important;
+  font-size: 13px !important;
+}
+.game-thumb {
+  height: 125px !important;
+  border-bottom: 1px solid #777777 !important;
+}
+
+/* 2008 Raw In-Game HUD (Top-Left Grey Strip, Boxy Leaderboard, Square Backpack, HEALTH Bar) */
+.old2008-ingame-menubar {
+  position: absolute;
+  top: 0; left: 0;
+  background: rgba(96, 96, 96, 0.78);
+  border-right: 1px solid #222;
+  border-bottom: 1px solid #222;
+  padding: 3px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffffff;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: 11.5px;
+  pointer-events: auto;
+}
+.old2008-topbar-link {
+  background: none;
+  border: none;
+  color: #ffffff;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 1px 3px;
+}
+.old2008-topbar-link:hover { text-decoration: underline; color: #ffff77; }
+
+.hud-leaderstats {
+  top: 6px !important; right: 6px !important;
+  width: 215px !important;
+  background: rgba(75, 75, 75, 0.80) !important;
+  border: 1px solid #111111 !important;
+  padding: 5px 8px !important;
+}
+.hud-quest-tracker {
+  top: 118px !important; right: 6px !important;
+  width: 215px !important;
+  background: rgba(75, 75, 75, 0.80) !important;
+  border: 1px solid #111111 !important;
+}
+.hud-chat {
+  top: 28px !important; left: 6px !important;
+  background: rgba(65, 65, 65, 0.76) !important;
+  border: 1px solid #222222 !important;
+}
+.hotbar-slot {
+  width: 52px !important; height: 52px !important;
+  background: rgba(120, 120, 120, 0.82) !important;
+  border: 2px solid #333333 !important;
+  transform: none !important;
+}
+.hotbar-slot.equipped {
+  border: 3px solid #0055ff !important;
+  background: rgba(150, 175, 225, 0.88) !important;
+}
+
+.old2008-health-wrap {
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.old2008-health-wrap .gb-health-bottom {
+  position: static !important;
+  transform: none !important;
+  width: 155px !important;
+  height: 14px !important;
+  background: #aa0000 !important;
+  border: 2px solid #222222 !important;
+}
+.old2008-health-wrap .health-bar-fill {
+  background: #44cc00 !important;
+}
+.old2008-health-label {
+  font-family: Arial, Verdana, sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000;
+  letter-spacing: 1px;
+}
+
+/* 2008 Raw Grey ESC Dialog */
+.modal-backdrop { background: rgba(0, 0, 0, 0.45) !important; }
+.esc-shell, .esc-confirm-card {
+  background: #dcdcdc !important;
+  border: 2px outset #ffffff !important;
+  outline: 1px solid #000000 !important;
+  color: #000000 !important;
+}
+.esc-tabs {
+  background: #29559b !important;
+  border-bottom: 1px solid #000000 !important;
+}
+.esc-tab { color: #dbeafe !important; font-size: 12px !important; padding: 8px 14px !important; }
+.esc-tab.active { background: #dcdcdc !important; color: #000000 !important; border-bottom: none !important; }
+.esc-footer { background: #cccccc !important; border-top: 1px solid #888888 !important; }
+
+@media (max-width: 760px) {
+  .old2008-login-columns, .catalog-2008-layout, .retro-banner-box { grid-template-columns: 1fr !important; height: auto !important; }
+}

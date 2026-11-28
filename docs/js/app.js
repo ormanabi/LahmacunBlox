@@ -202,6 +202,7 @@
     onLanguageChanged() {
       document.getElementById('auth-submit-btn').textContent =
         this.authMode === 'login' ? window.I18N.t('login_btn') : window.I18N.t('signup_btn');
+      window.Jukebox?.refresh();
       this.renderDiscoverGrid();
       this.renderShopGrid();
       this.renderMyWorldsGrid();
@@ -334,7 +335,6 @@
       if (!window.LahmacunAuth.getCurrentAccount()) { this.showLoginScreen(); return; }
       document.body.classList.remove('studio-play-active');
       if (document.pointerLockElement) document.exitPointerLock?.();
-      this.engine.toggleVRMode(false);
       this.studio.closeStudio();
       this.engine.clearScene();
       this.engine.mode = 'idle';
@@ -366,7 +366,7 @@
       const grid = document.getElementById('discover-grid');
       if (!grid) return;
       grid.innerHTML = '';
-      const q = (document.getElementById('hub-game-search')?.value || '').toLowerCase().trim();
+      const q = (document.getElementById('retro-search-input')?.value || this.retroSearchQuery || '').toLowerCase().trim();
 
       let list = [...this.allGames];
       if (this.discoverCat !== 'all') list = list.filter(g => (g.category || 'adventure') === this.discoverCat);
@@ -1060,7 +1060,6 @@
     renderEscSettingsUI() {
       const s = window.LahmacunAuth.loadSettings();
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-      setVal('set-theme', s.theme || 'dark');
       setVal('set-cam-mode', s.cameraMode);
       setVal('set-sens', s.sensitivity);
       setVal('set-fov', s.fov);
@@ -1074,7 +1073,7 @@
       document.getElementById('btn-toggle-shiftlock').textContent = s.shiftLockEnabled !== false ? window.I18N.t('on') : window.I18N.t('off');
       document.getElementById('btn-toggle-shadows').textContent = s.shadows !== false ? window.I18N.t('on') : window.I18N.t('off');
       document.getElementById('btn-toggle-fps').textContent = s.showStats ? window.I18N.t('on') : window.I18N.t('off');
-      document.getElementById('btn-toggle-vr').textContent = this.engine.vrActive ? window.I18N.t('on') : window.I18N.t('off');
+      window.Jukebox?.refresh();
 
       const barWrap = document.getElementById('gfx-bars-wrap');
       if (barWrap) {
@@ -1225,25 +1224,14 @@
         btn.onclick = () => { window.LahmacunAuth.logout(); this.showLoginScreen(); };
       });
 
-      // Theme Toggle Button
-      document.getElementById('btn-header-theme')?.addEventListener('click', () => {
-        const s = window.LahmacunAuth.loadSettings();
-        s.theme = ({ classic: 'dark', dark: 'light', light: 'classic' })[s.theme] || 'classic';
-        window.LahmacunAuth.saveSettings(s);
-        this.engine.applySettings(s);
-      });
-
       // Classic 2008 Header & Nav Bindings
       document.querySelectorAll('.retro-nav-link[data-tab]').forEach(btn => {
         btn.onclick = () => { window.SFX?.click(); this.switchHubTab(btn.getAttribute('data-tab')); };
       });
       document.getElementById('btn-retro-open-studio')?.addEventListener('click', () => this.openInStudio(window.BloxPresets.createEmptyBaseplate()));
       document.getElementById('btn-retro-playnow')?.addEventListener('click', () => this.playWorld(window.BloxPresets.createById('builtin_tutorial')));
-      document.getElementById('btn-retro-theme')?.addEventListener('click', () => document.getElementById('btn-header-theme')?.click());
       const runRetroSearch = () => {
-        const val = document.getElementById('retro-search-input')?.value || '';
-        const hubSearch = document.getElementById('hub-game-search');
-        if (hubSearch) hubSearch.value = val;
+        this.retroSearchQuery = (document.getElementById('retro-search-input')?.value || '').trim();
         this.switchHubTab('discover');
         this.renderDiscoverGrid();
       };
@@ -1407,13 +1395,11 @@
         this.renderSavedOutfits();
       });
 
-      // In-Game Unibar, VR & ESC Settings
+      // Classic 2008 In-Game Topbar & ESC Settings
       document.getElementById('unibar-esc-btn')?.addEventListener('click', () => this.openEscMenu('settings'));
       document.getElementById('unibar-chat-btn')?.addEventListener('click', () => document.getElementById('hud-chat-box')?.classList.toggle('hidden'));
-      document.getElementById('unibar-vr-btn')?.addEventListener('click', async () => {
-        const active = await this.engine.toggleVRMode();
-        document.getElementById('unibar-vr-btn').textContent = `🥽 ${active ? window.I18N.t('vr_exit') : window.I18N.t('vr_btn')}`;
-      });
+      document.getElementById('unibar-reset-btn')?.addEventListener('click', () => this.executeResetCharacter());
+      document.getElementById('unibar-leave-btn')?.addEventListener('click', () => this.executeLeaveGame());
 
       document.querySelectorAll('[data-esc-tab]').forEach(btn => {
         btn.onclick = () => { window.SFX?.click(); this.switchEscTab(btn.getAttribute('data-esc-tab')); };
@@ -1421,11 +1407,11 @@
 
       const updateSetting = (patch) => {
         const s = Object.assign(window.LahmacunAuth.loadSettings(), patch);
+        s.theme = 'classic';
         window.LahmacunAuth.saveSettings(s);
         this.engine.applySettings(s);
         this.renderEscSettingsUI();
       };
-      document.getElementById('set-theme')?.addEventListener('change', (e) => updateSetting({ theme: e.target.value }));
       document.getElementById('set-cam-mode')?.addEventListener('change', (e) => updateSetting({ cameraMode: e.target.value }));
       document.getElementById('set-sens')?.addEventListener('input', (e) => updateSetting({ sensitivity: parseFloat(e.target.value) || 1.0 }));
       document.getElementById('set-fov')?.addEventListener('input', (e) => updateSetting({ fov: parseInt(e.target.value, 10) || 72 }));
@@ -1435,7 +1421,6 @@
       document.getElementById('btn-toggle-shiftlock')?.addEventListener('click', () => updateSetting({ shiftLockEnabled: !(window.LahmacunAuth.loadSettings().shiftLockEnabled !== false) }));
       document.getElementById('btn-toggle-shadows')?.addEventListener('click', () => updateSetting({ shadows: !(window.LahmacunAuth.loadSettings().shadows !== false) }));
       document.getElementById('btn-toggle-fps')?.addEventListener('click', () => updateSetting({ showStats: !window.LahmacunAuth.loadSettings().showStats }));
-      document.getElementById('btn-toggle-vr')?.addEventListener('click', async () => { await this.engine.toggleVRMode(); this.renderEscSettingsUI(); });
       document.getElementById('btn-toggle-fullscreen')?.addEventListener('click', () => window.HostBridge.toggleFullscreen());
 
       document.getElementById('pause-resume')?.addEventListener('click', () => this.closeEscMenu());

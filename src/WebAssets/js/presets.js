@@ -132,7 +132,7 @@
         title: 'Lahmacun Blox Interactive Tutorial',
         author: 'Lahmacun Blox',
         category: 'tutorial',
-        description: 'Learn movement, R6/R15 animation, quests, Jetpack flight, vehicle driving, VR mode, and how to publish your own games in Lahmacun Studio!',
+        description: 'Learn movement, R6/R15 animation, quests, Jetpack flight, vehicle driving, and how to publish your own games in Lahmacun Studio!',
         sky: 'day',
         gravity: 115,
         walkSpeed: 21,

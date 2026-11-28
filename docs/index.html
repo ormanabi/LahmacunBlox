@@ -7,40 +7,66 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <!-- 3D WebGL2 & WebXR / Stereo VR Viewport -->
+  <!-- 3D WebGL2 Viewport -->
   <div id="viewport-container"></div>
-  <div id="vr-stereo-overlay" class="hidden"></div>
 
-  <!-- ==================== SECURE AUTH / LOGIN SCREEN ==================== -->
+  <!-- ==================== CLASSIC 2008 HOMEPAGE & MEMBER LOGIN ==================== -->
   <div id="login-screen" class="hidden">
-    <div class="login-topbar">
-      <select class="prop-select lang-select-sync" style="width:165px;padding:7px 10px;font-weight:700"></select>
-    </div>
-
-    <div class="login-card">
-      <div class="login-brand">
-        <div class="gekky-logo-mark"></div>
-        <div>
-          <div class="login-brand-title">LAHMACUN BLOX</div>
-          <div style="font-size:11.5px;color:var(--gb-muted);font-weight:700" data-i18n="brand_sub">Next-Gen Gaming Universe</div>
+    <div class="old2008-login-frame">
+      <div class="retro-banner-box">
+        <div class="retro-banner-left">
+          <div class="retro-login-corner"><strong>LAHMACUNBLOX 2008</strong></div>
+          <div class="retro-figures" aria-hidden="true">
+            <div class="retro-fig fig-one"><div class="rf-h"></div><div class="rf-b"></div></div>
+            <div class="retro-fig fig-two"><div class="rf-hat"></div><div class="rf-h"></div><div class="rf-b dark"></div></div>
+          </div>
+        </div>
+        <div class="retro-banner-center">
+          <div class="retro-block-logo" aria-label="LAHMACUNBLOX">
+            <span>L</span><span>A</span><span>H</span><span>M</span><span>A</span><span>C</span><span>U</span><span>N</span><span class="alt">B</span><span class="alt">L</span><span class="alt">O</span><span class="alt">X</span>
+          </div>
+          <div class="retro-think-create"><div>Think.</div><div>Build.</div><div>Create.</div></div>
+        </div>
+        <div class="retro-banner-right" style="padding-right:10px;gap:6px">
+          <button class="btn" data-toggle-bgm style="font-size:11px;padding:4px 8px">🔊 Müzik: Açık</button>
         </div>
       </div>
 
-      <div class="login-tabs">
-        <button class="login-tab active" data-auth-tab="login" data-i18n="login_tab">Log In</button>
-        <button class="login-tab" data-auth-tab="signup" data-i18n="signup_tab">Sign Up</button>
+      <div class="retro-blue-navbar" style="justify-content:space-between;padding:4px 12px">
+        <span style="color:#fff;font-weight:700;font-size:12px">LAHMACUNBLOX — Free Online Building Game!</span>
+        <select class="prop-select lang-select-sync" style="width:140px;padding:1px 4px;font-size:11px"></select>
       </div>
 
-      <input id="auth-username" class="gb-input" autocomplete="off" data-i18n-ph="username_ph" placeholder="Username">
-      <input id="auth-password" type="password" class="gb-input" data-i18n-ph="password_ph" placeholder="Password">
+      <div class="old2008-login-columns">
+        <div class="old2008-box">
+          <div class="old2008-box-header">Member Login / Sign Up</div>
+          <div class="old2008-box-body">
+            <div class="login-tabs" style="margin-bottom:8px">
+              <button class="login-tab active" data-auth-tab="login" data-i18n="login_tab">Log In</button>
+              <button class="login-tab" data-auth-tab="signup" data-i18n="signup_tab">Sign Up</button>
+            </div>
+            <label style="font-size:11.5px;font-weight:700;display:block;margin-bottom:2px" data-i18n="username_ph">User Name:</label>
+            <input id="auth-username" class="gb-input" autocomplete="off" data-i18n-ph="username_ph" style="margin-bottom:8px">
+            <label style="font-size:11.5px;font-weight:700;display:block;margin-bottom:2px" data-i18n="password_ph">Password:</label>
+            <input id="auth-password" type="password" class="gb-input" data-i18n-ph="password_ph" style="margin-bottom:8px">
+            <div id="auth-error" style="color:#cc0000;font-size:11.5px;min-height:16px;font-weight:700;margin-bottom:6px"></div>
+            <button id="auth-submit-btn" class="btn btn-play" style="width:100%;justify-content:center;padding:7px" data-i18n="login_btn">Log In</button>
+          </div>
+        </div>
 
-      <div id="auth-error" style="color:var(--gb-danger);font-size:12.5px;min-height:18px;text-align:center;font-weight:700"></div>
-
-      <button id="auth-submit-btn" class="btn btn-play" style="width:100%;justify-content:center;padding:12px;font-size:14.5px" data-i18n="login_btn">
-        Sign In to Lahmacun Blox
-      </button>
-
-      <p style="font-size:12px;color:var(--gb-muted);text-align:center;line-height:1.45" data-i18n="auth_tagline"></p>
+        <div class="old2008-box" style="background:#ffffe8">
+          <div class="old2008-box-header" style="background:#5a82b8">What is LAHMACUNBLOX?</div>
+          <div class="old2008-box-body" style="gap:8px;font-size:12px;line-height:1.5">
+            <p data-i18n="auth_tagline"></p>
+            <ul style="padding-left:18px;margin-top:6px">
+              <li>Build 3D worlds with bricks &amp; terrain in <strong>Lahmacun Studio</strong></li>
+              <li>Import classic <code>.rbxl</code> places &amp; <code>.rbxm</code> models directly</li>
+              <li>Customize classic <strong>R6</strong> &amp; <strong>R15</strong> characters and shop the 2008 Catalog</li>
+              <li>Play multiplayer with friends on Windows (<code>.EXE</code>) &amp; Android (<code>.APK</code>)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -101,79 +127,33 @@
       <div class="retro-search-strip">
         <input id="retro-search-input" class="retro-search-box" data-i18n-ph="search_ph" placeholder="Search games or catalog...">
         <button id="retro-search-btn" class="btn" style="padding:3px 12px;font-size:12px">Search</button>
-        <button class="btn jukebox-track-pill" data-open-music style="padding:3px 10px;font-size:11.5px;margin-left:8px">🎵 Sweden — Calm Ambient Piano</button>
+        <button class="btn" data-toggle-bgm style="padding:3px 10px;font-size:11.5px;margin-left:8px">🔊 Müzik: Açık</button>
         <select class="prop-select lang-select-sync" style="width:128px;padding:2px 6px;font-size:11.5px"></select>
-        <button id="btn-retro-theme" class="btn" style="padding:3px 9px;font-size:11.5px" title="Switch Theme">🌓 Theme</button>
+        <span id="server-status-pill" style="font-size:11px;color:#333;font-weight:700;margin-left:4px"></span>
       </div>
     </div>
 
-    <header class="gb-topbar">
-      <div style="display:flex;align-items:center;gap:12px">
-        <div class="gekky-logo-mark" style="width:30px;height:30px;font-size:16px"></div>
-        <strong style="font-size:18px;letter-spacing:-0.4px">LAHMACUN BLOX</strong>
-        <div class="gb-search-box" style="margin-left:10px">
-          <input id="hub-game-search" data-i18n-ph="search_ph" placeholder="Search games...">
-        </div>
-      </div>
-
-      <div class="gb-topbar-right">
-        <span id="server-status-pill" style="font-size:11.5px;color:var(--gb-muted);font-weight:700"></span>
-        <button id="btn-header-theme" class="btn" style="padding:6px 10px">🌓</button>
-        <button class="btn" data-open-music data-i18n-title="music_title" style="padding:6px 10px">🎵</button>
-        <select class="prop-select lang-select-sync" style="width:138px;padding:6px 8px;font-weight:700"></select>
-
-        <div class="coin-pill">
-          <span>🪙</span>
-          <span class="gekkycoin-amount">0 GC</span>
-        </div>
-
-        <div style="display:flex;align-items:center;gap:7px;background:var(--gb-card);padding:6px 12px;border-radius:99px;border:1px solid var(--gb-border)">
-          <strong class="active-username-label" style="font-size:13px">Player</strong>
-          <span class="founder-badge founder-only-badge hidden">👑 FOUNDER</span>
-        </div>
-      </div>
-    </header>
-
-    <aside class="gb-sidebar">
-      <button class="nav-btn active" data-tab="discover">🧭 <span data-i18n="nav_discover">Discover</span></button>
-      <button class="nav-btn" data-tab="avatar">🧍 <span data-i18n="nav_avatar">Avatar</span></button>
-      <button class="nav-btn" data-tab="shop">🛍️ <span data-i18n="nav_marketplace">Marketplace</span></button>
-      <button class="nav-btn" data-tab="economy">🪙 <span data-i18n="nav_economy">Lahmacun Coin</span></button>
-      <button class="nav-btn" data-tab="social">💬 <span data-i18n="nav_social">Social &amp; Groups</span></button>
-      <button class="nav-btn" data-tab="worlds">🏗️ <span data-i18n="nav_creations">My Creations</span></button>
-      <button id="nav-btn-admin" class="nav-btn hidden" data-tab="admin" style="color:var(--gb-gold)">🛡️ <span data-i18n="nav_admin">Admin Panel</span></button>
-
-      <button id="btn-open-studio-main" class="nav-studio-btn">
-        <div class="gekky-logo-mark studio" style="width:22px;height:22px;font-size:12px"></div>
-        <span data-i18n="nav_studio">Open Lahmacun Studio</span>
-      </button>
-
-      <button class="nav-btn btn-logout-trigger" style="margin-top:auto;color:var(--gb-danger)">
-        🚪 <span data-i18n="nav_logout">Sign Out</span>
-      </button>
-    </aside>
-
     <main class="hub-main">
-      <!-- Web Download Bar (EXE + Studio EXE + Android VR APK!) -->
+      <!-- Web Download Bar (EXE + Studio EXE + Android APK) -->
       <div id="web-download-bar" class="web-download-bar hidden">
         <span data-i18n="dl_banner_text"></span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a href="downloads/LahmacunBlox.exe" download class="btn" style="background:#0b0f17;color:#fff;text-decoration:none">⬇️ LahmacunBlox.exe</a>
-          <a href="downloads/LahmacunBloxStudio.exe" download class="btn" style="background:#182234;color:#fff;text-decoration:none">⬇️ LahmacunBloxStudio.exe</a>
-          <a href="downloads/LahmacunBlox.apk" download class="btn" style="background:#10b981;color:#fff;text-decoration:none;border:none">📱 LahmacunBlox.apk (Android &amp; VR)</a>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <a href="downloads/LahmacunBlox.exe" download class="btn" style="text-decoration:none">⬇️ LahmacunBlox.exe</a>
+          <a href="downloads/LahmacunBloxStudio.exe" download class="btn" style="text-decoration:none">⬇️ LahmacunBloxStudio.exe</a>
+          <a href="downloads/LahmacunBlox.apk" download class="btn btn-play" style="text-decoration:none">📱 LahmacunBlox.apk (Android)</a>
         </div>
       </div>
 
-      <!-- 1. DISCOVER TAB -->
+      <!-- 1. DISCOVER TAB (2008 GAMES PAGE) -->
       <section id="tab-discover">
-        <div class="hero-card">
+        <div class="old2008-section-bar">
           <div>
-            <h1 data-i18n="hero_title"></h1>
-            <p data-i18n="hero_desc"></p>
+            <strong style="font-size:15px;color:#1d3f7a" data-i18n="hero_title">Games — Public Places</strong>
+            <div style="font-size:11.5px;color:#444;margin-top:2px" data-i18n="hero_desc"></div>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button id="btn-hero-tutorial" class="btn btn-play" style="padding:12px 20px">🎓 <span data-i18n="hero_cta_tutorial"></span></button>
-            <button id="btn-hero-studio" class="btn btn-accent" style="padding:12px 20px">🛠️ <span data-i18n="hero_cta_studio"></span></button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button id="btn-hero-tutorial" class="btn btn-play"><span data-i18n="hero_cta_tutorial"></span></button>
+            <button id="btn-hero-studio" class="btn btn-accent"><span data-i18n="hero_cta_studio"></span></button>
           </div>
         </div>
 
@@ -480,7 +460,7 @@
       </section>
 
       <footer class="retro-classic-footer">
-        LAHMACUNBLOX “Online 3D Building Toy” — Create games in Lahmacun Studio, import <code>.rbxl</code> &amp; <code>.rbxm</code> files, customize R6/R15 characters, and play on Windows (.EXE), Web &amp; Android VR (.APK).
+        LAHMACUNBLOX “Online 3D Building Toy” (2008 Edition) — Create games in Lahmacun Studio, import <code>.rbxl</code> &amp; <code>.rbxm</code> files, customize R6/R15 characters, and play on Windows (.EXE), Web &amp; Android (.APK).
       </footer>
     </main>
   </div>
@@ -514,27 +494,30 @@
     </div>
   </div>
 
-  <!-- ==================== IN-GAME PLAY HUD, QUESTS, TOUCH & VR ==================== -->
+  <!-- ==================== CLASSIC 2008 IN-GAME HUD ==================== -->
   <div id="play-hud" class="hidden">
-    <div class="gb-unibar">
-      <button id="unibar-esc-btn" class="unibar-pill">
-        <div class="gekky-logo-mark" style="width:18px;height:18px;font-size:11px;border-radius:5px"></div>
-      </button>
-      <button id="unibar-chat-btn" class="unibar-pill">💬</button>
-      <button class="unibar-pill" data-open-music data-i18n-title="music_title">🎵</button>
-      <button id="unibar-vr-btn" class="unibar-pill">🥽 <span data-i18n="vr_btn">VR Mode</span></button>
+    <div class="old2008-ingame-menubar">
+      <button id="unibar-esc-btn" class="old2008-topbar-link">Menu [ESC]</button>
+      <span>|</span>
+      <button id="unibar-chat-btn" class="old2008-topbar-link">Chat [/]</button>
+      <span>|</span>
+      <button class="old2008-topbar-link" data-toggle-bgm>🔊 Müzik: Açık</button>
+      <span>|</span>
+      <button id="unibar-reset-btn" class="old2008-topbar-link">Reset [R]</button>
+      <span>|</span>
+      <button id="unibar-leave-btn" class="old2008-topbar-link" style="color:#ffaaaa">Exit [L]</button>
     </div>
 
     <div id="perf-stats-bar" class="hidden">FPS: 60</div>
     <div class="hud-status-center"><div id="hud-toast" class="game-toast hidden"></div></div>
 
     <div class="hud-leaderstats">
-      <div class="leaderstats-title"><span data-i18n="esc_people">Players</span><span>LIVE</span></div>
+      <div class="leaderstats-title"><span data-i18n="esc_people">Players</span><span>Points</span></div>
       <div id="hud-leaderstats-rows"></div>
     </div>
 
     <div id="hud-quest-tracker" class="hud-quest-tracker hidden">
-      <strong style="color:#34d399" data-i18n="hud_quests">Active Quests</strong>
+      <strong style="color:#ffff88" data-i18n="hud_quests">Active Quests</strong>
       <div id="hud-quest-rows"></div>
     </div>
 
@@ -545,7 +528,10 @@
       <input id="chat-input" class="chat-input" data-i18n-ph="chat_ph">
     </div>
 
-    <div class="gb-health-bottom"><div id="hud-hp-fill" class="health-bar-fill"></div></div>
+    <div class="old2008-health-wrap">
+      <div class="gb-health-bottom"><div id="hud-hp-fill" class="health-bar-fill"></div></div>
+      <div class="old2008-health-label">HEALTH</div>
+    </div>
     <div id="hud-hotbar" class="hud-hotbar"></div>
 
     <!-- Mobile APK Touch Joystick & Action Buttons -->
@@ -577,15 +563,15 @@
         <div id="esc-pane-settings">
           <div class="esc-setting-row">
             <span data-i18n="set_language"></span>
-            <select class="prop-select lang-select-sync" style="max-width:250px;padding:7px"></select>
+            <select class="prop-select lang-select-sync" style="max-width:250px;padding:4px"></select>
           </div>
           <div class="esc-setting-row">
-            <span data-i18n="set_theme"></span>
-            <select id="set-theme" class="prop-select" style="max-width:250px;padding:7px">
-              <option value="classic" data-i18n="theme_classic">Classic 2008</option>
-              <option value="dark" data-i18n="theme_dark">Dark</option>
-              <option value="light" data-i18n="theme_light">Light</option>
-            </select>
+            <span data-i18n="music_title">Background Music</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button class="btn" data-toggle-bgm style="width:140px;justify-content:center">🔊 Müzik: Açık</button>
+              <input id="set-bgm-vol" type="range" min="0" max="100" step="5" value="50" style="width:130px">
+              <span id="lbl-bgm-vol">50%</span>
+            </div>
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_cam_mode"></span>
@@ -640,22 +626,18 @@
             <button id="btn-toggle-fps" class="btn" style="width:130px;justify-content:center"></button>
           </div>
           <div class="esc-setting-row">
-            <span data-i18n="set_vr_stereo"></span>
-            <button id="btn-toggle-vr" class="btn" style="width:130px;justify-content:center"></button>
-          </div>
-          <div class="esc-setting-row">
             <span data-i18n="set_fullscreen"></span>
-            <button id="btn-toggle-fullscreen" class="btn btn-accent" style="width:150px;justify-content:center">⛶ F11</button>
+            <button id="btn-toggle-fullscreen" class="btn btn-accent" style="width:150px;justify-content:center">F11</button>
           </div>
         </div>
 
         <div id="esc-pane-help" class="hidden">
-          <div style="display:grid;gap:10px;font-size:13px">
+          <div style="display:grid;gap:8px;font-size:12px">
             <div class="esc-setting-row"><span>Move &amp; Jump</span><span><code>W A S D</code> + <code>Space</code></span></div>
             <div class="esc-setting-row"><span>Drive / Interact</span><span><code>E</code></span></div>
             <div class="esc-setting-row"><span>Camera &amp; Zoom</span><span><code>Right-Click</code> + <code>Scroll</code></span></div>
             <div class="esc-setting-row"><span>Shift-Lock</span><span><code>Shift</code></span></div>
-            <div class="esc-setting-row"><span>VR Headset Toggle</span><span><code>🥽 VR Mode</code></span></div>
+            <div class="esc-setting-row"><span>Reset / Leave (in ESC)</span><span><code>R</code> / <code>L</code> + <code>Enter</code></span></div>
           </div>
         </div>
       </div>
@@ -678,31 +660,6 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- ==================== MUSIC PLAYER ==================== -->
-  <div id="music-modal" class="modal-backdrop hidden">
-    <div class="esc-shell" style="width:520px;height:auto;max-height:86vh;padding:22px;gap:12px">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3 data-i18n="music_title">Music Player</h3>
-        <button id="music-close" class="btn">✕</button>
-      </div>
-      <div id="music-now" style="font-weight:800"></div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <button id="music-prev" class="btn">⏮</button>
-        <button id="music-toggle" class="btn btn-play">▶</button>
-        <button id="music-next" class="btn">⏭</button>
-        <input id="music-vol" type="range" min="0" max="100" value="35" style="flex:1">
-        <span id="music-vol-lbl">35%</span>
-      </div>
-      <div style="font-size:12px;color:var(--gb-muted)" data-i18n="music_builtin"></div>
-      <div id="music-list" style="overflow-y:auto;max-height:260px;display:grid;gap:6px"></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <button id="music-add" class="btn btn-accent" data-i18n="music_add"></button>
-        <span style="font-size:11.5px;color:var(--gb-muted);flex:1;min-width:200px" data-i18n="music_note"></span>
-      </div>
-      <input id="music-file" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac" multiple class="hidden">
     </div>
   </div>
 

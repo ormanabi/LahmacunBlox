@@ -25,7 +25,7 @@ Write-Host "GitHub Kullanıcısı: $owner" -ForegroundColor Green
 
 & $ghExe repo view "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe repo create LahmacunBlox --public --source=. --remote=origin --push --description "LAHMACUN BLOX — Next-Generation 3D Gaming Universe, Lahmacun Studio, VR & Android Platform (.EXE + .APK + Web)"
+    & $ghExe repo create LahmacunBlox --public --source=. --remote=origin --push --description "LAHMACUNBLOX (2008 Classic Edition) — 3D Online Building Toy, Lahmacun Studio (.RBXL/.RBXM) & Android (.EXE + .APK + Web)"
 } else {
     git remote remove origin >$null 2>&1
     git remote add origin "https://github.com/$owner/LahmacunBlox.git"
@@ -45,7 +45,7 @@ if (Test-Path "$PSScriptRoot\LahmacunBlox.apk") {
 }
 & $ghExe release view v3.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe release create v3.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LAHMACUN BLOX & Lahmacun Studio v3.0.0 (.EXE + .APK + VR)" --notes "LAHMACUN BLOX v3.0.0 Tam Sürüm: LahmacunBlox.exe (Windows Masaüstü İstemcisi + VR + R6/R15 + Lahmacun Coin), LahmacunBloxStudio.exe (3D Oyun Motoru + Terrain + AI + LahmacunScript IDE) ve LahmacunBlox.apk (Android Mobil & VR Paketi)."
+    & $ghExe release create v3.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LAHMACUNBLOX & Lahmacun Studio v3.0.0 (.EXE + .APK)" --notes "LAHMACUNBLOX 2008 Classic Tam Sürüm: LahmacunBlox.exe (2008 Klasik Oyun Platformu + R6/R15 + Lahmacun Coin), LahmacunBloxStudio.exe (3D Oyun Motoru + .RBXL/.RBXM İçe Aktarma + Terrain + AI) ve LahmacunBlox.apk (Android Mobil Paketi)."
 } else {
     & $ghExe release upload v3.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
 }
