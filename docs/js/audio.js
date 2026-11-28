@@ -1,4 +1,4 @@
-// LahmacunBlox Procedural WebAudio Synthesizer with Live Master Volume Mixer
+// LahmacunBlox Nostalgic 2006–2008 Sound Synthesizer (Classic Oof, Swoosh Jump, Plastic Studs, Linked Sword & Bubble Pop)
 (function () {
   class SoundEngine {
     constructor() {
@@ -50,7 +50,7 @@
       osc.stop(t0 + duration + 0.02);
     }
 
-    noise(duration = 0.2, vol = 0.22) {
+    noise(duration = 0.2, vol = 0.22, cutoff = 950) {
       if (this.muted || this.volume <= 0.001) return;
       this.init();
       if (!this.ctx || !this.masterGain) return;
@@ -58,12 +58,12 @@
       const len = Math.floor(sampleRate * duration);
       const buf = this.ctx.createBuffer(1, len, sampleRate);
       const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 950;
+      filter.frequency.value = cutoff;
       const gain = this.ctx.createGain();
       gain.gain.value = vol;
       src.connect(filter);
@@ -72,45 +72,101 @@
       src.start();
     }
 
-    click() { this.tone(720, 460, 0.05, 'triangle', 0.11); }
-    jump() { this.tone(240, 560, 0.15, 'sine', 0.16); }
+    // Nostalgic 2007 crisp UI button click
+    click() {
+      this.tone(1050, 520, 0.038, 'square', 0.09);
+    }
+
+    // Nostalgic plastic stud footstep
+    step() {
+      this.tone(280 + Math.random() * 60, 140, 0.035, 'triangle', 0.055);
+    }
+
+    // Classic 2007 "Swoosh!" jump sound
+    jump() {
+      this.noise(0.16, 0.12, 1600);
+      this.tone(185, 590, 0.17, 'sine', 0.18);
+      this.tone(260, 740, 0.14, 'triangle', 0.09, 0.02);
+    }
+
+    // Classic Superball / Coil Boing!
     spring() {
-      this.tone(220, 880, 0.28, 'triangle', 0.22);
-      this.tone(440, 1180, 0.22, 'sine', 0.14, 0.06);
+      this.tone(190, 920, 0.26, 'sawtooth', 0.16);
+      this.tone(380, 1240, 0.22, 'sine', 0.15, 0.04);
     }
+
     coin() {
-      this.tone(988, 988, 0.08, 'square', 0.1);
-      this.tone(1318, 1318, 0.22, 'square', 0.1, 0.075);
+      this.tone(988, 988, 0.075, 'square', 0.11);
+      this.tone(1318, 1318, 0.22, 'square', 0.11, 0.07);
     }
+
     buy() {
-      this.tone(523, 659, 0.09, 'triangle', 0.16);
-      this.tone(659, 1046, 0.18, 'triangle', 0.18, 0.09);
+      this.tone(523, 523, 0.08, 'square', 0.12, 0);
+      this.tone(659, 659, 0.08, 'square', 0.12, 0.07);
+      this.tone(784, 1046, 0.18, 'triangle', 0.16, 0.14);
     }
+
     checkpoint() {
-      this.tone(523, 523, 0.1, 'triangle', 0.16, 0);
-      this.tone(659, 659, 0.1, 'triangle', 0.16, 0.09);
-      this.tone(784, 1046, 0.25, 'triangle', 0.18, 0.18);
+      this.tone(440, 440, 0.09, 'square', 0.12, 0);
+      this.tone(554, 554, 0.09, 'square', 0.12, 0.08);
+      this.tone(659, 880, 0.24, 'square', 0.14, 0.16);
     }
+
+    // Classic 2006-2008 vocal formant "Oof / Uuhh!" sound!
     oof() {
-      this.tone(310, 135, 0.24, 'sawtooth', 0.22);
-      this.tone(215, 95, 0.26, 'triangle', 0.22, 0.02);
+      if (this.muted || this.volume <= 0.001) return;
+      this.init();
+      if (!this.ctx || !this.masterGain) return;
+      const t0 = this.ctx.currentTime;
+      const dur = 0.28;
+      const src = this.ctx.createOscillator();
+      src.type = 'sawtooth';
+      src.frequency.setValueAtTime(212, t0);
+      src.frequency.exponentialRampToValueAtTime(134, t0 + dur);
+
+      // Vowel 'oo-uh' formant filters
+      const f1 = this.ctx.createBiquadFilter();
+      f1.type = 'bandpass'; f1.frequency.value = 390; f1.Q.value = 3.5;
+      const f2 = this.ctx.createBiquadFilter();
+      f2.type = 'bandpass'; f2.frequency.value = 780; f2.Q.value = 4.0;
+
+      const env = this.ctx.createGain();
+      env.gain.setValueAtTime(0.01, t0);
+      env.gain.linearRampToValueAtTime(0.45, t0 + 0.025);
+      env.gain.exponentialRampToValueAtTime(0.002, t0 + dur);
+
+      src.connect(f1); src.connect(f2);
+      f1.connect(env); f2.connect(env);
+      env.connect(this.masterGain);
+      src.start(t0);
+      src.stop(t0 + dur + 0.03);
     }
-    swordSwing() { this.tone(540, 170, 0.11, 'sine', 0.15); }
+
+    // Classic Linked Sword metallic unsheath + lunge slash
+    swordUnsheath() {
+      this.noise(0.14, 0.14, 4200);
+      this.tone(1200, 2600, 0.18, 'triangle', 0.12);
+    }
+    swordSwing() {
+      this.noise(0.12, 0.18, 2400);
+      this.tone(620, 195, 0.13, 'sawtooth', 0.14);
+    }
     swordHit() {
-      this.noise(0.11, 0.24);
-      this.tone(190, 80, 0.12, 'square', 0.16);
+      this.noise(0.14, 0.28, 1400);
+      this.tone(175, 68, 0.14, 'square', 0.18);
     }
-    banHammer() {
-      this.noise(0.38, 0.4);
-      this.tone(180, 38, 0.45, 'sawtooth', 0.32);
-      this.tone(880, 220, 0.3, 'triangle', 0.2, 0.04);
+
+    chatPop() {
+      this.tone(580, 860, 0.07, 'sine', 0.11);
     }
+
     explosion() {
-      this.noise(0.45, 0.36);
-      this.tone(120, 32, 0.42, 'sawtooth', 0.26);
+      this.noise(0.55, 0.42, 650);
+      this.tone(110, 28, 0.48, 'sawtooth', 0.28);
     }
+
     victory() {
-      [523, 659, 784, 1046, 784, 1046].forEach((n, idx) => this.tone(n, n, 0.15, 'triangle', 0.17, idx * 0.11));
+      [523, 659, 784, 1046, 784, 1046].forEach((n, idx) => this.tone(n, n, 0.15, 'square', 0.14, idx * 0.11));
     }
   }
 

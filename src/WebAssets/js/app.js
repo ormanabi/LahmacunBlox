@@ -1,4 +1,4 @@
-// LAHMACUN BLOX Master Platform Controller: Discover, Game Detail & Server Browser, R6/R15 Avatar, Lahmacun Coin Wallet, Social/DMs/Groups, Verified Admin Panel, Mobile Touch & VR
+// LAHMACUNBLOX v4.0 Ana Platform Kontrolcüsü — Tam Ekran Koyu Mod, Saf R6 & Ücretsiz 2008 Kataloğu, Oyun Bazlı Sohbet & 3D Konuşma Balonları
 (function () {
   const pendingCallbacks = new Map();
   let reqSeq = 1;
@@ -30,14 +30,14 @@
     async saveWorldDialog(worldData) {
       if (this.isNative) {
         await this.send('saveFileDialog', {
-          defaultName: (worldData.meta?.title || 'LahmacunWorld').replace(/[^a-zA-Z0-9_-]/g, '_') + '.blox',
+          defaultName: (worldData.meta?.title || 'LahmacunOyunu').replace(/[^a-zA-Z0-9_-]/g, '_') + '.blox',
           json: JSON.stringify(worldData, null, 2)
         });
       } else {
         const blob = new Blob([JSON.stringify(worldData, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = (worldData.meta?.title || 'LahmacunWorld') + '.blox';
+        a.download = (worldData.meta?.title || 'LahmacunOyunu') + '.blox';
         a.click();
       }
     },
@@ -129,10 +129,10 @@
     async exportGameExe(worldData) {
       if (this.isNative) {
         const res = await this.send('exportStandaloneExe', {
-          title: worldData.meta?.title || 'LahmacunGame',
+          title: worldData.meta?.title || 'LahmacunOyunu',
           json: JSON.stringify(worldData, null, 2)
         });
-        if (res?.ok) window.app?.showToast('🚀 .EXE Packaged: ' + res.exePath);
+        if (res?.ok) window.app?.showToast('🚀 .EXE Paketlendi: ' + res.exePath);
       } else {
         this.saveWorldDialog(worldData);
       }
@@ -177,6 +177,7 @@
       this.selectedChatPeerId = 0;
       this.selectedGroupId = 0;
       this.selectedDetailGame = null;
+      this.currentChatGameId = '';
       this.toastTimer = null;
       this.avatarPreview = null;
 
@@ -184,35 +185,24 @@
       this.engine.onToast = (msg) => this.showToast(msg);
       this.engine.onHudUpdate = (player, meta) => this.updatePlayHud(player, meta);
 
-      this._populateLanguageSelectors();
+      window.I18N.applyTranslations();
       this._bindEvents();
       this._initTouchControls();
       this.init();
     }
 
-    _populateLanguageSelectors() {
-      document.querySelectorAll('.lang-select-sync').forEach(sel => {
-        sel.innerHTML = window.I18N.LANGUAGES.map(l => `<option value="${l.code}">${l.flag} ${l.label}</option>`).join('');
-        sel.value = window.I18N.getLang();
-        sel.onchange = (e) => window.I18N.setLanguage(e.target.value);
-      });
-      window.I18N.applyTranslations();
-    }
-
     onLanguageChanged() {
-      document.getElementById('auth-submit-btn').textContent =
-        this.authMode === 'login' ? window.I18N.t('login_btn') : window.I18N.t('signup_btn');
       window.Jukebox?.refresh();
       this.renderDiscoverGrid();
       this.renderShopGrid();
       this.renderMyWorldsGrid();
       this.renderEscSettingsUI();
-      if (!document.getElementById('tab-economy')?.classList.contains('hidden')) this.renderEconomyTab();
-      if (!document.getElementById('tab-social')?.classList.contains('hidden')) this.renderSocialTab();
-      if (!document.getElementById('tab-admin')?.classList.contains('hidden')) this.renderAdminTab();
     }
 
     async init() {
+      const boot = window.__BOOT_CONFIG__ || {};
+      document.title = boot.mode === 'studio' ? 'LahmacunStudio' : 'LahmacunBlox';
+
       const isAndroid = /Android/i.test(navigator.userAgent);
       if (!window.HostBridge.isNative && !isAndroid) {
         document.getElementById('web-download-bar')?.classList.remove('hidden');
@@ -222,7 +212,6 @@
       await this.refreshGamesCatalog();
       this.renderEscSettingsUI();
 
-      const boot = window.__BOOT_CONFIG__ || {};
       const restored = await window.LahmacunAuth.restoreSession();
 
       if (boot.mode === 'play_custom' && boot.world) {
@@ -241,7 +230,9 @@
     }
 
     async refreshGamesCatalog() {
-      this.allGames = await window.LahmacunAuth.fetchPlatformGames();
+      const raw = await window.LahmacunAuth.fetchPlatformGames();
+      // Ensure Baseplate never appears in public Discover even if an old entry existed
+      this.allGames = (raw || []).filter(g => g.id !== 'builtin_baseplate');
       this.renderDiscoverGrid();
     }
 
@@ -253,7 +244,6 @@
       document.getElementById('play-hud')?.classList.add('hidden');
       document.getElementById('pause-modal')?.classList.add('hidden');
       document.getElementById('login-screen')?.classList.remove('hidden');
-      // Clean inputs (no prefilled Gekdake or public quick login!)
       document.getElementById('auth-username').value = '';
       document.getElementById('auth-password').value = '';
       document.getElementById('auth-error').textContent = '';
@@ -280,16 +270,11 @@
       const isFounder = window.LahmacunAuth.isFounder();
       const isAdmin = window.LahmacunAuth.isAdmin();
 
-      document.querySelectorAll('.gekkycoin-amount').forEach(el => {
-        el.textContent = `${(acc.gekkyCoins || 0).toLocaleString()} GC`;
-      });
       document.querySelectorAll('.active-username-label').forEach(el => {
         el.textContent = acc.displayName || acc.username;
       });
       document.querySelectorAll('.founder-only-badge').forEach(el => el.classList.toggle('hidden', !isFounder));
       document.getElementById('nav-btn-admin')?.classList.toggle('hidden', !isAdmin);
-      document.getElementById('retro-nav-admin')?.classList.toggle('hidden', !isAdmin);
-      document.getElementById('retro-admin-pipe')?.classList.toggle('hidden', !isAdmin);
 
       const srvBadge = document.getElementById('server-status-pill');
       if (srvBadge) {
@@ -333,6 +318,7 @@
 
     showHub(tab = 'discover') {
       if (!window.LahmacunAuth.getCurrentAccount()) { this.showLoginScreen(); return; }
+      document.title = 'LahmacunBlox';
       document.body.classList.remove('studio-play-active');
       if (document.pointerLockElement) document.exitPointerLock?.();
       this.studio.closeStudio();
@@ -348,25 +334,24 @@
     }
 
     switchHubTab(tab) {
-      document.querySelectorAll('.nav-btn[data-tab], .retro-nav-link[data-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
-      ['discover', 'avatar', 'shop', 'economy', 'social', 'worlds', 'admin'].forEach(t => {
+      document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
+      ['discover', 'avatar', 'shop', 'social', 'worlds', 'admin'].forEach(t => {
         document.getElementById('tab-' + t)?.classList.toggle('hidden', t !== tab);
       });
       if (tab === 'discover') this.refreshGamesCatalog();
       if (tab === 'avatar') this.initAvatarCustomizer();
       if (tab === 'shop') this.renderShopGrid();
-      if (tab === 'economy') this.renderEconomyTab();
       if (tab === 'social') this.renderSocialTab();
       if (tab === 'worlds') this.renderMyWorldsGrid();
       if (tab === 'admin') this.renderAdminTab();
     }
 
-    // ==================== DISCOVER, CATEGORIES, SEARCH & GAME DETAILS / SERVERS ====================
+    // ==================== OYUNLAR VİTRİNİ (BASEPLATE SİLİNDİ) ====================
     renderDiscoverGrid() {
       const grid = document.getElementById('discover-grid');
       if (!grid) return;
       grid.innerHTML = '';
-      const q = (document.getElementById('retro-search-input')?.value || this.retroSearchQuery || '').toLowerCase().trim();
+      const q = (document.getElementById('hub-game-search')?.value || '').toLowerCase().trim();
 
       let list = [...this.allGames];
       if (this.discoverCat !== 'all') list = list.filter(g => (g.category || 'adventure') === this.discoverCat);
@@ -383,7 +368,7 @@
         const badge = g.badgeKey ? window.I18N.t(g.badgeKey) : window.I18N.t('badge_community_game');
         const grad = g.gradient || 'linear-gradient(135deg, #059669, #0284c7, #4f46e5)';
         const icon = g.icon || '🌍';
-        const creator = g.authorName || 'Lahmacun Blox';
+        const creator = g.authorName || 'LahmacunBlox';
 
         const card = document.createElement('div');
         card.className = 'game-card';
@@ -427,19 +412,19 @@
       const desc = game.descKey ? window.I18N.t(game.descKey) : game.description;
       document.getElementById('gd-title').textContent = title;
       document.getElementById('gd-desc').textContent = desc;
-      document.getElementById('gd-meta').textContent = `${window.I18N.t('by_creator')} ${game.authorName || 'Lahmacun Blox'} • 👍 ${game.likes || 0} • ▶ ${game.plays || 0}`;
+      document.getElementById('gd-meta').textContent = `${window.I18N.t('by_creator')} ${game.authorName || 'LahmacunBlox'} • 👍 ${game.likes || 0} • ▶ ${game.plays || 0}`;
 
       const srvRes = await window.LahmacunAuth.apiFetch(`/api/servers?gameId=${encodeURIComponent(game.id)}`, 'GET');
       const srvBox = document.getElementById('gd-servers-list');
       if (srvBox) {
         const list = srvRes?.servers || [];
         if (list.length === 0) {
-          srvBox.innerHTML = `<div style="color:var(--gb-muted);font-size:12.5px;padding:8px 0">${window.I18N.t('no_servers_yet')}</div>`;
+          srvBox.innerHTML = `<div style="color:var(--gb-muted);font-size:13px;padding:8px 0">${window.I18N.t('no_servers_yet')}</div>`;
         } else {
           srvBox.innerHTML = list.map(s => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--gb-card);border-radius:10px;margin-bottom:6px">
-              <span>🌐 ${s.id} (${s.playerCount} ${window.I18N.t('active_players')}: ${s.players.join(', ')})</span>
-              <button class="btn btn-play" data-join-room="${s.id}">▶ ${window.I18N.t('play_btn')}</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--gb-card);border-radius:12px;margin-bottom:8px">
+              <span>🌐 ${s.id} (${s.playerCount} oyuncu: ${s.players.join(', ')})</span>
+              <button class="btn btn-play" data-join-room="${s.id}">▶ Katıl</button>
             </div>
           `).join('');
           srvBox.querySelectorAll('[data-join-room]').forEach(btn => {
@@ -453,7 +438,7 @@
       }
     }
 
-    // ==================== MARKETPLACE & LAHMACUN COIN ECONOMY ====================
+    // ==================== %100 ÜCRETSİZ 2008 AVATAR & EKİPMAN KATALOĞU ====================
     renderShopGrid() {
       const grid = document.getElementById('shop-grid');
       if (!grid) return;
@@ -462,65 +447,48 @@
       const acc = window.LahmacunAuth.getCurrentAccount();
       if (!acc) return;
       const isFounder = window.LahmacunAuth.isFounder();
-      const inv = acc.inventory || [];
       const gears = acc.equippedGears || [];
       const av = acc.avatar || {};
 
       const list = window.BloxAvatar.SHOP_CATALOG.filter(item => {
         if (this.shopFilter === 'all') return true;
         if (this.shopFilter === 'hat') return item.category === 'hat' || item.category === 'hair';
-        if (this.shopFilter === 'wear') return item.category === 'backItem' || item.category === 'shoes' || item.category === 'animPack';
+        if (this.shopFilter === 'wear') return item.category === 'backItem';
         if (this.shopFilter === 'fx') return item.category === 'trail';
         if (this.shopFilter === 'gear') return item.category === 'gear';
         return true;
       });
 
-      list.forEach((item, idx) => {
+      list.forEach(item => {
         const lockedFounder = item.founderOnly && !isFounder;
-        const owned = !lockedFounder && (isFounder || item.price === 0 || inv.includes('ALL') || inv.includes(item.id));
         const equipped = item.category === 'gear' ? gears.includes(item.value) : av[item.category] === item.value;
-        const soldCount = (idx + 1) * 137 + (item.price || 45) * 3;
-        const favCount = (idx + 2) * 89 + 42;
-        const updLabel = idx % 3 === 0 ? '2 days ago' : idx % 3 === 1 ? '1 week ago' : '3 months ago';
 
         const card = document.createElement('div');
-        card.className = 'shop-card catalog-2008-item';
+        card.className = 'shop-card';
         card.innerHTML = `
           <div class="shop-icon-box">
             <span>${item.icon}</span>
-            <span class="shop-price-tag">${lockedFounder ? '👑 FOUNDER' : (owned ? window.I18N.t('owned_tag') : item.price + ' GC')}</span>
+            <span class="shop-price-tag ${lockedFounder ? 'founder' : ''}">${lockedFounder ? '👑 KURUCU' : 'ÜCRETSİZ'}</span>
           </div>
-          <div class="catalog-item-title">${window.I18N.t(item.nameKey)}</div>
-          <div class="catalog-item-meta">
-            <div><strong>Updated:</strong> ${updLabel}</div>
-            <div><strong>Creator:</strong> <span class="catalog-creator-link">LAHMACUNBLOX</span></div>
-            <div><strong>Number Sold:</strong> ${soldCount.toLocaleString()}</div>
-            <div><strong>Favorited:</strong> ${favCount} times</div>
-            <div class="catalog-price-line">${lockedFounder ? '👑 Founder Exclusive' : (item.price === 0 ? 'Free' : `LC: ${item.price}`)}</div>
-          </div>
-          <button class="btn ${lockedFounder ? '' : (equipped ? '' : (owned ? 'btn-accent' : 'btn-play'))}" style="justify-content:center;width:100%;padding:5px 8px;font-size:11.5px;opacity:${lockedFounder ? 0.55 : 1}">
-            ${lockedFounder ? window.I18N.t('err_founder_only') : equipped ? `✓ ${window.I18N.t('equipped_btn')}` : owned ? window.I18N.t('equip_btn') : `${window.I18N.t('buy_btn')} (${item.price} LC)`}
+          <div style="font-weight:800;font-size:14.5px;min-height:38px;line-height:1.3">${item.label}</div>
+          <div style="font-size:11.5px;color:var(--gb-muted)">Kategori: ${item.category === 'gear' ? 'Sırt Çantası Eşyası' : 'Klasik R6 Aksesuar'}</div>
+          <button class="btn ${lockedFounder ? '' : (equipped ? 'btn-play' : 'btn-accent')}" style="justify-content:center;width:100%;margin-top:auto;opacity:${lockedFounder ? 0.5 : 1}">
+            ${lockedFounder ? '👑 Kurucuya Özel' : equipped ? '✓ Kuşanıldı (Çıkar)' : 'Ücretsiz Kuşan'}
           </button>
         `;
 
         card.querySelector('button').onclick = async () => {
           if (lockedFounder) { window.SFX?.oof(); return; }
-          if (!owned) {
-            const res = await window.LahmacunAuth.buyMarketItem(item);
-            if (!res?.ok) { window.SFX?.oof(); alert(window.I18N.t(res?.errorKey || 'err_not_enough_coins')); return; }
-            window.SFX?.buy();
-          } else {
-            window.SFX?.click();
-          }
+          window.SFX?.click();
+          await window.LahmacunAuth.buyMarketItem(item);
 
           if (item.category === 'gear') {
             await window.LahmacunAuth.toggleEquipGear(item.value);
           } else {
-            const nextAv = Object.assign({}, window.LahmacunAuth.getCurrentAccount().avatar);
+            const nextAv = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, window.LahmacunAuth.getCurrentAccount().avatar, { rigType: 'R6' });
             nextAv[item.category] = nextAv[item.category] === item.value ? 'none' : item.value;
             await window.LahmacunAuth.syncAvatarAndProfile({ avatar: nextAv });
           }
-          this.refreshAccountHeader();
           this.renderShopGrid();
           this.rebuildAvatarPreview();
         };
@@ -528,31 +496,7 @@
       });
     }
 
-    async renderEconomyTab() {
-      const acc = window.LahmacunAuth.getCurrentAccount();
-      if (!acc) return;
-      document.getElementById('eco-val-balance').textContent = `${(acc.gekkyCoins || 0).toLocaleString()} GC`;
-      document.getElementById('eco-val-level').textContent = `Lv. ${acc.level || 1} (${acc.xp || 0} XP)`;
-
-      const remote = await window.LahmacunAuth.apiFetch('/api/economy/transactions', 'GET');
-      const txs = remote?.transactions || window.LahmacunAuth.getLocalTransactions();
-      document.getElementById('eco-val-dev').textContent = `${(remote?.devEarnings || 0).toLocaleString()} GC`;
-
-      const listEl = document.getElementById('eco-tx-list');
-      if (!listEl) return;
-      if (txs.length === 0) {
-        listEl.innerHTML = `<div style="color:var(--gb-muted);padding:14px">${window.I18N.t('tx_empty')}</div>`;
-      } else {
-        listEl.innerHTML = txs.map(t => `
-          <div style="display:flex;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--gb-border);font-size:13px">
-            <span><strong>${t.type}</strong> — ${t.note || ''}</span>
-            <strong style="color:${t.amount >= 0 ? 'var(--gb-primary)' : 'var(--gb-danger)'}">${t.amount >= 0 ? '+' : ''}${t.amount} GC</strong>
-          </div>
-        `).join('');
-      }
-    }
-
-    // ==================== SOCIAL: FRIENDS, DMS, COMMUNITIES & PROFILE ====================
+    // ==================== TÜRK OYUNCU TOPLULUĞU, ARKADAŞLAR & GRUPLAR ====================
     async renderSocialTab() {
       const acc = window.LahmacunAuth.getCurrentAccount();
       if (!acc) return;
@@ -571,23 +515,23 @@
         uBox.innerHTML = users.filter(u => u.id !== acc.id).map(u => {
           const rel = rels.find(r => r.user_id === u.id || r.friend_id === u.id);
           return `
-            <div style="padding:10px;background:var(--gb-card);border-radius:11px;display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <div style="padding:11px;background:var(--gb-card);border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:6px">
               <div>
                 <div style="font-weight:800;font-size:13.5px">${u.online ? '🟢' : '⚪'} ${u.displayName} ${u.role === 'admin' ? '👑' : ''}</div>
-                <div style="font-size:11px;color:var(--gb-muted)">Lv.${u.level || 1} • ${u.bio || ''}</div>
+                <div style="font-size:11.5px;color:var(--gb-muted)">Sv.${u.level || 1} • ${u.bio || ''}</div>
               </div>
-              <div style="display:flex;gap:4px">
-                <button class="btn" style="padding:5px 8px;font-size:11px" data-dm-user="${u.id}">💬</button>
+              <div style="display:flex;gap:5px">
+                <button class="btn" style="padding:5px 9px;font-size:11.5px" data-dm-user="${u.id}">💬</button>
                 ${rel?.status === 'accepted'
-                  ? `<button class="btn btn-danger" style="padding:5px 8px;font-size:11px" data-fr-act="remove" data-uid="${u.id}">✕</button>`
+                  ? `<button class="btn btn-danger" style="padding:5px 9px;font-size:11.5px" data-fr-act="remove" data-uid="${u.id}">✕</button>`
                   : rel?.status === 'pending' && rel.friend_id === acc.id
-                    ? `<button class="btn btn-play" style="padding:5px 8px;font-size:11px" data-fr-act="accept" data-uid="${u.id}">${window.I18N.t('accept_friend')}</button>`
-                    : `<button class="btn btn-accent" style="padding:5px 8px;font-size:11px" data-fr-act="request" data-uid="${u.id}">+</button>`}
-                <button class="btn" style="padding:5px 8px;font-size:11px" data-rep-uid="${u.username}">🚩</button>
+                    ? `<button class="btn btn-play" style="padding:5px 9px;font-size:11.5px" data-fr-act="accept" data-uid="${u.id}">Kabul Et</button>`
+                    : `<button class="btn btn-accent" style="padding:5px 9px;font-size:11.5px" data-fr-act="request" data-uid="${u.id}">+</button>`}
+                <button class="btn" style="padding:5px 9px;font-size:11.5px" data-rep-uid="${u.username}">🚩</button>
               </div>
             </div>
           `;
-        }).join('') || `<div style="color:var(--gb-muted);font-size:12.5px">Start server.js to see live community players!</div>`;
+        }).join('') || `<div style="color:var(--gb-muted);font-size:13px">Canlı oyuncuları görmek için sunucuya bağlanın.</div>`;
 
         uBox.querySelectorAll('[data-fr-act]').forEach(btn => {
           btn.onclick = async () => {
@@ -600,7 +544,7 @@
         });
         uBox.querySelectorAll('[data-rep-uid]').forEach(btn => {
           btn.onclick = async () => {
-            const reason = prompt('Report reason:');
+            const reason = prompt('Bildirim sebebi:');
             if (reason) await window.LahmacunAuth.apiFetch('/api/report', 'POST', { targetType: 'user', targetId: btn.getAttribute('data-rep-uid'), reason });
           };
         });
@@ -609,7 +553,7 @@
       const dmBox = document.getElementById('social-dm-messages');
       if (dmBox) {
         dmBox.innerHTML = msgs.map(m => `
-          <div style="padding:6px 9px;background:var(--gb-card);border-radius:8px;font-size:12.5px">
+          <div style="padding:8px 11px;background:var(--gb-card);border-radius:10px;font-size:13px">
             <strong style="color:var(--gb-primary)">${m.sender_name}:</strong> ${m.content.replace(/</g, '&lt;')}
           </div>
         `).join('');
@@ -619,12 +563,12 @@
       const gBox = document.getElementById('social-groups-list');
       if (gBox) {
         gBox.innerHTML = groups.map(g => `
-          <div style="padding:10px;background:var(--gb-card);border-radius:11px">
-            <div style="font-weight:800;font-size:14px">🛡️ ${g.name} (${g.members_count})</div>
-            <div style="font-size:11.5px;color:var(--gb-muted);margin:4px 0">${g.description}</div>
+          <div style="padding:12px;background:var(--gb-card);border-radius:12px">
+            <div style="font-weight:800;font-size:14px">🛡️ ${g.name} (${g.members_count} üye)</div>
+            <div style="font-size:12px;color:var(--gb-muted);margin:4px 0">${g.description}</div>
             ${myGroupIds.has(g.id)
-              ? `<span style="font-size:11px;color:var(--gb-primary);font-weight:800">✓ Member</span>`
-              : `<button class="btn btn-play" style="padding:4px 10px;font-size:11px" data-join-grp="${g.id}">${window.I18N.t('join_group_btn')}</button>`}
+              ? `<span style="font-size:11.5px;color:var(--gb-primary);font-weight:800">✓ Üyesin</span>`
+              : `<button class="btn btn-play" style="padding:5px 11px;font-size:11.5px" data-join-grp="${g.id}">Gruba Katıl</button>`}
           </div>
         `).join('');
         gBox.querySelectorAll('[data-join-grp]').forEach(btn => {
@@ -636,7 +580,7 @@
       }
     }
 
-    // ==================== VERIFIED ADMIN & MODERATION PANEL ====================
+    // ==================== YÖNETİCİ PANELİ ====================
     async renderAdminTab() {
       if (!window.LahmacunAuth.isAdmin()) return;
       const res = await window.LahmacunAuth.apiFetch('/api/admin/dashboard', 'GET');
@@ -647,57 +591,52 @@
       document.getElementById('adm-stat-online').textContent = s.onlineUsers;
       document.getElementById('adm-stat-games').textContent = s.totalGames;
       document.getElementById('adm-stat-servers').textContent = s.activeServers;
-      document.getElementById('adm-stat-coins').textContent = s.totalEconomyCoins.toLocaleString();
       document.getElementById('adm-stat-reports').textContent = s.openReports;
 
       const uTable = document.getElementById('adm-users-list');
       uTable.innerHTML = res.users.map(u => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--gb-card);border-radius:9px;margin-bottom:6px;font-size:12.5px">
-          <span><strong>#${u.id} ${u.username}</strong> [${u.role}] • ${u.gekky_coins} GC • Warns: ${u.warnings} ${u.banned ? '🚫 BANNED' : ''}</span>
-          <div style="display:flex;gap:5px">
-            <button class="btn" style="padding:4px 8px;font-size:11px" data-adm="grant_coins" data-id="${u.id}">${window.I18N.t('adm_grant_gc')}</button>
-            <button class="btn" style="padding:4px 8px;font-size:11px" data-adm="warn_user" data-id="${u.id}">${window.I18N.t('adm_warn')}</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:var(--gb-card);border-radius:10px;margin-bottom:6px;font-size:12.5px">
+          <span><strong>#${u.id} ${u.username}</strong> [${u.role}] • Uyarı: ${u.warnings} ${u.banned ? '🚫 YASAKLI' : ''}</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn" style="padding:4px 9px;font-size:11px" data-adm="warn_user" data-id="${u.id}">Uyar</button>
             ${u.role !== 'admin' ? (u.banned
-              ? `<button class="btn btn-play" style="padding:4px 8px;font-size:11px" data-adm="unban_user" data-id="${u.id}">${window.I18N.t('adm_unban')}</button>`
-              : `<button class="btn btn-danger" style="padding:4px 8px;font-size:11px" data-adm="ban_user" data-id="${u.id}">${window.I18N.t('adm_ban')}</button>`) : ''}
+              ? `<button class="btn btn-play" style="padding:4px 9px;font-size:11px" data-adm="unban_user" data-id="${u.id}">Yasağı Aç</button>`
+              : `<button class="btn btn-danger" style="padding:4px 9px;font-size:11px" data-adm="ban_user" data-id="${u.id}">Yasakla</button>`) : ''}
           </div>
         </div>
       `).join('');
 
       const gTable = document.getElementById('adm-games-list');
       gTable.innerHTML = res.games.map(g => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--gb-card);border-radius:9px;margin-bottom:6px;font-size:12.5px">
-          <span><strong>${g.title}</strong> by ${g.author_name} (▶ ${g.plays}) ${g.removed ? '🚫 REMOVED' : ''}</span>
-          <button class="btn ${g.removed ? 'btn-play' : 'btn-danger'}" style="padding:4px 8px;font-size:11px" data-adm="${g.removed ? 'restore_game' : 'remove_game'}" data-id="${g.id}">
-            ${g.removed ? window.I18N.t('adm_restore_game') : window.I18N.t('adm_remove_game')}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:var(--gb-card);border-radius:10px;margin-bottom:6px;font-size:12.5px">
+          <span><strong>${g.title}</strong> — ${g.author_name} (▶ ${g.plays}) ${g.removed ? '🚫 KALDIRILDI' : ''}</span>
+          <button class="btn ${g.removed ? 'btn-play' : 'btn-danger'}" style="padding:4px 9px;font-size:11px" data-adm="${g.removed ? 'restore_game' : 'remove_game'}" data-id="${g.id}">
+            ${g.removed ? 'Geri Yükle' : 'Kaldır'}
           </button>
         </div>
       `).join('');
 
       const rTable = document.getElementById('adm-reports-list');
       rTable.innerHTML = res.reports.map(r => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--gb-card);border-radius:9px;margin-bottom:6px;font-size:12.5px">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:var(--gb-card);border-radius:10px;margin-bottom:6px;font-size:12.5px">
           <span>[${r.status.toUpperCase()}] <strong>${r.reporter_name}</strong> -> ${r.target_type}:${r.target_id} — "${r.reason}"</span>
-          ${r.status === 'open' ? `<button class="btn btn-play" style="padding:4px 8px;font-size:11px" data-adm="resolve_report" data-id="${r.id}">${window.I18N.t('adm_resolve')}</button>` : ''}
+          ${r.status === 'open' ? `<button class="btn btn-play" style="padding:4px 9px;font-size:11px" data-adm="resolve_report" data-id="${r.id}">Çözüldü</button>` : ''}
         </div>
-      `).join('') || `<div style="color:var(--gb-muted);font-size:12.5px">0 reports</div>`;
+      `).join('') || `<div style="color:var(--gb-muted);font-size:13px">Açık bildirim yok.</div>`;
 
       document.querySelectorAll('#tab-admin [data-adm]').forEach(btn => {
         btn.onclick = async () => {
           await window.LahmacunAuth.apiFetch('/api/admin/action', 'POST', {
             action: btn.getAttribute('data-adm'),
             targetId: btn.getAttribute('data-id'),
-            amount: 500,
-            reason: 'Admin Panel Action'
+            reason: 'Yönetici İşlemi'
           });
-          await window.LahmacunAuth.restoreSession();
-          this.refreshAccountHeader();
           this.renderAdminTab();
         };
       });
     }
 
-    // ==================== MY CREATIONS (LAHMACUN STUDIO PROJECTS) ====================
+    // ==================== LAHMACUNSTUDIO PROJELERİM ====================
     renderMyWorldsGrid() {
       const grid = document.getElementById('myworlds-grid');
       if (!grid) return;
@@ -705,10 +644,10 @@
 
       if (this.customWorlds.length === 0) {
         grid.innerHTML = `
-          <div style="grid-column:1/-1;background:var(--gb-surface);border:1px dashed var(--gb-border);border-radius:16px;padding:36px;text-align:center">
-            <div style="font-size:42px;margin-bottom:8px">🛠️</div>
-            <h3 style="margin-bottom:6px">${window.I18N.t('creations_title')}</h3>
-            <p style="color:var(--gb-muted);font-size:13px;margin-bottom:14px">${window.I18N.t('open_in_studio_hint')}</p>
+          <div style="grid-column:1/-1;background:var(--gb-surface);border:1px dashed var(--gb-border);border-radius:20px;padding:42px;text-align:center">
+            <div style="font-size:46px;margin-bottom:10px">🛠️</div>
+            <h3 style="margin-bottom:8px;font-size:20px">${window.I18N.t('creations_title')}</h3>
+            <p style="color:var(--gb-muted);font-size:13.5px;margin-bottom:16px">${window.I18N.t('open_in_studio_hint')}</p>
             <button id="empty-create-btn" class="btn btn-accent">${window.I18N.t('new_project_btn')}</button>
           </div>
         `;
@@ -722,14 +661,15 @@
         card.innerHTML = `
           <div class="game-thumb" style="background:linear-gradient(135deg, #0284c7, #4f46e5)">
             <div class="game-thumb-icon">🏗️</div>
-            <span class="game-badge">${w.parts?.length || 0} PARTS</span>
+            <span class="game-badge">${w.parts?.length || 0} PARÇA</span>
+            <span class="game-badge">${(w.meta?.starterGui || []).length} GUI</span>
           </div>
           <div class="game-card-body">
-            <div class="game-card-title">${w.meta?.title || 'Untitled'}</div>
+            <div class="game-card-title">${w.meta?.title || 'İsimsiz Oyun'}</div>
             <div class="game-card-desc">${w.meta?.description || ''}</div>
             <div class="game-card-actions">
-              <button class="btn btn-play" data-act="play">▶ ${window.I18N.t('play_btn')}</button>
-              <button class="btn" data-act="edit">🛠️ Studio</button>
+              <button class="btn btn-play" data-act="play">▶ Oyna</button>
+              <button class="btn" data-act="edit">🛠️ LahmacunStudio</button>
               <button class="btn btn-accent" data-act="exe">📦 .EXE</button>
               <button class="btn btn-danger" data-act="del">🗑️</button>
             </div>
@@ -743,9 +683,70 @@
       });
     }
 
+    // ==================== OYUN BAZLI İZOLE SOHBET (SADECE OYNANAN OYUNA KAYDOLUR!) ====================
+    _getGameChatStorageKey(gameId) {
+      return 'lahmacunblox_gamechat_v4_' + String(gameId || 'local');
+    }
+
+    resetGameChatUI(gameId, serverHistory = null) {
+      const cleanId = String(gameId || 'local');
+      this.currentChatGameId = cleanId;
+      const box = document.getElementById('chat-messages');
+      if (!box) return;
+      box.innerHTML = '';
+
+      const titleEl = document.getElementById('chat-room-title');
+      if (titleEl) {
+        const gTitle = this.engine.worldData?.meta?.title || 'Oyun';
+        titleEl.textContent = `💬 ${gTitle} — Oyun Sohbeti`;
+      }
+
+      let history = serverHistory;
+      if (!Array.isArray(history)) {
+        try {
+          history = JSON.parse(localStorage.getItem(this._getGameChatStorageKey(cleanId)) || '[]');
+        } catch (_) { history = []; }
+      } else {
+        // Sync server's per-game chat snapshot into this game's isolated cache
+        try {
+          localStorage.setItem(this._getGameChatStorageKey(cleanId), JSON.stringify(history.slice(-40)));
+        } catch (_) {}
+      }
+
+      history.forEach(item => {
+        const col = item.role === 'admin' || item.color === '#fbbf24' ? '#fbbf24' : '#38bdf8';
+        this._renderChatDomLine(box, item.sender || 'Oyuncu', item.text || '', col);
+      });
+    }
+
+    appendGameChatLine(gameId, sender, text, color = '#38bdf8', persistLocal = false) {
+      const cleanId = String(gameId || this.currentChatGameId || 'local');
+      if (this.currentChatGameId && cleanId !== this.currentChatGameId) return;
+
+      const box = document.getElementById('chat-messages');
+      if (box) this._renderChatDomLine(box, sender, text, color);
+
+      if (persistLocal) {
+        try {
+          const key = this._getGameChatStorageKey(cleanId);
+          const arr = JSON.parse(localStorage.getItem(key) || '[]');
+          arr.push({ sender, text, color, ts: Date.now() });
+          localStorage.setItem(key, JSON.stringify(arr.slice(-40)));
+        } catch (_) {}
+      }
+    }
+
+    _renderChatDomLine(box, sender, text, color) {
+      const line = document.createElement('div');
+      line.innerHTML = `<strong style="color:${color}">[${String(sender).replace(/</g, '&lt;')}]:</strong> ${String(text).replace(/</g, '&lt;')}`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
     playWorld(worldJson, serverOpts = null, isStandaloneGame = false) {
       this.isStandaloneGame = isStandaloneGame;
       this.escConfirmMode = null;
+      document.title = 'LahmacunBlox';
       document.body.classList.remove('studio-play-active');
       this.studio.closeStudio();
       document.getElementById('login-screen')?.classList.add('hidden');
@@ -755,14 +756,16 @@
       document.getElementById('game-detail-modal')?.classList.add('hidden');
       document.getElementById('play-hud')?.classList.remove('hidden');
 
-      // Show mobile touch joystick on touch screens / Android APK!
       const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
       document.getElementById('mobile-touch-controls')?.classList.toggle('hidden', !isTouch);
 
+      const gameId = worldJson.meta?.id || 'builtin_tutorial';
       this.engine.loadWorld(worldJson, 'play');
+      this.resetGameChatUI(gameId);
+
       window.LahmacunAuth.sendWs({
         type: 'join_room',
-        gameId: worldJson.meta?.id || 'builtin_baseplate',
+        gameId,
         roomId: serverOpts?.roomId || null,
         isPrivate: !!serverOpts?.isPrivate
       });
@@ -775,6 +778,7 @@
         this.showLoginScreen();
         return;
       }
+      document.title = 'LahmacunStudio';
       document.getElementById('login-screen')?.classList.add('hidden');
       document.getElementById('hub-screen')?.classList.add('hidden');
       document.getElementById('play-hud')?.classList.add('hidden');
@@ -782,7 +786,7 @@
       this.studio.openWorld(worldJson || window.BloxPresets.createEmptyBaseplate());
     }
 
-    // ==================== AVATAR CUSTOMIZER ====================
+    // ==================== SAF KLASİK R6 AVATAR ÖNİZLEME ====================
     initAvatarCustomizer() {
       const wrap = document.getElementById('avatar-preview-canvas-wrap');
       if (!wrap) return;
@@ -790,17 +794,17 @@
       if (!this.avatarPreview) {
         const scene = new THREE.Scene();
         const cam = new THREE.PerspectiveCamera(42, Math.max(1, wrap.clientWidth) / Math.max(1, wrap.clientHeight), 0.1, 100);
-        cam.position.set(0, 3.25, 10.6);
-        cam.lookAt(0, 2.85, 0);
+        cam.position.set(0, 3.3, 10.6);
+        cam.lookAt(0, 2.9, 0);
 
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-        renderer.setSize(wrap.clientWidth || 340, wrap.clientHeight || 460);
+        renderer.setSize(wrap.clientWidth || 360, wrap.clientHeight || 480);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         wrap.innerHTML = '';
         wrap.appendChild(renderer.domElement);
 
         scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.1));
-        const dir = new THREE.DirectionalLight(0xffffff, 1.3);
+        const dir = new THREE.DirectionalLight(0xffffff, 1.35);
         dir.position.set(6, 12, 8);
         scene.add(dir);
 
@@ -826,8 +830,7 @@
         const anim = () => {
           requestAnimationFrame(anim);
           if (!document.getElementById('tab-avatar')?.classList.contains('hidden')) {
-            // Calm natural Idle breathing in Avatar Editor (no forced walking or backpack block!)
-            this.avatarPreview.rig?.animate(0.016, 0, true);
+            this.avatarPreview.rig?.animate(0.016, 0, true, false);
             renderer.render(scene, cam);
           }
         };
@@ -849,7 +852,7 @@
       const paintIdx = async (idx, erase = false) => {
         const acc = window.LahmacunAuth.getCurrentAccount();
         if (!acc) return;
-        const cfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc.avatar);
+        const cfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc.avatar, { rigType: 'R6' });
         if (!Array.isArray(cfg.customPixels) || cfg.customPixels.length !== 64) cfg.customPixels = Array(64).fill('transparent');
         cfg.customPixels[idx] = erase ? 'transparent' : this.brushColor;
         cfg.shirt = 'custom';
@@ -872,6 +875,7 @@
       if (!acc) return;
       const cfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc.avatar, {
         name: acc.displayName || acc.username,
+        rigType: 'R6',
         isFounder: window.LahmacunAuth.isFounder()
       });
 
@@ -894,7 +898,7 @@
         const el = document.getElementById('av-' + k);
         if (el) el.value = cfg[k] || '#f5cd30';
       });
-      ['rigType', 'bodyScale', 'hair', 'hat', 'face', 'shirt', 'shoes', 'backItem', 'animPack', 'trail'].forEach(prop => {
+      ['hair', 'hat', 'face', 'shirt', 'backItem', 'trail'].forEach(prop => {
         document.querySelectorAll(`[data-${prop}]`).forEach(b => b.classList.toggle('active', b.getAttribute(`data-${prop}`) === cfg[prop]));
       });
     }
@@ -909,7 +913,7 @@
         btn.className = 'pill-btn';
         btn.textContent = `👕 ${slot.label}`;
         btn.onclick = async () => {
-          await window.LahmacunAuth.syncAvatarAndProfile({ avatar: slot.config });
+          await window.LahmacunAuth.syncAvatarAndProfile({ avatar: Object.assign({}, slot.config, { rigType: 'R6' }) });
           window.SFX?.click();
           this.rebuildAvatarPreview();
         };
@@ -917,7 +921,7 @@
       });
     }
 
-    // ==================== MOBILE APK VIRTUAL JOYSTICK ====================
+    // ==================== MOBİL APK DOKUNMATİK JOYSTICK ====================
     _initTouchControls() {
       const zone = document.getElementById('touch-joystick-zone');
       const knob = document.getElementById('touch-joystick-knob');
@@ -953,7 +957,7 @@
       document.getElementById('touch-btn-interact')?.addEventListener('click', () => this.engine.tryInteractOrDrive());
     }
 
-    // ==================== ESC SETTINGS, [L] LEAVE & [R] RESET CHARACTER ====================
+    // ==================== ESC MENÜSÜ, [L] ÇIKIŞ & [R] SIFIRLAMA ====================
     openEscMenu(defaultTab = 'settings') {
       const pm = document.getElementById('pause-modal');
       if (!pm) return;
@@ -1024,13 +1028,13 @@
       const pBox = document.getElementById('esc-people-list');
       if (pBox && acc) {
         let html = `
-          <div style="display:flex;justify-content:space-between;padding:12px 16px;background:var(--gb-card);border-radius:10px;margin-bottom:8px">
-            <strong>${window.LahmacunAuth.isFounder() ? '👑 ' : '👤 '}${acc.displayName} (Lv.${acc.level || 1})</strong>
-            <span style="color:var(--gb-primary);font-weight:800">${this.engine.player.score} pts</span>
+          <div style="display:flex;justify-content:space-between;padding:12px 16px;background:var(--gb-card);border-radius:12px;margin-bottom:8px">
+            <strong>${window.LahmacunAuth.isFounder() ? '👑 ' : '👤 '}${acc.displayName} (Sv.${acc.level || 1})</strong>
+            <span style="color:var(--gb-primary);font-weight:800">${this.engine.player.score} Skor</span>
           </div>
         `;
         for (const peer of this.engine.remotePeers.values()) {
-          html += `<div style="padding:10px 14px;background:var(--gb-card);border-radius:9px;margin-bottom:6px">🌐 ${peer.username}</div>`;
+          html += `<div style="padding:10px 14px;background:var(--gb-card);border-radius:10px;margin-bottom:6px">🌐 ${peer.username}</div>`;
         }
         pBox.innerHTML = html;
       }
@@ -1039,18 +1043,18 @@
       if (achBox && acc) {
         const list = acc.achievements || [];
         const allAchs = [
-          { id: 'COIN_COLLECTOR', icon: '🪙', label: 'Coin Collector' },
-          { id: 'DRIVER', icon: '🚗', label: 'Rover Test Driver' },
-          { id: 'CHECKPOINT', icon: '🚩', label: 'Stage Explorer' },
-          { id: 'TUTORIAL_MASTER', icon: '🏆', label: 'Tutorial Champion' },
-          { id: 'FOUNDER_BADGE', icon: '👑', label: 'Lahmacun Blox Founder' }
+          { id: 'COIN_COLLECTOR', icon: '⭐', label: 'Yıldız Avcısı' },
+          { id: 'DRIVER', icon: '🚗', label: 'Usta Sürücü' },
+          { id: 'CHECKPOINT', icon: '🚩', label: 'Parkur Kaşifi' },
+          { id: 'TUTORIAL_MASTER', icon: '🏆', label: 'Başlangıç Adası Şampiyonu' },
+          { id: 'FOUNDER_BADGE', icon: '👑', label: 'LahmacunBlox Kurucusu' }
         ];
         achBox.innerHTML = allAchs.map(a => {
           const unlocked = list.includes(a.id) || (a.id === 'FOUNDER_BADGE' && window.LahmacunAuth.isFounder());
           return `
-            <div style="display:flex;justify-content:space-between;padding:11px 14px;background:var(--gb-card);border-radius:10px;margin-bottom:8px;opacity:${unlocked ? 1 : 0.45}">
+            <div style="display:flex;justify-content:space-between;padding:11px 14px;background:var(--gb-card);border-radius:12px;margin-bottom:8px;opacity:${unlocked ? 1 : 0.45}">
               <span>${a.icon} <strong>${a.label}</strong></span>
-              <span style="color:${unlocked ? 'var(--gb-primary)' : 'var(--gb-muted)'};font-weight:800">${unlocked ? '✓ UNLOCKED' : 'LOCKED'}</span>
+              <span style="color:${unlocked ? 'var(--gb-primary)' : 'var(--gb-muted)'};font-weight:800">${unlocked ? '✓ AÇILDI' : 'KİLİTLİ'}</span>
             </div>
           `;
         }).join('');
@@ -1103,13 +1107,11 @@
       const ls = document.getElementById('hud-leaderstats-rows');
       if (ls && acc) {
         ls.innerHTML = `
-          <div class="leaderstats-row"><span>${window.LahmacunAuth.isFounder() ? '👑' : '👤'} ${acc.displayName}</span><span style="color:#34d399">Lv.${acc.level || 1}</span></div>
-          <div class="leaderstats-row"><span>🪙 GC</span><span style="color:#fbbf24">${acc.gekkyCoins || 0}</span></div>
-          <div class="leaderstats-row"><span>⭐ Score</span><span style="color:#38bdf8">${player.score}</span></div>
+          <div class="leaderstats-row"><span>${window.LahmacunAuth.isFounder() ? '👑' : '👤'} ${acc.displayName}</span><span style="color:#34d399">Sv.${acc.level || 1}</span></div>
+          <div class="leaderstats-row"><span>⭐ Skor</span><span style="color:#38bdf8">${player.score}</span></div>
         `;
       }
 
-      // Active Quests Tracker
       const qBox = document.getElementById('hud-quest-rows');
       if (qBox) {
         const quests = meta?.quests || [];
@@ -1118,8 +1120,8 @@
         } else {
           document.getElementById('hud-quest-tracker')?.classList.remove('hidden');
           qBox.innerHTML = quests.map(q => {
-            const done = (q.type === 'coins' && player.coins >= q.goal) || (q.type === 'victory' && player.victoryReached) || player.drivingVehicle;
-            return `<div style="margin-top:4px;color:${done ? '#34d399' : '#cbd5e1'}">${done ? '✓' : '○'} ${window.I18N.t(q.titleKey)}</div>`;
+            const done = (q.type === 'coins' && player.coins >= q.goal) || (q.type === 'victory' && player.victoryReached);
+            return `<div style="margin-top:5px;color:${done ? '#34d399' : '#cbd5e1'}">${done ? '✓' : '○'} ${window.I18N.t(q.titleKey)}</div>`;
           }).join('');
         }
       }
@@ -1130,10 +1132,10 @@
         hb.dataset.key = hbKey;
         hb.innerHTML = '';
         const metaMap = {
-          pulsesword: { icon: '🗡️', name: 'Blade' },
+          pulsesword: { icon: '🗡️', name: 'Kılıç' },
           jetpack: { icon: '🚀', name: 'Jetpack' },
-          grapple: { icon: '🪝', name: 'Grapple' },
-          speedcoil: { icon: '🌀', name: 'Coil' }
+          grapple: { icon: '🪝', name: 'Kanca' },
+          speedcoil: { icon: '🌀', name: 'Hız Yayı' }
         };
         player.tools.forEach((tId, idx) => {
           const info = metaMap[tId] || { icon: '🎒', name: tId };
@@ -1173,17 +1175,8 @@
       out.scrollTop = out.scrollHeight;
     }
 
-    addChatMessage(sender, text, color = '#34d399') {
-      const box = document.getElementById('chat-messages');
-      if (!box) return;
-      const line = document.createElement('div');
-      line.innerHTML = `<strong style="color:${color}">[${sender}]:</strong> ${String(text).replace(/</g, '&lt;')}`;
-      box.appendChild(line);
-      box.scrollTop = box.scrollHeight;
-    }
-
     _bindEvents() {
-      // Drag & drop .blox / .rbxl / .rbxm / .rbxlx / .rbxmx anywhere to import into Studio
+      // Sürükle-bırak .blox / .rbxl / .rbxm içe aktarma
       window.addEventListener('dragover', (e) => e.preventDefault());
       window.addEventListener('drop', async (e) => {
         e.preventDefault();
@@ -1194,7 +1187,7 @@
         if (world?.parts) { this.saveCustomWorld(world); this.openInStudio(world); }
       });
 
-      // Auth Tabs & Submit
+      // Giriş / Kayıt
       document.querySelectorAll('[data-auth-tab]').forEach(btn => {
         btn.onclick = () => {
           this.authMode = btn.getAttribute('data-auth-tab');
@@ -1224,53 +1217,15 @@
         btn.onclick = () => { window.LahmacunAuth.logout(); this.showLoginScreen(); };
       });
 
-      // Classic 2008 Header & Nav Bindings
-      document.querySelectorAll('.retro-nav-link[data-tab]').forEach(btn => {
-        btn.onclick = () => { window.SFX?.click(); this.switchHubTab(btn.getAttribute('data-tab')); };
-      });
-      document.getElementById('btn-retro-open-studio')?.addEventListener('click', () => this.openInStudio(window.BloxPresets.createEmptyBaseplate()));
-      document.getElementById('btn-retro-playnow')?.addEventListener('click', () => this.playWorld(window.BloxPresets.createById('builtin_tutorial')));
-      const runRetroSearch = () => {
-        this.retroSearchQuery = (document.getElementById('retro-search-input')?.value || '').trim();
-        this.switchHubTab('discover');
-        this.renderDiscoverGrid();
-      };
-      document.getElementById('retro-search-btn')?.addEventListener('click', runRetroSearch);
-      document.getElementById('retro-search-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') runRetroSearch(); });
-      document.querySelectorAll('[data-shop-sort]').forEach(btn => {
-        btn.onclick = () => {
-          document.querySelectorAll('[data-shop-sort]').forEach(b => b.classList.toggle('active', b === btn));
-          this.renderShopGrid();
-        };
-      });
-
-      // Studio Insert .RBXM Model directly into active 3D scene!
-      document.querySelectorAll('.btn-studio-insert-rbxm').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          if (!this.engine.worldData) return;
-          const cp = this.studio.camPos || new THREE.Vector3(0, 12, 24);
-          const fwd = new THREE.Vector3(-Math.sin(this.studio.camYaw || 0), 0, -Math.cos(this.studio.camYaw || 0));
-          const target = [Math.round(cp.x + fwd.x * 18), 1, Math.round(cp.z + fwd.z * 18)];
-          const res = await window.HostBridge.pickRbxModelForScene(target);
-          if (res?.parts?.length) {
-            this.studio.pushUndo();
-            res.parts.forEach(p => {
-              this.engine.worldData.parts.push(p);
-              this.engine.addPartToScene(p);
-            });
-            this.studio.refreshExplorer();
-            this.studio.selectPart(res.parts[0].id);
-            window.SFX?.buy();
-            this.engine.log(`🧩 Inserted ${res.parts.length} parts from .rbxm/.rbxl model into scene!`, 'success');
-          }
-        });
-      });
-
-      // Hub Nav & Filters
+      // Üst Menü & Keşfet Filtreleri
+      document.getElementById('brand-home-click')?.addEventListener('click', () => this.switchHubTab('discover'));
       document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
         btn.onclick = () => { window.SFX?.click(); this.switchHubTab(btn.getAttribute('data-tab')); };
       });
-      document.getElementById('hub-game-search')?.addEventListener('input', () => this.renderDiscoverGrid());
+      document.getElementById('hub-game-search')?.addEventListener('input', () => {
+        this.switchHubTab('discover');
+        this.renderDiscoverGrid();
+      });
       document.querySelectorAll('[data-disc-sort]').forEach(btn => {
         btn.onclick = () => {
           this.discoverSort = btn.getAttribute('data-disc-sort');
@@ -1295,7 +1250,46 @@
         if (loaded && loaded.parts) { this.saveCustomWorld(loaded); this.openInStudio(loaded); }
       });
 
-      // Game Detail Modal Actions
+      // Studio .RBXM Model Ekleme
+      document.querySelectorAll('.btn-studio-insert-rbxm').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!this.engine.worldData) return;
+          const cp = this.studio.camPos || new THREE.Vector3(0, 12, 24);
+          const fwd = new THREE.Vector3(-Math.sin(this.studio.camYaw || 0), 0, -Math.cos(this.studio.camYaw || 0));
+          const target = [Math.round(cp.x + fwd.x * 18), 1, Math.round(cp.z + fwd.z * 18)];
+          const res = await window.HostBridge.pickRbxModelForScene(target);
+          if (res?.parts?.length) {
+            this.studio.pushUndo();
+            res.parts.forEach(p => {
+              this.engine.worldData.parts.push(p);
+              this.engine.addPartToScene(p);
+            });
+            this.studio.refreshExplorer();
+            this.studio.selectPart(res.parts[0].id);
+            window.SFX?.buy();
+            this.engine.log(`🧩 .rbxm/.rbxl modelinden ${res.parts.length} parça sahneye eklendi!`, 'success');
+          }
+        });
+      });
+
+      // Studio R6 Poz Kaydırıcıları
+      ['larm', 'rarm', 'lleg', 'rleg'].forEach(limb => {
+        document.getElementById('anim-' + limb)?.addEventListener('input', () => {
+          const rt = this.studio.selectedId ? this.engine.partRuntime.get(this.studio.selectedId) : null;
+          const rig = rt?.mesh?.userData?.botRig;
+          if (rig) {
+            rig.customPose = {
+              lArm: parseFloat(document.getElementById('anim-larm').value) || 0,
+              rArm: parseFloat(document.getElementById('anim-rarm').value) || 0,
+              lLeg: parseFloat(document.getElementById('anim-lleg').value) || 0,
+              rLeg: parseFloat(document.getElementById('anim-rleg').value) || 0
+            };
+            rig.animate(0.016, 0, true);
+          }
+        });
+      });
+
+      // Oyun Detay Modalı
       document.getElementById('gd-close')?.addEventListener('click', () => document.getElementById('game-detail-modal')?.classList.add('hidden'));
       document.getElementById('gd-play-public')?.addEventListener('click', () => {
         if (!this.selectedDetailGame) return;
@@ -1304,10 +1298,10 @@
       });
       document.getElementById('gd-create-vip')?.addEventListener('click', () => {
         if (!this.selectedDetailGame) return;
-        const code = 'VIP-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+        const code = 'ODA-' + Math.random().toString(36).slice(2, 7).toUpperCase();
         const w = this.selectedDetailGame.factory ? this.selectedDetailGame.factory() : this.selectedDetailGame.world;
         this.playWorld(w, { roomId: code, isPrivate: true });
-        this.showToast(`🔒 Private Server Code: ${code}`);
+        this.showToast(`🔒 Özel Oda Kodu: ${code}`);
       });
       document.getElementById('gd-join-code-btn')?.addEventListener('click', () => {
         const code = document.getElementById('gd-code-input')?.value.trim();
@@ -1329,7 +1323,7 @@
         window.SFX?.buy();
       });
 
-      // Marketplace Filters
+      // Katalog Filtreleri
       document.querySelectorAll('[data-shop-filter]').forEach(btn => {
         btn.onclick = () => {
           this.shopFilter = btn.getAttribute('data-shop-filter');
@@ -1338,7 +1332,7 @@
         };
       });
 
-      // Social Actions
+      // Sosyal İşlemler
       document.getElementById('btn-send-dm')?.addEventListener('click', async () => {
         const inp = document.getElementById('social-dm-input');
         const txt = inp?.value.trim();
@@ -1361,11 +1355,11 @@
         window.SFX?.buy();
       });
 
-      // Avatar Controls
+      // R6 Avatar Kontrolleri
       const updateAvatar = async (patch) => {
         const acc = window.LahmacunAuth.getCurrentAccount();
         if (!acc) return;
-        const cfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc.avatar, patch);
+        const cfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc.avatar, patch, { rigType: 'R6' });
         await window.LahmacunAuth.syncAvatarAndProfile({ avatar: cfg });
         this.rebuildAvatarPreview();
       };
@@ -1378,7 +1372,7 @@
           if (p) { window.SFX?.click(); updateAvatar(p); }
         };
       });
-      ['rigType', 'bodyScale', 'hair', 'hat', 'face', 'shirt', 'shoes', 'backItem', 'animPack', 'trail'].forEach(prop => {
+      ['hair', 'hat', 'face', 'shirt', 'backItem', 'trail'].forEach(prop => {
         document.querySelectorAll(`[data-${prop}]`).forEach(btn => {
           btn.onclick = () => { window.SFX?.click(); updateAvatar({ [prop]: btn.getAttribute(`data-${prop}`) }); };
         });
@@ -1389,13 +1383,13 @@
         const acc = window.LahmacunAuth.getCurrentAccount();
         if (!acc) return;
         const outfits = acc.outfits || [];
-        outfits.unshift({ label: `Slot #${outfits.length + 1}`, config: Object.assign({}, acc.avatar) });
+        outfits.unshift({ label: `Kombin #${outfits.length + 1}`, config: Object.assign({}, acc.avatar, { rigType: 'R6' }) });
         await window.LahmacunAuth.syncAvatarAndProfile({ outfits: outfits.slice(0, 8) });
         window.SFX?.buy();
         this.renderSavedOutfits();
       });
 
-      // Classic 2008 In-Game Topbar & ESC Settings
+      // Oyun İçi Üst Bar & ESC Ayarları
       document.getElementById('unibar-esc-btn')?.addEventListener('click', () => this.openEscMenu('settings'));
       document.getElementById('unibar-chat-btn')?.addEventListener('click', () => document.getElementById('hud-chat-box')?.classList.toggle('hidden'));
       document.getElementById('unibar-reset-btn')?.addEventListener('click', () => this.executeResetCharacter());
@@ -1407,7 +1401,7 @@
 
       const updateSetting = (patch) => {
         const s = Object.assign(window.LahmacunAuth.loadSettings(), patch);
-        s.theme = 'classic';
+        s.theme = 'dark';
         window.LahmacunAuth.saveSettings(s);
         this.engine.applySettings(s);
         this.renderEscSettingsUI();
@@ -1446,7 +1440,6 @@
         }
         if (!this.engine.isPlaying()) return;
 
-        // If typing in chat input, Escape blurs chat, other keys go to chat
         if (document.activeElement === chatIn) {
           if (e.code === 'Escape') { e.preventDefault(); chatIn.blur(); }
           return;
@@ -1497,18 +1490,31 @@
         }
       });
 
+      // ÇİFT MESAJ HATASI ÇÖZÜLDÜ + 3D KONUŞMA BALONU + SADECE OYNANAN OYUNA KAYIT!
       chatIn?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           const txt = chatIn.value.trim();
-          chatIn.value = ''; chatIn.blur();
+          chatIn.value = '';
+          chatIn.blur();
           if (!txt) return;
           const acc = window.LahmacunAuth.getCurrentAccount();
-          this.addChatMessage(acc?.displayName || 'Player', txt, window.LahmacunAuth.isFounder() ? '#fbbf24' : '#34d399');
-          window.LahmacunAuth.sendWs({ type: 'chat', text: txt });
+          const gameId = this.engine.worldData?.meta?.id || this.currentChatGameId || 'local';
+          const clientId = 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+          const sent = window.LahmacunAuth.sendWs({ type: 'chat', text: txt, clientId });
+          this.engine.handleIncomingChat({
+            clientId,
+            gameId,
+            userId: acc?.id,
+            isLocal: true,
+            sender: acc?.displayName || acc?.username || 'Oyuncu',
+            role: window.LahmacunAuth.isFounder() ? 'admin' : (acc?.role || 'user'),
+            text: txt,
+            persistLocal: !sent
+          });
         }
       });
 
-      // Studio Ribbon Actions
+      // LahmacunStudio Ribbon Butonları
       document.getElementById('btn-studio-home')?.addEventListener('click', () => this.showHub('worlds'));
       document.getElementById('btn-studio-new')?.addEventListener('click', () => this.studio.openWorld(window.BloxPresets.createEmptyBaseplate()));
       document.getElementById('btn-studio-open')?.addEventListener('click', async () => {

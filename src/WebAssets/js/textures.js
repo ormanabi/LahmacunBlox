@@ -109,22 +109,23 @@
   function getSpawnDecalTexture() {
     if (cache.spawn) return cache.spawn;
     const c = makeCanvas(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 10;
-      ctx.strokeRect(14, 14, w - 28, h - 28);
-      // Original Lahmacun Blox Hexagonal Prism Spawn Emblem
-      ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = (i * Math.PI) / 3 - Math.PI / 6;
-        const px = 128 + Math.cos(a) * 68, py = 128 + Math.sin(a) * 68;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      ctx.fillStyle = '#64748b'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      // Classic 2008 Sunburst SpawnLocation Ring
+      ctx.save();
+      ctx.translate(128, 128);
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate(Math.PI / 6);
+        ctx.fillStyle = i % 2 === 0 ? '#f8fafc' : '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(28, -8); ctx.lineTo(86, -18); ctx.lineTo(86, 18); ctx.lineTo(28, 8);
+        ctx.closePath(); ctx.fill();
       }
-      ctx.closePath();
-      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 10; ctx.stroke();
-      ctx.fillStyle = '#10b981';
-      ctx.font = '900 72px Segoe UI, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('G', 128, 132);
+      ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a'; ctx.fill();
+      ctx.lineWidth = 6; ctx.strokeStyle = '#f8fafc'; ctx.stroke();
+      ctx.restore();
     });
     cache.spawn = new THREE.CanvasTexture(c);
     return cache.spawn;
@@ -137,7 +138,27 @@
       ctx.fillStyle = bgHex; ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#111111'; ctx.strokeStyle = '#111111'; ctx.lineCap = 'round';
 
-      if (faceType === 'cool') {
+      if (faceType === 'epic_face') {
+        // Iconic 2008 Awesome / Epic Face (:D)!
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(84, 92, 24, 0, Math.PI * 2); ctx.arc(172, 92, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 6; ctx.stroke();
+        ctx.fillStyle = '#111111';
+        ctx.beginPath(); ctx.arc(90, 90, 10, 0, Math.PI * 2); ctx.arc(178, 90, 10, 0, Math.PI * 2); ctx.fill();
+        // Big open grin
+        ctx.fillStyle = '#450a0a';
+        ctx.beginPath(); ctx.arc(128, 134, 58, 0, Math.PI, false); ctx.closePath(); ctx.fill();
+        ctx.lineWidth = 6; ctx.stroke();
+        // Pink tongue
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath(); ctx.arc(138, 168, 28, Math.PI, 0, false); ctx.fill();
+      } else if (faceType === 'chill') {
+        // Iconic 2008 Chill Face
+        ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(64, 92); ctx.lineTo(106, 92); ctx.moveTo(150, 92); ctx.lineTo(192, 92); ctx.stroke();
+        ctx.beginPath(); ctx.arc(88, 102, 8, 0, Math.PI); ctx.arc(174, 102, 8, 0, Math.PI); ctx.fill();
+        ctx.beginPath(); ctx.arc(130, 142, 34, 0.1 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      } else if (faceType === 'cool') {
         ctx.fillStyle = '#090d16';
         ctx.fillRect(34, 82, 82, 46); ctx.fillRect(140, 82, 82, 46); ctx.fillRect(114, 92, 28, 12);
         ctx.fillStyle = 'rgba(255,255,255,0.35)';
@@ -155,16 +176,8 @@
         ctx.beginPath(); ctx.moveTo(62, 80); ctx.lineTo(106, 94); ctx.moveTo(194, 80); ctx.lineTo(150, 94); ctx.stroke();
         ctx.beginPath(); ctx.arc(86, 108, 12, 0, Math.PI * 2); ctx.arc(170, 108, 12, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.moveTo(92, 164); ctx.lineTo(164, 156); ctx.stroke();
-      } else if (faceType === 'cyber') {
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(42, 78, 172, 52);
-        ctx.fillStyle = '#10b981'; ctx.fillRect(64, 92, 44, 24); ctx.fillRect(148, 92, 44, 24);
-        ctx.fillRect(82, 162, 92, 12);
-      } else if (faceType === 'wink') {
-        ctx.beginPath(); ctx.ellipse(88, 98, 11, 17, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.lineWidth = 10;
-        ctx.beginPath(); ctx.moveTo(152, 98); ctx.lineTo(184, 98); ctx.stroke();
-        ctx.beginPath(); ctx.arc(128, 138, 40, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
       } else {
+        // Classic 2008 Smile
         ctx.beginPath();
         ctx.ellipse(88, 98, 11, 17, 0, 0, Math.PI * 2);
         ctx.ellipse(168, 98, 11, 17, 0, 0, Math.PI * 2);
@@ -181,16 +194,27 @@
     const c = makeCanvas(256, 256, (ctx, w, h) => {
       ctx.fillStyle = torsoColor; ctx.fillRect(0, 0, w, h);
 
-      if (shirt === 'gekky_founder' || shirt === 'gekky_core') {
-        const isF = shirt === 'gekky_founder';
-        ctx.fillStyle = 'rgba(0,0,0,0.32)';
-        ctx.beginPath(); ctx.roundRect(48, 48, 160, 160, 28); ctx.fill();
-        ctx.strokeStyle = isF ? '#fbbf24' : '#10b981';
-        ctx.lineWidth = 6; ctx.stroke();
-        ctx.fillStyle = isF ? '#fde047' : '#34d399';
-        ctx.font = '900 98px Segoe UI, sans-serif';
+      if (shirt === 'bloxxer') {
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillRect(18, 86, 220, 68);
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '900 40px Impact, Arial Black, sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('G', 128, 136);
+        ctx.fillText('BLOXXER', 128, 122);
+      } else if (shirt === 'armor') {
+        ctx.fillStyle = '#64748b'; ctx.fillRect(20, 16, 216, 224);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 8; ctx.strokeRect(24, 20, 208, 216);
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(128, 110, 26, 0, Math.PI * 2); ctx.fill();
+      } else if (shirt === 'gekky_founder' || shirt === 'gekky_core') {
+        const isF = shirt === 'gekky_founder';
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.fillRect(52, 52, 152, 152);
+        ctx.strokeStyle = isF ? '#fbbf24' : '#ef4444';
+        ctx.lineWidth = 7; ctx.strokeRect(52, 52, 152, 152);
+        ctx.fillStyle = isF ? '#fde047' : '#ffffff';
+        ctx.font = '900 96px Segoe UI, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('L', 128, 134);
       } else if (shirt === 'jacket') {
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(0, 0, 74, 256); ctx.fillRect(182, 0, 74, 256);

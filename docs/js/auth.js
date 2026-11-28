@@ -4,7 +4,7 @@
   const FOUNDER_SHA256 = '76b0f4e2ec99a6db3df537eb313e2c60f9705148241de04b488a1d7df029224e';
 
   const DEFAULT_SETTINGS = {
-    theme: 'classic',
+    theme: 'dark',
     cameraMode: 'classic',
     shiftLockEnabled: true,
     sensitivity: 1.0,
@@ -112,25 +112,25 @@
           pwHash: FOUNDER_SHA256,
           role: 'admin',
           badges: ['FOUNDER', 'ADMIN', 'VERIFIED', 'CREATOR'],
-          bio: 'Founder & Architect of Lahmacun Blox.',
-          gekkyCoins: 250000,
+          bio: 'LahmacunBlox Kurucusu & Baş Geliştiricisi.',
+          gekkyCoins: 0,
           xp: 5000,
           level: 25,
           inventory: ['ALL'],
-          equippedGears: ['jetpack', 'pulsesword', 'grapple'],
+          equippedGears: ['pulsesword', 'jetpack', 'speedcoil'],
           achievements: ['FOUNDER_BADGE'],
           outfits: [],
           avatar: {
-            name: 'Gekdake', rigType: 'R15', headColor: '#f5cd30', torsoColor: '#111827',
+            name: 'Gekdake', rigType: 'R6', headColor: '#f5cd30', torsoColor: '#111827',
             leftArmColor: '#111827', rightArmColor: '#111827', leftLegColor: '#09090b', rightLegColor: '#09090b',
-            bodyScale: 'classic', hair: 'spiky_gold', hat: 'founder_crown', face: 'star_eyes',
-            shirt: 'gekky_founder', shoes: 'hoverboots', backItem: 'quantum_wings', animPack: 'heroic', trail: 'founder_aura', isFounder: true
+            hair: 'none', hat: 'founder_crown', face: 'epic_face',
+            shirt: 'bloxxer', backItem: 'quantum_wings', trail: 'founder_aura', isFounder: true
           }
         }
       },
       publishedGames: [],
       transactions: [],
-      groups: [{ id: 1, name: 'Lahmacun Blox Official Creators', description: 'Official creator hub', owner_name: 'Gekdake', members_count: 1 }],
+      groups: [{ id: 1, name: 'LahmacunBlox Resmi Geliştiriciler', description: 'Türk oyun geliştiricileri topluluğu', owner_name: 'Gekdake', members_count: 1 }],
       messages: [],
       reports: []
     };
@@ -265,7 +265,9 @@
   function sendWs(obj) {
     if (wsConn && wsConn.readyState === 1) {
       wsConn.send(JSON.stringify(obj));
+      return true;
     }
+    return false;
   }
 
   async function syncAvatarAndProfile(patch = {}) {
@@ -379,7 +381,7 @@
       const raw = localStorage.getItem('lahmacunblox_settings_v3');
       if (raw) {
         const s = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
-        s.theme = 'classic';
+        s.theme = 'dark';
         return s;
       }
     } catch (_) {}

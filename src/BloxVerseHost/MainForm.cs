@@ -36,17 +36,17 @@ public sealed class MainForm : Form
         _worldsDir = Path.Combine(_exeDir, "Worlds");
         Directory.CreateDirectory(_worldsDir);
 
-        BackColor = Color.FromArgb(220, 228, 242);
-        ForeColor = Color.Black;
+        BackColor = Color.FromArgb(11, 15, 23);
+        ForeColor = Color.White;
         MinimumSize = new Size(1024, 640);
-        Size = new Size(1280, 820);
+        Size = new Size(1440, 880);
         StartPosition = FormStartPosition.CenterScreen;
 
 #if STUDIO_BUILD
-        Text = "LahmacunBlox Studio (2008 Edition)";
+        Text = "LahmacunStudio";
         LoadEmbeddedIcon("web/studio.ico");
 #else
-        Text = "LAHMACUNBLOX — Online Building Toy (2008)";
+        Text = "LahmacunBlox";
         LoadEmbeddedIcon("web/game.ico");
 #endif
 
@@ -55,12 +55,13 @@ public sealed class MainForm : Form
         _webView = new WebView2
         {
             Dock = DockStyle.Fill,
-            DefaultBackgroundColor = Color.FromArgb(220, 228, 242)
+            DefaultBackgroundColor = Color.FromArgb(11, 15, 23)
         };
         Controls.Add(_webView);
 
         Shown += async (_, _) =>
         {
+            EnableDarkTitleBar();
             await InitializeEngineAsync();
         };
     }

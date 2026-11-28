@@ -131,6 +131,16 @@ db.exec(`
     read INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS game_chats (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    sender_name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user',
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
 `);
 
 function hashPassword(password, salt) {
@@ -297,33 +307,35 @@ function sendJson(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
-// Marketplace Server-Authoritative Catalog
+// Marketplace Server-Authoritative Catalog (100% Free — 0 Tickets / 0 Coins!)
 const MARKET_ITEMS = [
-  { id: 'founder_crown', category: 'hat', price: 0, founderOnly: true, nameKey: 'item_founder_crown' },
-  { id: 'quantum_wings', category: 'backItem', price: 0, founderOnly: true, nameKey: 'item_quantum_wings' },
-  { id: 'founder_aura', category: 'trail', price: 0, founderOnly: true, nameKey: 'item_founder_aura' },
-  { id: 'hat_visor', category: 'hat', price: 0, nameKey: 'item_hat_visor' },
-  { id: 'hat_tophat', category: 'hat', price: 120, nameKey: 'item_hat_tophat' },
-  { id: 'hat_headphones', category: 'hat', price: 160, nameKey: 'item_hat_headphones' },
-  { id: 'hat_valkyrie', category: 'hat', price: 380, nameKey: 'item_hat_valkyrie' },
-  { id: 'hat_astronaut', category: 'hat', price: 240, nameKey: 'item_hat_astronaut' },
-  { id: 'hair_spiky', category: 'hair', price: 0, nameKey: 'item_hair_spiky' },
-  { id: 'hair_cyberbob', category: 'hair', price: 90, nameKey: 'item_hair_cyberbob' },
-  { id: 'hair_long', category: 'hair', price: 110, nameKey: 'item_hair_long' },
-  { id: 'hair_mohawk', category: 'hair', price: 140, nameKey: 'item_hair_mohawk' },
-  { id: 'back_cape', category: 'backItem', price: 150, nameKey: 'item_back_cape' },
-  { id: 'back_jetwings', category: 'backItem', price: 320, nameKey: 'item_back_jetwings' },
-  { id: 'shoe_sneaker', category: 'shoes', price: 0, nameKey: 'item_shoe_sneaker' },
-  { id: 'shoe_hoverboots', category: 'shoes', price: 260, nameKey: 'item_shoe_hoverboots' },
-  { id: 'anim_ninja', category: 'animPack', price: 200, nameKey: 'item_anim_ninja' },
-  { id: 'anim_robot', category: 'animPack', price: 180, nameKey: 'item_anim_robot' },
-  { id: 'anim_heroic', category: 'animPack', price: 220, nameKey: 'item_anim_heroic' },
-  { id: 'trail_solar', category: 'trail', price: 190, nameKey: 'item_trail_solar' },
-  { id: 'trail_prism', category: 'trail', price: 280, nameKey: 'item_trail_prism' },
-  { id: 'gear_jetpack', category: 'gear', price: 420, nameKey: 'item_gear_jetpack' },
-  { id: 'gear_pulsesword', category: 'gear', price: 300, nameKey: 'item_gear_pulsesword' },
-  { id: 'gear_grapple', category: 'gear', price: 260, nameKey: 'item_gear_grapple' },
-  { id: 'gear_speedcoil', category: 'gear', price: 190, nameKey: 'item_gear_speedcoil' }
+  { id: 'founder_crown', category: 'hat', price: 0, founderOnly: true },
+  { id: 'quantum_wings', category: 'backItem', price: 0, founderOnly: true },
+  { id: 'founder_aura', category: 'trail', price: 0, founderOnly: true },
+  { id: 'hat_visor', category: 'hat', price: 0 },
+  { id: 'hat_shades', category: 'hat', price: 0 },
+  { id: 'hat_hardhat', category: 'hat', price: 0 },
+  { id: 'hat_dominus_emp', category: 'hat', price: 0 },
+  { id: 'hat_dominus_inf', category: 'hat', price: 0 },
+  { id: 'hat_valkyrie', category: 'hat', price: 0 },
+  { id: 'hat_fedora', category: 'hat', price: 0 },
+  { id: 'hat_viking', category: 'hat', price: 0 },
+  { id: 'hat_tophat', category: 'hat', price: 0 },
+  { id: 'hat_teapot', category: 'hat', price: 0 },
+  { id: 'hat_icecrown', category: 'hat', price: 0 },
+  { id: 'hat_ninjamask', category: 'hat', price: 0 },
+  { id: 'hair_spiky', category: 'hair', price: 0 },
+  { id: 'hair_shaggy', category: 'hair', price: 0 },
+  { id: 'hair_long', category: 'hair', price: 0 },
+  { id: 'back_swordpack', category: 'backItem', price: 0 },
+  { id: 'back_cape', category: 'backItem', price: 0 },
+  { id: 'back_jetwings', category: 'backItem', price: 0 },
+  { id: 'trail_solar', category: 'trail', price: 0 },
+  { id: 'trail_prism', category: 'trail', price: 0 },
+  { id: 'gear_pulsesword', category: 'gear', price: 0 },
+  { id: 'gear_jetpack', category: 'gear', price: 0 },
+  { id: 'gear_speedcoil', category: 'gear', price: 0 },
+  { id: 'gear_grapple', category: 'gear', price: 0 }
 ];
 
 // Active Multiplayer Rooms & Online Users
@@ -785,14 +797,15 @@ wss.on('connection', (ws) => {
 
         db.prepare('UPDATE games SET plays = plays + 1 WHERE id = ?').run(gameId);
 
-        // Send current peers to newcomer
+        // Send current peers + ONLY this specific game's recent chat history!
         const peers = [];
         for (const [uid, pl] of rm.players.entries()) {
           if (uid !== myUser.id) {
             peers.push({ userId: pl.userId, username: pl.username, role: pl.role, avatar: pl.avatar, pos: pl.pos, rotY: pl.rotY });
           }
         }
-        ws.send(JSON.stringify({ type: 'room_joined', roomId, gameId, isPrivate, peers }));
+        const recentChats = db.prepare('SELECT user_id AS userId, sender_name AS sender, role, content AS text FROM game_chats WHERE game_id = ? ORDER BY id DESC LIMIT 25').all(gameId).reverse();
+        ws.send(JSON.stringify({ type: 'room_joined', roomId, gameId, isPrivate, peers, recentChats }));
         broadcastRoom(roomId, {
           type: 'peer_joined',
           peer: { userId: myUser.id, username: myUser.display_name, role: myUser.role, avatar: playerState.avatar, pos: [0, 5, 0], rotY: 0 }
@@ -817,10 +830,15 @@ wss.on('connection', (ws) => {
           }, myUser.id);
         }
       } else if (msg.type === 'chat' && myUser && myRoomId) {
+        const rm = rooms.get(myRoomId);
         const clean = sanitizeChat(msg.text, myUser.id);
-        if (clean.ok && clean.text) {
+        if (rm && clean.ok && clean.text) {
+          db.prepare('INSERT INTO game_chats (game_id, user_id, sender_name, role, content, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(rm.gameId, myUser.id, myUser.display_name, myUser.role, clean.text, new Date().toISOString());
           broadcastRoom(myRoomId, {
             type: 'room_chat',
+            gameId: rm.gameId,
+            clientId: msg.clientId || '',
             userId: myUser.id,
             sender: myUser.display_name,
             role: myUser.role,

@@ -60,7 +60,7 @@
       g.add(w);
       wheels.push(w);
     }
-    const tag = makeBillboardLabel('🚗 Lahmacun Rover [E]', 'rgba(15,23,42,0.85)', '#34d399');
+    const tag = makeBillboardLabel('🚗 Lahmacun Aracı [E]', 'rgba(15,23,42,0.88)', '#38bdf8');
     tag.position.set(0, 3.2, 0);
     g.add(tag);
     g.userData.wheels = wheels;
@@ -171,6 +171,7 @@
       this.rmbDown = false;
       this._gamePointerLocked = false;
       this._camRaycaster = new THREE.Raycaster();
+      this._seenChatIds = new Set();
       this.onLog = null;
       this.onHudUpdate = null;
       this.onToast = null;
@@ -186,8 +187,8 @@
 
     applySettings(newSettings) {
       this.settings = Object.assign(this.settings, newSettings || {});
-      this.settings.theme = 'classic';
-      document.documentElement.setAttribute('data-theme', 'classic');
+      this.settings.theme = 'dark';
+      document.documentElement.setAttribute('data-theme', 'dark');
       const q = this.settings.graphicsMode === 'auto' ? 8 : THREE.MathUtils.clamp(this.settings.graphicsQuality || 8, 1, 10);
 
       this.camera.fov = THREE.MathUtils.clamp(this.settings.fov || 72, 50, 110);
@@ -218,9 +219,12 @@
         if (msg.type === 'room_joined') {
           this.clearPeers();
           (msg.peers || []).forEach(p => this._spawnOrUpdatePeer(p));
+          if (msg.gameId && Array.isArray(msg.recentChats)) {
+            window.app?.resetGameChatUI(msg.gameId, msg.recentChats);
+          }
         } else if (msg.type === 'peer_joined') {
           this._spawnOrUpdatePeer(msg.peer);
-          this.toast(`🌐 ${msg.peer.username} joined the server!`);
+          this.toast(`🌐 ${msg.peer.username} oyuna katıldı!`);
         } else if (msg.type === 'peer_state') {
           const peer = this.remotePeers.get(msg.userId);
           if (peer) {
@@ -237,11 +241,38 @@
             this.remotePeers.delete(msg.userId);
           }
         } else if (msg.type === 'room_chat') {
-          window.app?.addChatMessage(msg.sender, msg.text, msg.role === 'admin' ? '#fbbf24' : '#34d399');
+          this.handleIncomingChat(Object.assign({}, msg, { persistLocal: false }));
         } else if (msg.type === 'studio_op' && this.mode === 'studio_edit') {
           window.app?.studio?.applyRemoteTeamOp?.(msg.op);
         }
       });
+    }
+
+    handleIncomingChat(msg) {
+      if (!msg || !msg.text) return;
+      if (msg.clientId) {
+        if (this._seenChatIds.has(msg.clientId)) return;
+        this._seenChatIds.add(msg.clientId);
+        if (this._seenChatIds.size > 400) {
+          const first = this._seenChatIds.values().next().value;
+          this._seenChatIds.delete(first);
+        }
+      }
+      const curGameId = this.worldData?.meta?.id || '';
+      if (msg.gameId && curGameId && msg.gameId !== curGameId) return;
+
+      const senderName = msg.sender || 'Oyuncu';
+      const color = msg.role === 'admin' ? '#fbbf24' : '#38bdf8';
+      window.app?.appendGameChatLine(curGameId || msg.gameId || 'local', senderName, msg.text, color, !!msg.persistLocal);
+
+      const myAcc = window.LahmacunAuth?.getCurrentAccount();
+      if (msg.isLocal || (myAcc && msg.userId && myAcc.id === msg.userId)) {
+        this.player.rig?.showChatBubble(msg.text);
+      } else if (msg.userId !== undefined) {
+        const peer = this.remotePeers.get(msg.userId);
+        peer?.rig?.showChatBubble(msg.text);
+      }
+      window.SFX?.chatPop?.();
     }
 
     _spawnOrUpdatePeer(pInfo) {
@@ -484,12 +515,12 @@
       return h0 * (1 - fz) + h1 * fz;
     }
 
-    applySky(skyMode = 'day') {
+    applySky(skyMode = 'day', meta = null) {
       while (this.skyDecorGroup.children.length) this.skyDecorGroup.remove(this.skyDecorGroup.children[0]);
       if (skyMode === 'night') {
         this.scene.background = new THREE.Color('#070b19');
         this.scene.fog = new THREE.FogExp2('#070b19', 0.0024);
-        this.hemiLight.intensity = 0.42; this.sunLight.intensity = 0.6; this.sunLight.color.set('#93c5fd');
+        this.hemiLight.intensity = 0.42; this.sunLight.intensity = meta?.brightness ?? 0.65; this.sunLight.color.set('#93c5fd');
         const starVerts = [];
         for (let i = 0; i < 450; i++) {
           const r = 420, theta = Math.random() * Math.PI * 2, phi = Math.random() * Math.PI * 0.48;
@@ -501,11 +532,11 @@
       } else if (skyMode === 'sunset') {
         this.scene.background = new THREE.Color('#fb7185');
         this.scene.fog = new THREE.FogExp2('#fda4af', 0.002);
-        this.hemiLight.intensity = 0.8; this.sunLight.intensity = 1.25; this.sunLight.color.set('#fde047');
+        this.hemiLight.intensity = 0.8; this.sunLight.intensity = meta?.brightness ?? 1.25; this.sunLight.color.set('#fde047');
       } else {
         this.scene.background = new THREE.Color('#38bdf8');
         this.scene.fog = new THREE.FogExp2('#bae6fd', 0.0014);
-        this.hemiLight.intensity = 0.94; this.sunLight.intensity = 1.38; this.sunLight.color.set('#ffffff');
+        this.hemiLight.intensity = 0.94; this.sunLight.intensity = meta?.brightness ?? 1.38; this.sunLight.color.set('#ffffff');
         const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
         for (let i = 0; i < 16; i++) {
           const cloud = new THREE.Mesh(this.boxGeo, cloudMat);
@@ -521,6 +552,8 @@
       while (this.terrainGroup.children.length) this.terrainGroup.remove(this.terrainGroup.children[0]);
       while (this.dynamicGroup.children.length) this.dynamicGroup.remove(this.dynamicGroup.children[0]);
       while (this.fxGroup.children.length) this.fxGroup.remove(this.fxGroup.children[0]);
+      const guiLayer = document.getElementById('custom-starter-gui-layer');
+      if (guiLayer) guiLayer.innerHTML = '';
       this.clearPeers();
       this.terrainMesh = null;
       this.partRuntime.clear();
@@ -534,7 +567,7 @@
       this.clearScene();
       this.worldData = JSON.parse(JSON.stringify(worldJson));
       this.mode = mode;
-      this.applySky(this.worldData.meta?.sky || 'day');
+      this.applySky(this.worldData.meta?.sky || 'day', this.worldData.meta);
       if (this.worldData.terrain) this.buildOrUpdateTerrain(this.worldData.terrain);
 
       for (const pData of this.worldData.parts) this.addPartToScene(pData);
@@ -555,15 +588,15 @@
         const container = new THREE.Group();
         const isQuest = pData.behavior === 'QuestNPC';
         const botRig = window.BloxAvatar.createCharacterRig({
-          name: pData.params?.name || (isQuest ? 'Quest Mentor' : 'NPC'),
-          rigType: pData.params?.rigType || 'R15',
+          name: pData.params?.name || (isQuest ? 'Rehber Usta' : 'NPC'),
+          rigType: 'R6',
           headColor: pData.params?.headColor || '#f5cd30',
-          torsoColor: pData.params?.torsoColor || pData.color || '#10b981',
+          torsoColor: pData.params?.torsoColor || pData.color || '#0d69ac',
           leftArmColor: pData.params?.armColor || '#f5cd30',
           rightArmColor: pData.params?.armColor || '#f5cd30',
-          leftLegColor: pData.params?.legColor || '#0f172a',
-          rightLegColor: pData.params?.legColor || '#0f172a',
-          face: isQuest ? 'star_eyes' : 'smile',
+          leftLegColor: pData.params?.legColor || '#4b974b',
+          rightLegColor: pData.params?.legColor || '#4b974b',
+          face: isQuest ? 'epic_face' : 'smile',
           hat: isQuest ? 'visor' : 'none',
           tagColor: isQuest ? '#34d399' : '#e2e8f0'
         }, true);
@@ -590,16 +623,23 @@
         THREE.MathUtils.degToRad(pData.rotation?.[1] || 0),
         THREE.MathUtils.degToRad(pData.rotation?.[2] || 0)
       );
-      mesh.castShadow = pData.transparency < 0.5;
+      mesh.castShadow = pData.castShadow !== false && (pData.transparency || 0) < 0.5;
       mesh.receiveShadow = true;
       mesh.userData.partId = pData.id;
 
+      if (pData.pointLight) {
+        const pl = new THREE.PointLight(pData.color || '#ffffff', 1.8, 42);
+        pl.position.set(0, 0.5, 0);
+        mesh.add(pl);
+      }
+
       if (pData.behavior === 'Victory') {
-        const lbl = makeBillboardLabel('🏆 FINISH TROPHY 🏆', 'rgba(16,185,129,0.92)', '#ffffff');
+        const lbl = makeBillboardLabel('🏆 BİTİŞ KUPASI 🏆', 'rgba(16,185,129,0.92)', '#ffffff');
         lbl.position.set(0, 1.0, 0); lbl.scale.set(1.8, 0.32, 1);
         mesh.add(lbl);
       } else if (pData.behavior === 'ToolGiver' && pData.params?.tool) {
-        const lbl = makeBillboardLabel(`⚡ ${pData.params.tool.toUpperCase()}`, 'rgba(6,182,212,0.9)', '#ffffff');
+        const toolNames = { pulsesword: 'LINKED SWORD', jetpack: 'JETPACK', grapple: 'KANCA', speedcoil: 'SPEED COIL' };
+        const lbl = makeBillboardLabel(`⚡ ${toolNames[pData.params.tool] || pData.params.tool.toUpperCase()}`, 'rgba(6,182,212,0.9)', '#ffffff');
         lbl.position.set(0, 3.5, 0); lbl.scale.set(1.2, 1.5, 1);
         mesh.add(lbl);
       }
@@ -677,19 +717,80 @@
       this.player.equippedIdx = -1;
 
       const avatarCfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc?.avatar || {}, {
-        name: acc?.displayName || 'Player',
+        name: acc?.displayName || 'Oyuncu',
+        rigType: 'R6',
         isFounder: acc?.role === 'admin'
       });
       this.player.rig = window.BloxAvatar.createCharacterRig(avatarCfg, true);
       this.player.rig.root.position.copy(this.player.pos);
       this.player.rig.setTool(null);
       this.dynamicGroup.add(this.player.rig.root);
+      this.player.speedBoostBonus = 0;
 
       for (const rt of this.partRuntime.values()) {
         if (rt.data.script && rt.data.script.trim()) this._compileScriptForPart(rt);
       }
 
+      this.renderCustomStarterGui();
       if (this.onHudUpdate) this.onHudUpdate(this.player, this.worldData.meta);
+    }
+
+    renderCustomStarterGui() {
+      const layer = document.getElementById('custom-starter-gui-layer');
+      if (!layer) return;
+      layer.innerHTML = '';
+      const guis = this.worldData?.meta?.starterGui;
+      if (!Array.isArray(guis) || guis.length === 0) return;
+
+      guis.forEach(g => {
+        const isBtn = g.type === 'TextButton';
+        const el = document.createElement(isBtn ? 'button' : 'div');
+        el.className = 'runtime-gui-elem ' + (isBtn ? 'runtime-gui-btn' : '');
+        el.style.left = (g.x ?? 5) + '%';
+        el.style.top = (g.y ?? 15) + '%';
+        el.style.width = (g.w || 180) + 'px';
+        el.style.height = (g.h || 44) + 'px';
+        el.style.background = g.bg || 'rgba(15, 23, 42, 0.88)';
+        el.style.color = g.color || '#ffffff';
+        el.style.border = `2px solid ${g.borderColor || '#3b82f6'}`;
+        el.style.fontSize = (g.fontSize || 14) + 'px';
+        el.textContent = g.text || '';
+
+        if (isBtn) {
+          el.onclick = (ev) => {
+            ev.stopPropagation();
+            window.SFX?.click?.();
+            const act = g.action || 'toast';
+            if (act === 'speed_boost') {
+              this.player.speedBoostBonus = this.player.speedBoostBonus > 0 ? 0 : 18;
+              this.toast(this.player.speedBoostBonus > 0 ? '⚡ Süper Hız Aktif!' : '⚡ Normal Hıza Dönüldü');
+            } else if (act === 'super_jump') {
+              const pwr = parseFloat(g.actionParam) || 92;
+              this.player.vel.y = pwr;
+              this.player.onGround = false;
+              window.SFX?.spring?.();
+            } else if (act === 'give_sword') {
+              this.givePlayerTool('pulsesword');
+              this.toast('🗡️ Klasik Linked Sword Kuşanıldı!');
+            } else if (act === 'give_jetpack') {
+              this.givePlayerTool('jetpack');
+              this.toast('🚀 Roket Jetpack Kuşanıldı!');
+            } else if (act === 'heal') {
+              this.player.hp = this.player.maxHp;
+              window.SFX?.checkpoint?.();
+              this.toast('💚 Can Tamamen Dolduruldu!');
+            } else if (act === 'teleport_spawn') {
+              this.player.pos.copy(this.player.spawnPos);
+              this.player.vel.set(0, 0, 0);
+              window.SFX?.checkpoint?.();
+              this.toast('💠 Başlangıç Noktasına Işınlandın!');
+            } else {
+              this.toast(g.actionParam || g.text || 'Butona Tıklandı!');
+            }
+          };
+        }
+        layer.appendChild(el);
+      });
     }
 
     // ==================== VEHICLE ENTER/EXIT & QUEST NPC INTERACTION ====================
@@ -1039,7 +1140,7 @@
         if (vRt.mesh.position.y < -65) {
           vRt.mesh.position.copy(vRt.basePos);
           vRt.velY = 0;
-          this.killPlayer('Vehicle fell out of bounds!');
+          this.killPlayer('Araç boşluğa düştü!');
           return;
         }
         (vRt.mesh.userData.wheels || []).forEach(w => { w.rotation.x += p.vehicleSpeed * dt * 0.6; });
@@ -1053,10 +1154,10 @@
         }
         this._resolvePlayerCollisions();
       } else {
-        // ==================== ON-FOOT R6/R15 CHARACTER PHYSICS ====================
+        // ==================== ON-FOOT CLASSIC R6 CHARACTER PHYSICS ====================
         const activeTool = p.equippedIdx >= 0 ? p.tools[p.equippedIdx] : null;
         const coilBoost = (activeTool === 'speedcoil' || activeTool === 'coil') ? 1.45 : 1.0;
-        const baseSpeed = (this.worldData?.meta?.walkSpeed || 21) * coilBoost;
+        const baseSpeed = ((this.worldData?.meta?.walkSpeed || 21) + (p.speedBoostBonus || 0)) * coilBoost;
         const jumpPower = (this.worldData?.meta?.jumpPower || 52) * (coilBoost > 1 ? 1.28 : 1.0);
         const gravity = this.worldData?.meta?.gravity || 115;
 
@@ -1114,7 +1215,7 @@
         }
 
         if (p.pos.y < -70) {
-          this.killPlayer('Out of bounds!');
+          this.killPlayer('Harita dışına düştün!');
           return;
         }
 
@@ -1131,7 +1232,7 @@
             p.rig.root.rotation.y += diff * Math.min(1, dt * 14);
           }
           p.rig.root.visible = p.deadTimer <= 0 && effectiveDist >= 1.5;
-          p.rig.animate(dt, Math.hypot(p.vel.x, p.vel.z), p.onGround);
+          p.rig.animate(dt, Math.hypot(p.vel.x, p.vel.z), p.onGround, true);
         }
       }
 
@@ -1293,7 +1394,7 @@
       const b = rt.data.behavior;
       const params = rt.data.params || {};
       if (b === 'Kill' || (b === 'Spinner' && params.kill)) {
-        this.killPlayer('Hazard hit!');
+        this.killPlayer('Tehlikeli engele değdin!');
         return;
       }
       if (b === 'JumpPad' && rt.touchCooldown <= 0) {
@@ -1307,10 +1408,10 @@
           this.player.stage = stg;
           this.player.spawnPos.set(rt.mesh.position.x, rt.mesh.position.y + 1.5, rt.mesh.position.z);
           this.player.score += 50;
-          window.LahmacunAuth?.grantGameplayReward(15, 50, 'CHECKPOINT', this.worldData?.meta?.id);
+          window.LahmacunAuth?.grantGameplayReward(0, 50, 'CHECKPOINT', this.worldData?.meta?.id);
           window.SFX?.checkpoint();
           this.spawnBurst(rt.mesh.position, '#10b981', 14);
-          this.toast(`🚩 Stage ${stg}! (+15 GC)`);
+          this.toast(`🚩 Kontrol Noktası ${stg}! (+50 XP)`);
         }
       } else if (b === 'Coin' && rt.fadeState !== 'collected') {
         rt.fadeState = 'collected';
@@ -1319,7 +1420,7 @@
         const val = params.value || 15;
         this.player.coins += val;
         this.player.score += val;
-        window.LahmacunAuth?.grantGameplayReward(val, val * 2, 'COIN_COLLECTOR', this.worldData?.meta?.id);
+        window.LahmacunAuth?.grantGameplayReward(0, val * 2, 'COIN_COLLECTOR', this.worldData?.meta?.id);
         window.SFX?.coin();
         this.spawnBurst(rt.mesh.position, '#fbbf24', 8);
       } else if (b === 'Disappearing' && rt.fadeState === 'solid') {
@@ -1330,10 +1431,10 @@
       } else if (b === 'Victory' && !this.player.victoryReached) {
         this.player.victoryReached = true;
         this.player.score += 500;
-        window.LahmacunAuth?.grantGameplayReward(120, 250, 'TUTORIAL_MASTER', this.worldData?.meta?.id);
+        window.LahmacunAuth?.grantGameplayReward(0, 250, 'TUTORIAL_MASTER', this.worldData?.meta?.id);
         window.SFX?.victory();
         this.spawnBurst(rt.mesh.position, '#fde047', 35);
-        this.toast('🏆 ' + window.I18N.t('quest_reach_trophy') + ' (+120 GC & +250 XP!)');
+        this.toast('🏆 Tebrikler! Bitiş Kupasına Ulaştın! (+500 Skor & +250 XP)');
       }
 
       if (rt.scriptHooks?.onTouch && rt.touchCooldown <= 0) {
