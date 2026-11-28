@@ -1,4 +1,7 @@
-﻿Set-Location $PSScriptRoot
+﻿param(
+    [switch]$NoBrowser
+)
+Set-Location $PSScriptRoot
 
 $ghExe = "gh"
 if (!(Get-Command gh -ErrorAction SilentlyContinue)) {
@@ -11,7 +14,7 @@ if (!(Get-Command gh -ErrorAction SilentlyContinue)) {
     }
 }
 
-Write-Host "=== LahmacunBlox GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
+Write-Host "=== LahmacunBlox & LahmacunStudio v5.0.0 GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
 $ErrorActionPreference = "Continue"
 & $ghExe auth status >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
@@ -25,7 +28,7 @@ Write-Host "GitHub Kullanıcısı: $owner" -ForegroundColor Green
 
 & $ghExe repo view "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe repo create LahmacunBlox --public --source=. --remote=origin --push --description "LAHMACUNBLOX (2008 Classic Edition) — 3D Online Building Toy, Lahmacun Studio (.RBXL/.RBXM) & Android (.EXE + .APK + Web)"
+    & $ghExe repo create LahmacunBlox --public --source=. --remote=origin --push --description "LahmacunBlox & LahmacunStudio v5.0.0 — Çevrimiçi 3D R6 Oyun Platformu, Arkadaş Sistemi ve Gerçek Gemini 4 Studio AI (.EXE + .APK + Web)"
 } else {
     git remote remove origin >$null 2>&1
     git remote add origin "https://github.com/$owner/LahmacunBlox.git"
@@ -38,16 +41,19 @@ if ($LASTEXITCODE -ne 0) {
     & $ghExe api "repos/$owner/LahmacunBlox/pages" -X PUT -f "source[branch]=main" -f "source[path]=/docs" >$null 2>&1
 }
 
-Write-Host "GitHub Release v3.0.0 (.EXE ve .APK dosyaları) yükleniyor..." -ForegroundColor Cyan
-$releaseAssets = @("$PSScriptRoot\LahmacunBlox.exe", "$PSScriptRoot\LahmacunBloxStudio.exe")
-if (Test-Path "$PSScriptRoot\LahmacunBlox.apk") {
-    $releaseAssets += "$PSScriptRoot\LahmacunBlox.apk"
+Write-Host "GitHub Release v5.0.0 (.EXE ve .APK dosyaları) yükleniyor..." -ForegroundColor Cyan
+$releaseAssets = @()
+foreach ($f in @("LahmacunBlox.exe", "LahmacunStudio.exe", "LahmacunBloxStudio.exe", "LahmacunBlox.apk")) {
+    if (Test-Path "$PSScriptRoot\$f") {
+        $releaseAssets += "$PSScriptRoot\$f"
+    }
 }
-& $ghExe release view v3.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
+
+& $ghExe release view v5.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe release create v3.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LAHMACUNBLOX & Lahmacun Studio v3.0.0 (.EXE + .APK)" --notes "LAHMACUNBLOX 2008 Classic Tam Sürüm: LahmacunBlox.exe (2008 Klasik Oyun Platformu + R6/R15 + Lahmacun Coin), LahmacunBloxStudio.exe (3D Oyun Motoru + .RBXL/.RBXM İçe Aktarma + Terrain + AI) ve LahmacunBlox.apk (Android Mobil Paketi)."
+    & $ghExe release create v5.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LahmacunBlox & LahmacunStudio v5.0.0 (.EXE + .APK)" --notes "LahmacunBlox & LahmacunStudio v5.0.0 Tam Sürüm: Sol İkon Menülü Modern Arayüz, Çevrimiçi Arkadaş Ekleme & Odaya Katılma, Tekil 3D Balonlu Oyun İçi Sohbet, Gerçek Google Gemini 4 (gemini-4-hydrogen) Konuşmalı Studio AI, Saf R6 & Ücretsiz Katalog ve Güvenlik Yamaları."
 } else {
-    & $ghExe release upload v3.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
+    & $ghExe release upload v5.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
 }
 
 $repoUrl = "https://github.com/$owner/LahmacunBlox"
@@ -56,6 +62,8 @@ Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Green
 Write-Host "BAŞARIYLA YAYINLANDI!" -ForegroundColor Green
 Write-Host "GitHub Deposu : $repoUrl" -ForegroundColor Cyan
-Write-Host "Canlı Web Site: $siteUrl (1-2 dk içinde aktif olur)" -ForegroundColor Yellow
+Write-Host "Canlı Web Site: $siteUrl" -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Green
-Start-Process $repoUrl
+if (!$NoBrowser) {
+    Start-Process $siteUrl
+}

@@ -250,6 +250,9 @@
 
     handleIncomingChat(msg) {
       if (!msg || !msg.text) return;
+      const myAcc = window.LahmacunAuth?.getCurrentAccount();
+
+      // 1. Block duplicate clientId
       if (msg.clientId) {
         if (this._seenChatIds.has(msg.clientId)) return;
         this._seenChatIds.add(msg.clientId);
@@ -258,15 +261,33 @@
           this._seenChatIds.delete(first);
         }
       }
+
+      // 2. NEVER render remote server/cloud echoes of our OWN message!
+      if (!msg.isLocal) {
+        if (myAcc) {
+          const myLow = String(myAcc.username || '').toLowerCase();
+          const myDispLow = String(myAcc.displayName || '').toLowerCase();
+          const senderLow = String(msg.sender || '').toLowerCase();
+          if ((msg.userId && (msg.userId === myAcc.id || msg.userId === 'cloud_' + myLow)) ||
+              (senderLow && (senderLow === myLow || senderLow === myDispLow))) {
+            return;
+          }
+        }
+        if (this._lastLocalChat && this._lastLocalChat.text === msg.text && (Date.now() - this._lastLocalChat.ts) < 4000) {
+          return;
+        }
+      } else {
+        this._lastLocalChat = { text: msg.text, ts: Date.now() };
+      }
+
       const curGameId = this.worldData?.meta?.id || '';
       if (msg.gameId && curGameId && msg.gameId !== curGameId) return;
 
-      const senderName = msg.sender || 'Oyuncu';
+      const senderName = String(msg.sender || 'Oyuncu').slice(0, 24);
       const color = msg.role === 'admin' ? '#fbbf24' : '#38bdf8';
       window.app?.appendGameChatLine(curGameId || msg.gameId || 'local', senderName, msg.text, color, !!msg.persistLocal);
 
-      const myAcc = window.LahmacunAuth?.getCurrentAccount();
-      if (msg.isLocal || (myAcc && msg.userId && myAcc.id === msg.userId)) {
+      if (msg.isLocal) {
         this.player.rig?.showChatBubble(msg.text);
       } else if (msg.userId !== undefined) {
         const peer = this.remotePeers.get(msg.userId);
@@ -865,19 +886,23 @@
 
       try {
         const jsSource = transpileLahmacunScript(rt.data.script);
-        const wrapper = new Function('part', 'player', 'world', 'workspace', 'print', `
-          ${jsSource}
-          return {
+        if (/\b(__proto__|prototype|constructor|import\s*\(|Function\b|eval\b|localStorage\b|sessionStorage\b|HostBridge\b|LahmacunAuth\b|XMLHttpRequest\b|WebSocket\b|fetch\b)\b/.test(jsSource)) {
+          throw new Error('Güvenlik duvarı: İzin verilmeyen erişim engellendi.');
+        }
+        const wrapper = new Function(
+          'part', 'player', 'world', 'workspace', 'print',
+          'window', 'document', 'localStorage', 'sessionStorage', 'fetch', 'XMLHttpRequest', 'WebSocket', 'HostBridge', 'chrome', 'LahmacunAuth', 'globalThis', 'self', 'top', 'parent',
+          `"use strict";\n${jsSource}\nreturn {
             onStart: typeof onStart === 'function' ? onStart : null,
             onUpdate: typeof onUpdate === 'function' ? onUpdate : null,
             onTouch: typeof onTouch === 'function' ? onTouch : null,
             onClick: typeof onClick === 'function' ? onClick : null
-          };
-        `);
+          };`
+        );
         rt.scriptHooks = wrapper(partApi, playerApi, workspaceApi, workspaceApi, printFn);
         if (rt.scriptHooks.onStart) rt.scriptHooks.onStart();
       } catch (err) {
-        this.log(`[LahmacunScript Error - ${rt.data.name}]: ${err.message}`, 'err');
+        this.log(`[LahmacunScript Hatası - ${rt.data.name}]: ${err.message}`, 'err');
       }
     }
 
@@ -1289,19 +1314,21 @@
         this.camera.lookAt(headFocus);
       }
 
-      // Broadcast Real-Time State to Multiplayer Server at 20Hz!
+      // Broadcast Real-Time State to Both Server & Global Cloud Mesh at 15Hz!
       this.netSyncTimer -= dt;
       if (this.netSyncTimer <= 0) {
-        this.netSyncTimer = 0.05;
+        this.netSyncTimer = 0.065;
         const activeTool = p.equippedIdx >= 0 ? p.tools[p.equippedIdx] : null;
-        window.LahmacunAuth?.sendWs({
+        const statePacket = {
           type: 'state',
           pos: [Math.round(p.pos.x * 100) / 100, Math.round(p.pos.y * 100) / 100, Math.round(p.pos.z * 100) / 100],
           rotY: p.rig ? Math.round(p.rig.root.rotation.y * 100) / 100 : 0,
           speed: Math.round(Math.hypot(p.vel.x, p.vel.z) * 10) / 10,
           onGround: p.onGround,
           tool: activeTool
-        });
+        };
+        window.LahmacunAuth?.sendWs(statePacket);
+        if (this.mode === 'play') window.LahmacunOnline?.sendRoomState(statePacket);
       }
     }
 

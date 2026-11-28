@@ -150,8 +150,11 @@
 
     // Oyun İçi HUD & ESC Menüsü
     hud_quests: 'Aktif Görevler',
+    quest_explore_baseplate: 'Haritayı Keşfet ve Kupaya Ulaş',
     quest_collect_5_coins: 'Köprüdeki Parlayan Yıldızları Topla',
     quest_reach_trophy: 'Spor Araçla Bitiş Kupasına Ulaş',
+    world_tutorial_title: 'Nasıl Oynanır? — Başlangıç Eğitimi',
+    world_tutorial_desc: 'LahmacunBlox\'u adım adım öğren: R6 yürüyüş ve zıplama, sohbet balonu, Linked Sword & Jetpack kuşanma ve spor araba sürüşü!',
     tut_npc_welcome: 'LahmacunBlox\'a hoş geldin! Köprüden geç, üst terastan Linked Sword ve Jetpack al, araçla Bitiş Kupasına sür!',
     vehicle_prompt: 'Araca Binmek / İnmek için [E] tuşuna bas',
     chat_ph: 'Bu oyundaki oyuncularla konuşmak için / tuşuna bas...',

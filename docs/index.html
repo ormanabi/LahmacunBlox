@@ -2,7 +2,7 @@
 <html lang="tr" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LahmacunBlox</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -10,7 +10,7 @@
   <!-- 3D WebGL2 Sahnesi -->
   <div id="viewport-container"></div>
 
-  <!-- ==================== GİRİŞ & KAYIT EKRANI (ŞIK KOYU MOD) ==================== -->
+  <!-- ==================== GİRİŞ & KAYIT EKRANI ==================== -->
   <div id="login-screen" class="hidden">
     <div class="login-topbar">
       <button class="btn" data-toggle-bgm>🔊 Müzik: Açık</button>
@@ -22,15 +22,14 @@
           <div class="gekky-logo-mark"></div>
           <div>
             <div class="login-brand-title">LahmacunBlox</div>
-            <div class="brand-subtitle" data-i18n="brand_sub">Türkiye'nin 3D Oyun ve İnşa Evreni</div>
+            <div class="brand-subtitle" data-i18n="brand_sub">Türkiye'nin Çevrimiçi 3D Oyun Evreni</div>
           </div>
         </div>
         <p class="login-hero-desc" data-i18n="auth_tagline"></p>
         <div class="login-feature-list">
-          <div class="login-feat-pill">🛠️ <strong>LahmacunStudio &amp; Türkçe AI:</strong> İstediğin dünyayı, stadyumu veya şehri tek komutla üret</div>
-          <div class="login-feat-pill">🖼️ <strong>Görsel GUI Studio:</strong> Oyun içi butonlar, paneller ve menüler tasarla</div>
-          <div class="login-feat-pill">🧍 <strong>Saf Klasik R6 &amp; 2008 Eşyaları:</strong> Dominus, Valkyrie, Linked Sword ve tüm eşyalar %100 ücretsiz</div>
-          <div class="login-feat-pill">📦 <strong>.RBXL / .RBXM Desteği:</strong> Hazır harita ve modelleri sürükleyip anında içe aktar</div>
+          <div class="login-feat-pill">🌐 <strong>Gerçek Çevrimiçi Çok Oyunculu:</strong> Arkadaş ekle, mesajlaş ve aynı odada R6 karakterlerle canlı oyna</div>
+          <div class="login-feat-pill">✨ <strong>LahmacunStudio &amp; Gerçek Gemini 4 AI:</strong> Gemini ile Türkçe sohbet ederek 3D dünyalar, GUI ve script üret</div>
+          <div class="login-feat-pill">🧍 <strong>Saf Klasik R6 &amp; Ücretsiz Katalog:</strong> Dominus, Valkyrie, Linked Sword ve tüm 2008 eşyaları ücretsiz</div>
         </div>
       </div>
 
@@ -48,188 +47,248 @@
           <input id="auth-password" type="password" class="gb-input" data-i18n-ph="password_ph">
         </div>
         <div id="auth-error" class="auth-error-msg"></div>
-        <button id="auth-submit-btn" class="btn btn-play" style="width:100%;justify-content:center;padding:13px;font-size:14.5px" data-i18n="login_btn">LahmacunBlox'a Giriş Yap</button>
+        <button id="auth-submit-btn" class="btn btn-play" style="width:100%;justify-content:center;padding:12px;font-size:14px" data-i18n="login_btn">LahmacunBlox'a Giriş Yap</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== TAM EKRAN FERAH ANA PLATFORM (LAHMACUNBLOX) ==================== -->
+  <!-- ==================== ANA PLATFORM (2. GÖRSELDEKİ SOL İKON MENÜLÜ MODERN DÜZEN) ==================== -->
   <div id="hub-screen" class="hidden">
-    <header class="gb-topbar">
-      <div class="topbar-left">
-        <div class="brand-row" style="cursor:pointer" id="brand-home-click">
-          <div class="gekky-logo-mark"></div>
-          <strong class="topbar-brand-text">LahmacunBlox</strong>
-        </div>
+    <!-- Sol İnce İkon Çubuğu -->
+    <aside class="app-left-rail">
+      <button id="brand-home-click" class="rail-brand-btn" title="LahmacunBlox Ana Sayfa">
+        <div class="gekky-logo-mark" style="width:34px;height:34px;font-size:17px"></div>
+      </button>
 
-        <nav class="topbar-nav">
-          <button class="nav-btn active" data-tab="discover">🎮 <span data-i18n="nav_discover">Oyunlar</span></button>
-          <button class="nav-btn" data-tab="avatar">🧍 <span data-i18n="nav_avatar">Avatar (R6)</span></button>
-          <button class="nav-btn" data-tab="shop">🛍️ <span data-i18n="nav_marketplace">Ücretsiz Katalog</span></button>
-          <button class="nav-btn" data-tab="worlds">🛠️ <span data-i18n="nav_creations">Projelerim</span></button>
-          <button class="nav-btn" data-tab="social">👥 <span data-i18n="nav_social">Sosyal &amp; Gruplar</span></button>
-          <button id="nav-btn-admin" class="nav-btn hidden" data-tab="admin" style="color:#fbbf24">🛡️ <span data-i18n="nav_admin">Yönetici Paneli</span></button>
-        </nav>
+      <nav class="rail-nav-group">
+        <button class="rail-icon-btn active" data-tab="home" title="Ana Sayfa">
+          <span class="ric">🏠</span>
+          <span class="rlbl">Ana Sayfa</span>
+        </button>
+        <button class="rail-icon-btn" data-tab="discover" title="Oyunlar">
+          <span class="ric">▶️</span>
+          <span class="rlbl">Oyunlar</span>
+        </button>
+        <button class="rail-icon-btn" data-tab="avatar" title="Klasik R6 Avatar">
+          <span class="ric">🧍</span>
+          <span class="rlbl">Avatar</span>
+        </button>
+        <button class="rail-icon-btn" data-tab="shop" title="Ücretsiz Katalog">
+          <span class="ric">🛍️</span>
+          <span class="rlbl">Katalog</span>
+        </button>
+        <button class="rail-icon-btn" data-tab="social" title="Arkadaşlar &amp; Sohbet">
+          <span class="ric">💬</span>
+          <span class="rlbl">Sohbet</span>
+          <span id="nav-social-badge" class="rail-badge hidden">0</span>
+        </button>
+        <button class="rail-icon-btn" data-tab="worlds" title="LahmacunStudio &amp; Projelerim">
+          <span class="ric">🛠️</span>
+          <span class="rlbl">Studio</span>
+        </button>
+        <button id="nav-btn-admin" class="rail-icon-btn hidden" data-tab="admin" title="Yönetici Paneli">
+          <span class="ric">🛡️</span>
+          <span class="rlbl">Yönetici</span>
+        </button>
+      </nav>
+
+      <div class="rail-bottom-group">
+        <button class="rail-icon-btn" data-toggle-bgm title="Müziği Aç / Kapat">
+          <span class="ric">🔊</span>
+          <span class="rlbl">Müzik</span>
+        </button>
+        <button class="rail-icon-btn btn-logout-trigger" title="Çıkış Yap">
+          <span class="ric">🚪</span>
+          <span class="rlbl">Çıkış</span>
+        </button>
       </div>
+    </aside>
 
-      <div class="gb-topbar-right">
-        <div class="gb-search-box">
-          <input id="hub-game-search" data-i18n-ph="search_ph" placeholder="Oyun, geliştirici veya kategori ara...">
+    <!-- Üst Başlık ve Arama Çubuğu -->
+    <header class="app-top-header">
+      <h1 id="hub-top-title" class="top-page-title">Ana Sayfa</h1>
+
+      <div class="top-right-tools">
+        <div class="top-search-pill">
+          <span>🔎</span>
+          <input id="hub-game-search" placeholder="Oyunlarda veya oyuncularda ara...">
         </div>
-        <button class="btn" data-toggle-bgm>🔊 Müzik: Açık</button>
-        <button id="btn-open-studio-main" class="btn btn-accent">🚀 <span data-i18n="nav_studio">LahmacunStudio</span></button>
-        <span id="server-status-pill" class="status-pill"></span>
-        <div class="user-chip">
-          <span>👤 <strong class="active-username-label">Oyuncu</strong></span>
-          <span class="founder-badge founder-only-badge hidden">👑 KURUCU</span>
-        </div>
-        <button class="btn btn-danger btn-logout-trigger" data-i18n="nav_logout">Çıkış</button>
+        <span id="server-status-pill" class="status-pill">🟢 Çevrimiçi</span>
+        <button id="btn-open-studio-main" class="btn btn-accent" style="padding:7px 13px;font-size:12.5px">🛠️ LahmacunStudio</button>
+        <button id="btn-top-add-friend" class="icon-circle-btn" title="Arkadaş Ekle ve İstekler">
+          🔔<span id="top-notif-dot" class="notif-dot hidden"></span>
+        </button>
       </div>
     </header>
 
+    <!-- Ana İçerik Alanı (Asla Sağa Taşmaz!) -->
     <main class="hub-main">
-      <!-- Web İndirme Çubuğu (Sadece Tarayıcıda Görünür) -->
+      <!-- Web İndirme Çubuğu (Tarayıcıdan Girenlere) -->
       <div id="web-download-bar" class="web-download-bar hidden">
-        <span data-i18n="dl_banner_text"></span>
+        <span>💻 Masaüstü ve Mobil Uygulamalar (Ücretsiz):</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <a href="downloads/LahmacunBlox.exe" download class="btn" style="text-decoration:none">⬇️ LahmacunBlox.exe</a>
           <a href="downloads/LahmacunStudio.exe" download class="btn btn-accent" style="text-decoration:none">⬇️ LahmacunStudio.exe</a>
-          <a href="downloads/LahmacunBlox.apk" download class="btn btn-play" style="text-decoration:none">📱 LahmacunBlox.apk (Android)</a>
+          <a href="downloads/LahmacunBlox.apk" download class="btn btn-play" style="text-decoration:none">📱 LahmacunBlox.apk</a>
         </div>
       </div>
 
-      <!-- 1. OYUNLAR (KEŞFET — BASEPLATE YOK!) -->
-      <section id="tab-discover">
-        <div class="hero-card">
-          <div>
-            <div class="hero-eyebrow">🇹🇷 TÜRKİYE TOPLULUĞU • %100 ÜCRETSİZ PLATFORM</div>
-            <h1 data-i18n="hero_title">Hayal Et, Üret ve Arkadaşlarınla Oyna.</h1>
-            <p data-i18n="hero_desc"></p>
-          </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button id="btn-hero-tutorial" class="btn btn-play" style="padding:12px 22px;font-size:14px">▶ <span data-i18n="hero_cta_tutorial">Başlangıç Adasını Oyna</span></button>
-            <button id="btn-hero-studio" class="btn btn-accent" style="padding:12px 22px;font-size:14px">🛠️ <span data-i18n="hero_cta_studio">LahmacunStudio'yu Aç</span></button>
-          </div>
-        </div>
-
-        <div class="filter-bar">
-          <div class="option-pills">
-            <button class="pill-btn active" data-disc-sort="all" data-i18n="filter_all"></button>
-            <button class="pill-btn" data-disc-sort="popular" data-i18n="filter_popular"></button>
-            <button class="pill-btn" data-disc-sort="top" data-i18n="filter_top"></button>
-            <button class="pill-btn" data-disc-sort="new" data-i18n="filter_new"></button>
-            <button class="pill-btn" data-disc-sort="favorites" data-i18n="filter_favorites"></button>
-          </div>
-          <div class="option-pills">
-            <button class="pill-btn active" data-disc-cat="all" data-i18n="cat_all"></button>
-            <button class="pill-btn" data-disc-cat="tutorial" data-i18n="cat_tutorial"></button>
-            <button class="pill-btn" data-disc-cat="sandbox" data-i18n="cat_sandbox"></button>
-            <button class="pill-btn" data-disc-cat="adventure" data-i18n="cat_adventure"></button>
-            <button class="pill-btn" data-disc-cat="racing" data-i18n="cat_racing"></button>
-            <button class="pill-btn" data-disc-cat="obby" data-i18n="cat_obby"></button>
-            <button class="pill-btn" data-disc-cat="roleplay" data-i18n="cat_roleplay"></button>
+      <!-- ==================== 0. ANA SAYFA (2. GÖRSELDEKİ GİBİ PROFİL + ARKADAŞLAR + KARE OYUNLAR) ==================== -->
+      <section id="tab-home">
+        <!-- Kullanıcı Karşılama Satırı -->
+        <div class="home-user-row">
+          <canvas id="home-user-headshot" class="user-headshot-canvas" width="56" height="56" title="Avatarı Düzenle"></canvas>
+          <div class="home-user-names">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong class="home-username-big active-username-label">Oyuncu</strong>
+              <span class="founder-badge founder-only-badge hidden">👑 KURUCU</span>
+            </div>
+            <span style="font-size:12px;color:var(--gb-muted)">Hoş geldin! Arkadaşlarınla çevrimiçi oyna veya LahmacunStudio'da üret.</span>
           </div>
         </div>
 
-        <div style="font-size:13px;color:var(--gb-muted);margin-bottom:18px" data-i18n="studio_required_note"></div>
-        <div id="discover-grid" class="games-grid"></div>
+        <!-- Arkadaşlar (X) -> Yuvarlak Avatar Şeridi -->
+        <div class="home-section-block">
+          <div class="home-sec-header">
+            <button class="sec-title-link" id="btn-goto-friends">Arkadaşlar (<span id="home-friends-count">0</span>) →</button>
+          </div>
+          <div id="home-friends-strip" class="friends-carousel"></div>
+        </div>
+
+        <!-- Oynamaya Devam Et + Favoriler -> -->
+        <div class="home-section-block">
+          <div class="home-sec-header">
+            <button class="sec-title-link" data-goto-discover="all">Oynamaya Devam Et &amp; Başlangıç →</button>
+          </div>
+          <div id="home-continue-grid" class="roblox-tiles-grid"></div>
+        </div>
+
+        <!-- Senin İçin Önerilenler (Sadece Nasıl Oynanır + Yayınlanan Studio Oyunları) -> -->
+        <div class="home-section-block">
+          <div class="home-sec-header">
+            <button class="sec-title-link" data-goto-discover="popular">Senin İçin Önerilenler →</button>
+          </div>
+          <div id="home-recommended-grid" class="roblox-tiles-grid"></div>
+        </div>
       </section>
 
-      <!-- 2. SAF KLASİK R6 AVATAR & 2008 EŞYALARI ATÖLYESİ -->
+      <!-- ==================== 1. OYUNLAR (KEŞFET) ==================== -->
+      <section id="tab-discover" class="hidden">
+        <div class="filter-bar">
+          <div class="option-pills">
+            <button class="pill-btn active" data-disc-sort="all" data-i18n="filter_all">Tüm Oyunlar</button>
+            <button class="pill-btn" data-disc-sort="popular" data-i18n="filter_popular">Popüler</button>
+            <button class="pill-btn" data-disc-sort="top" data-i18n="filter_top">En Çok Oynanan</button>
+            <button class="pill-btn" data-disc-sort="new" data-i18n="filter_new">Yeni Yayınlanan</button>
+            <button class="pill-btn" data-disc-sort="favorites" data-i18n="filter_favorites">Favorilerim</button>
+          </div>
+          <div class="option-pills">
+            <button class="pill-btn active" data-disc-cat="all" data-i18n="cat_all">Tüm Türler</button>
+            <button class="pill-btn" data-disc-cat="tutorial" data-i18n="cat_tutorial">Başlangıç Eğitimi</button>
+            <button class="pill-btn" data-disc-cat="adventure" data-i18n="cat_adventure">Macera</button>
+            <button class="pill-btn" data-disc-cat="racing" data-i18n="cat_racing">Araç &amp; Yarış</button>
+            <button class="pill-btn" data-disc-cat="obby" data-i18n="cat_obby">Obby Parkur</button>
+          </div>
+        </div>
+        <p style="font-size:12.5px;color:var(--gb-muted);margin-bottom:16px">Resmi olarak yalnızca <strong>Nasıl Oynanır? — Başlangıç Eğitimi</strong> yer alır; topluluk tarafından LahmacunStudio ile yayınlanan oyunlar burada listelenir.</p>
+        <div id="discover-grid" class="roblox-tiles-grid"></div>
+      </section>
+
+      <!-- ==================== 2. SAF KLASİK R6 AVATAR ATÖLYESİ ==================== -->
       <section id="tab-avatar" class="hidden">
         <div class="section-head">
           <div>
             <h2 data-i18n="avatar_title">Klasik R6 Karakter ve 2008 Eşya Atölyesi</h2>
-            <p style="color:var(--gb-muted);font-size:13px;margin-top:4px">Tüm klasik 2008 şapkaları, miğferleri, kıyafetleri ve aksesuarları biletsiz ve ücretsizdir.</p>
+            <p style="color:var(--gb-muted);font-size:12.5px;margin-top:2px">Tüm 2008 şapkaları, miğferleri ve aksesuarları biletsiz ve ücretsizdir.</p>
           </div>
           <button id="btn-save-outfit" class="btn btn-play">💾 <span data-i18n="save_outfit_btn">Kombini Kaydet</span></button>
         </div>
 
         <div class="avatar-layout">
           <div class="avatar-preview-box">
-            <div class="r6-badge-floating">🧍 Klasik R6 (6 Parça) • Ücretsiz Donanım</div>
+            <div class="r6-badge-floating">🧍 Klasik R6 (6 Parça) • Ücretsiz</div>
             <div id="avatar-preview-canvas-wrap"></div>
             <div class="preview-footer-hint" data-i18n="preview_drag_hint"></div>
           </div>
 
           <div class="avatar-controls-panel">
             <div>
-              <div class="ctrl-sec-title" data-i18n="sec_presets">Hazır 2008 Kombinleri &amp; Kayıtlı Slotlar</div>
+              <div class="ctrl-sec-title" data-i18n="sec_presets">Hazır 2008 Kombinleri &amp; Kayıtlılar</div>
               <div class="option-pills" style="margin-bottom:8px">
                 <button class="pill-btn" data-outfit="classic_noob">🟡 Klasik 2008 Noob</button>
                 <button class="pill-btn" data-outfit="bloxxer_2008">⚔️ 2008 Bloxxer</button>
                 <button class="pill-btn" data-outfit="dominus_lord">🤍 Dominus Lordu</button>
-                <button class="pill-btn" data-outfit="builder_2008">👷 Builders Club Usta</button>
+                <button class="pill-btn" data-outfit="builder_2008">👷 Builders Club</button>
               </div>
               <div id="saved-outfits-list" class="option-pills"></div>
             </div>
 
             <div>
-              <div class="ctrl-sec-title" data-i18n="sec_colors">R6 Vücut ve Uzuv Renkleri</div>
+              <div class="ctrl-sec-title" data-i18n="sec_colors">R6 Vücut Renkleri</div>
               <div class="limb-color-grid">
-                <div><span data-i18n="limb_head"></span><input id="av-headColor" type="color" class="prop-input" style="height:34px;padding:2px"></div>
-                <div><span data-i18n="limb_torso"></span><input id="av-torsoColor" type="color" class="prop-input" style="height:34px;padding:2px"></div>
-                <div><span data-i18n="limb_larm"></span><input id="av-leftArmColor" type="color" class="prop-input" style="height:34px;padding:2px"></div>
-                <div><span data-i18n="limb_rarm"></span><input id="av-rightArmColor" type="color" class="prop-input" style="height:34px;padding:2px"></div>
-                <div><span data-i18n="limb_lleg"></span><input id="av-leftLegColor" type="color" class="prop-input" style="height:34px;padding:2px"></div>
-                <div><span data-i18n="limb_rleg"></span><input id="av-rightLegColor" type="color" class="prop-input" style="height:34px;padding:2px"></div>
+                <div><span data-i18n="limb_head"></span><input id="av-headColor" type="color" class="prop-input" style="height:32px;padding:2px"></div>
+                <div><span data-i18n="limb_torso"></span><input id="av-torsoColor" type="color" class="prop-input" style="height:32px;padding:2px"></div>
+                <div><span data-i18n="limb_larm"></span><input id="av-leftArmColor" type="color" class="prop-input" style="height:32px;padding:2px"></div>
+                <div><span data-i18n="limb_rarm"></span><input id="av-rightArmColor" type="color" class="prop-input" style="height:32px;padding:2px"></div>
+                <div><span data-i18n="limb_lleg"></span><input id="av-leftLegColor" type="color" class="prop-input" style="height:32px;padding:2px"></div>
+                <div><span data-i18n="limb_rleg"></span><input id="av-rightLegColor" type="color" class="prop-input" style="height:32px;padding:2px"></div>
               </div>
             </div>
 
             <div>
-              <div class="ctrl-sec-title" data-i18n="sec_hats">Klasik 2008 Şapkalar &amp; Miğferler (Ücretsiz)</div>
+              <div class="ctrl-sec-title" data-i18n="sec_hats">Klasik 2008 Şapkalar &amp; Miğferler</div>
               <div class="option-pills">
                 <button class="pill-btn" data-hat="none" data-i18n="none_opt">Yok</button>
-                <button class="pill-btn" data-hat="visor">🥽 2008 Kırmızı Vizör</button>
+                <button class="pill-btn" data-hat="visor">🥽 2008 Vizör</button>
                 <button class="pill-btn" data-hat="shades">🕶️ Clockwork Gözlük</button>
-                <button class="pill-btn" data-hat="builders_hardhat">👷 Builders Baret</button>
+                <button class="pill-btn" data-hat="builders_hardhat">👷 Sarı Baret</button>
                 <button class="pill-btn" data-hat="dominus_empyreus">🤍 Dominus Empyreus</button>
                 <button class="pill-btn" data-hat="dominus_inferno">🔥 Dominus Infernus</button>
-                <button class="pill-btn" data-hat="valkyrie">🪽 Valkyrie Miğfer</button>
+                <button class="pill-btn" data-hat="valkyrie">🪽 Valkyrie</button>
                 <button class="pill-btn" data-hat="sparkle_fedora">🎩 Sparkle Fedora</button>
                 <button class="pill-btn" data-hat="bluesteel_viking">⚔️ Bluesteel Viking</button>
                 <button class="pill-btn" data-hat="tophat">🎩 Kırmızı Şeritli Silindir</button>
-                <button class="pill-btn" data-hat="teapot">🫖 2008 Demlik</button>
-                <button class="pill-btn" data-hat="ice_crown">❄️ Buz Kralı Tacı</button>
+                <button class="pill-btn" data-hat="teapot">🫖 Demlik</button>
+                <button class="pill-btn" data-hat="ice_crown">❄️ Buz Tacı</button>
                 <button class="pill-btn" data-hat="ninja_mask">🥷 Ninja Maskesi</button>
               </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="two-col-subgrid">
               <div>
-                <div class="ctrl-sec-title" data-i18n="sec_faces">Klasik Yüz İfadeleri</div>
+                <div class="ctrl-sec-title" data-i18n="sec_faces">Yüz İfadeleri</div>
                 <div class="option-pills">
-                  <button class="pill-btn" data-face="smile">😊 Klasik Gülüş</button>
-                  <button class="pill-btn" data-face="epic_face">😄 Epic Face (:D)</button>
+                  <button class="pill-btn" data-face="smile">😊 Gülüş</button>
+                  <button class="pill-btn" data-face="epic_face">😄 Epic (:D)</button>
                   <button class="pill-btn" data-face="chill">😌 Chill</button>
                   <button class="pill-btn" data-face="cool">😎 Havalı</button>
                   <button class="pill-btn" data-face="determined">😤 Kararlı</button>
-                  <button class="pill-btn" data-face="star_eyes">🤩 Yıldız Göz</button>
+                  <button class="pill-btn" data-face="star_eyes">🤩 Yıldız</button>
                 </div>
               </div>
               <div>
-                <div class="ctrl-sec-title" data-i18n="sec_hair">Saç Modelleri</div>
+                <div class="ctrl-sec-title" data-i18n="sec_hair">Saçlar</div>
                 <div class="option-pills">
                   <button class="pill-btn" data-hair="none" data-i18n="none_opt">Yok</button>
-                  <button class="pill-btn" data-hair="spiky">💇 Klasik Diken</button>
-                  <button class="pill-btn" data-hair="shaggy">🧑 2008 Shaggy</button>
-                  <button class="pill-btn" data-hair="long">✨ Uzun Saç</button>
+                  <button class="pill-btn" data-hair="spiky">💇 Diken</button>
+                  <button class="pill-btn" data-hair="shaggy">🧑 Shaggy</button>
+                  <button class="pill-btn" data-hair="long">✨ Uzun</button>
                 </div>
               </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="two-col-subgrid">
               <div>
                 <div class="ctrl-sec-title" data-i18n="sec_back">Sırt Aksesuarları</div>
                 <div class="option-pills">
                   <button class="pill-btn" data-backItem="none" data-i18n="none_opt">Yok</button>
-                  <button class="pill-btn" data-backItem="swordpack">⚔️ Çapraz Linked Sword</button>
-                  <button class="pill-btn" data-backItem="cape">🧣 Şövalye Pelerini</button>
-                  <button class="pill-btn" data-backItem="jetwings">🛸 Çelik Kanatlar</button>
+                  <button class="pill-btn" data-backItem="swordpack">⚔️ Çapraz Kılıç</button>
+                  <button class="pill-btn" data-backItem="cape">🧣 Pelerin</button>
+                  <button class="pill-btn" data-backItem="jetwings">🛸 Kanatlar</button>
                 </div>
               </div>
               <div>
-                <div class="ctrl-sec-title" data-i18n="sec_trails">Efekt &amp; Auralar</div>
+                <div class="ctrl-sec-title" data-i18n="sec_trails">İz &amp; Auralar</div>
                 <div class="option-pills">
                   <button class="pill-btn" data-trail="none" data-i18n="none_opt">Yok</button>
                   <button class="pill-btn" data-trail="solar">🔥 Ateş İzi</button>
@@ -239,24 +298,24 @@
             </div>
 
             <div>
-              <div class="ctrl-sec-title" data-i18n="sec_shirts">Gövde Kıyafetleri &amp; 8x8 Piksel Tasarımcı</div>
+              <div class="ctrl-sec-title" data-i18n="sec_shirts">Kıyafetler &amp; 8x8 Piksel Tasarımcı</div>
               <div class="option-pills" style="margin-bottom:10px">
                 <button class="pill-btn" data-shirt="none" data-i18n="none_opt">Yok</button>
-                <button class="pill-btn" data-shirt="bloxxer">💥 2008 BLOXXER</button>
-                <button class="pill-btn" data-shirt="armor">🛡️ Bluesteel Zırh</button>
+                <button class="pill-btn" data-shirt="bloxxer">💥 BLOXXER</button>
+                <button class="pill-btn" data-shirt="armor">🛡️ Zırh</button>
                 <button class="pill-btn" data-shirt="gekky_core">🟥 Lahmacun Arma</button>
                 <button class="pill-btn" data-shirt="jacket">🧥 Ceket</button>
                 <button class="pill-btn" data-shirt="suit">👔 Takım Elbise</button>
-                <button class="pill-btn" data-shirt="custom">🎨 8x8 Özel Çizim</button>
+                <button class="pill-btn" data-shirt="custom">🎨 8x8 Çizim</button>
               </div>
               <div class="pixel-editor-wrap">
                 <div id="tshirt-pixel-grid" class="pixel-grid"></div>
-                <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px">
+                <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
                   <strong data-i18n="pixel_studio_title">8x8 Özel Tişört Piksel Atölyesi</strong>
                   <span style="color:var(--gb-muted)" data-i18n="pixel_studio_hint">Sol tık: Boya • Sağ tık: Sil</span>
-                  <div style="display:flex;gap:10px;align-items:center">
-                    <input id="pixel-brush-color" type="color" value="#10b981" style="width:42px;height:32px;border:none;background:none;cursor:pointer">
-                    <button id="btn-clear-pixels" class="btn btn-danger" style="padding:6px 12px" data-i18n="clear_btn">Temizle</button>
+                  <div style="display:flex;gap:8px;align-items:center">
+                    <input id="pixel-brush-color" type="color" value="#10b981" style="width:38px;height:28px;border:none;background:none;cursor:pointer">
+                    <button id="btn-clear-pixels" class="btn btn-danger" style="padding:5px 10px" data-i18n="clear_btn">Temizle</button>
                   </div>
                 </div>
               </div>
@@ -265,76 +324,80 @@
         </div>
       </section>
 
-      <!-- 3. ÜCRETSİZ 2008 AVATAR & EKİPMAN KATALOĞU (BİLETSİZ / COİNSİZ!) -->
+      <!-- ==================== 3. ÜCRETSİZ 2008 KATALOĞU ==================== -->
       <section id="tab-shop" class="hidden">
         <div class="section-head">
           <div>
             <h2 data-i18n="market_title">Ücretsiz 2008 Avatar &amp; Ekipman Kataloğu</h2>
-            <p style="color:var(--gb-muted);font-size:13px;margin-top:4px">Bilet veya para yok! Beğendiğin tüm 2008 şapkalarını, kılıçlarını ve ekipmanlarını tek tıkla ücretsiz kuşan.</p>
+            <p style="color:var(--gb-muted);font-size:12.5px;margin-top:2px">Her şey biletsiz ve ücretsizdir — tek tıkla kuşan veya çıkar.</p>
           </div>
           <div class="option-pills">
-            <button class="pill-btn active" data-shop-filter="all" data-i18n="mcat_all">Tüm Eşyalar</button>
-            <button class="pill-btn" data-shop-filter="hat" data-i18n="mcat_hat">2008 Şapka &amp; Kasklar</button>
-            <button class="pill-btn" data-shop-filter="wear" data-i18n="mcat_wear">Sırt Aksesuarları</button>
-            <button class="pill-btn" data-shop-filter="fx" data-i18n="mcat_fx">İz &amp; Auralar</button>
-            <button class="pill-btn" data-shop-filter="gear" data-i18n="mcat_gear">Sırt Çantası Silah &amp; Eşyalar</button>
+            <button class="pill-btn active" data-shop-filter="all" data-i18n="mcat_all">Tümü</button>
+            <button class="pill-btn" data-shop-filter="hat" data-i18n="mcat_hat">Şapka &amp; Kask</button>
+            <button class="pill-btn" data-shop-filter="wear" data-i18n="mcat_wear">Sırt</button>
+            <button class="pill-btn" data-shop-filter="fx" data-i18n="mcat_fx">Efekt</button>
+            <button class="pill-btn" data-shop-filter="gear" data-i18n="mcat_gear">Silah &amp; Eşya</button>
           </div>
         </div>
         <div id="shop-grid" class="shop-grid-wide"></div>
       </section>
 
-      <!-- 4. SOSYAL, ARKADAŞLAR & GRUPLAR -->
+      <!-- ==================== 4. ARKADAŞLAR, MESAJLAŞMA & GRUPLAR ==================== -->
       <section id="tab-social" class="hidden">
-        <h2 style="font-size:24px;font-weight:900;margin-bottom:16px" data-i18n="social_title">Türk Oyuncu Topluluğu, Sohbet &amp; Gruplar</h2>
+        <div class="section-head">
+          <h2>Arkadaşlar, Özel Sohbet &amp; Gruplar</h2>
+          <button id="btn-social-add-modal" class="btn btn-play">👤+ Kullanıcı Adıyla Arkadaş Ekle</button>
+        </div>
+
         <div class="bio-bar">
-          <strong style="font-size:13.5px;white-space:nowrap" data-i18n="profile_bio_label">Profil Durumum</strong>
-          <input id="social-bio-input" class="gb-input" style="padding:9px 14px" maxlength="160" placeholder="Profil durumunu yaz...">
-          <button id="btn-save-bio" class="btn btn-play" data-i18n="save_bio_btn">Kaydet</button>
+          <strong style="font-size:13px;white-space:nowrap" data-i18n="profile_bio_label">Profil Durumum</strong>
+          <input id="social-bio-input" class="gb-input" style="padding:8px 12px" maxlength="140" placeholder="Durumunu yaz...">
+          <button id="btn-save-bio" class="btn btn-accent" data-i18n="save_bio_btn">Kaydet</button>
         </div>
 
         <div class="social-grid">
           <div class="social-col">
-            <h3 style="font-size:15.5px" data-i18n="friends_list">Oyuncular &amp; Arkadaşlar</h3>
+            <h3 style="font-size:15px">👥 Arkadaşlar &amp; Çevrimiçi Oyuncular</h3>
             <div id="social-users-list" style="display:flex;flex-direction:column;gap:8px"></div>
           </div>
           <div class="social-col">
-            <h3 style="font-size:15.5px" data-i18n="dm_title">Özel &amp; Grup Mesajları</h3>
-            <div id="social-dm-messages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:260px"></div>
-            <div style="display:flex;gap:8px">
-              <input id="social-dm-input" class="gb-input" style="padding:9px 12px" data-i18n-ph="dm_ph">
+            <h3 id="dm-Target-Title" style="font-size:15px">💬 Özel Mesajlar</h3>
+            <div id="social-dm-messages" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:220px"></div>
+            <div style="display:flex;gap:6px">
+              <input id="social-dm-input" class="gb-input" style="padding:8px 11px" data-i18n-ph="dm_ph" placeholder="Mesajını yaz...">
               <button id="btn-send-dm" class="btn btn-play" data-i18n="send_btn">Gönder</button>
             </div>
           </div>
           <div class="social-col">
-            <h3 style="font-size:15.5px" data-i18n="groups_title">Klanlar &amp; Gruplar</h3>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <input id="grp-name-in" class="gb-input" style="padding:8px 12px" data-i18n-ph="group_name_ph">
-              <input id="grp-desc-in" class="gb-input" style="padding:8px 12px" data-i18n-ph="group_desc_ph">
-              <button id="btn-create-group" class="btn btn-accent" style="justify-content:center" data-i18n="create_group_btn">+ Yeni Grup Oluştur</button>
+            <h3 style="font-size:15px" data-i18n="groups_title">Klanlar &amp; Gruplar</h3>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <input id="grp-name-in" class="gb-input" style="padding:7px 10px" data-i18n-ph="group_name_ph">
+              <input id="grp-desc-in" class="gb-input" style="padding:7px 10px" data-i18n-ph="group_desc_ph">
+              <button id="btn-create-group" class="btn btn-accent" style="justify-content:center" data-i18n="create_group_btn">+ Grup Oluştur</button>
             </div>
-            <div id="social-groups-list" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+            <div id="social-groups-list" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div>
           </div>
         </div>
       </section>
 
-      <!-- 5. LAHMACUNSTUDIO PROJELERİM -->
+      <!-- ==================== 5. LAHMACUNSTUDIO PROJELERİM ==================== -->
       <section id="tab-worlds" class="hidden">
         <div class="section-head">
           <div>
             <h2 data-i18n="creations_title">LahmacunStudio Projelerim</h2>
-            <p style="color:var(--gb-muted);font-size:13px;margin-top:4px" data-i18n="open_in_studio_hint"></p>
+            <p style="color:var(--gb-muted);font-size:12.5px;margin-top:2px" data-i18n="open_in_studio_hint"></p>
           </div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button id="btn-import-blox" class="btn">📂 <span data-i18n="import_project_btn">.blox / .rbxl / .rbxm İçe Aktar</span></button>
-            <button id="btn-new-world" class="btn btn-accent" data-i18n="new_project_btn">+ Yeni LahmacunStudio Projesi</button>
+            <button id="btn-new-world" class="btn btn-play" data-i18n="new_project_btn">+ Yeni LahmacunStudio Projesi</button>
           </div>
         </div>
         <div id="myworlds-grid" class="games-grid"></div>
       </section>
 
-      <!-- 6. YÖNETİCİ & MODERASYON PANELİ -->
+      <!-- ==================== 6. YÖNETİCİ PANELİ ==================== -->
       <section id="tab-admin" class="hidden">
-        <h2 style="font-size:24px;font-weight:900;margin-bottom:18px;color:var(--gb-gold)">🛡️ <span data-i18n="admin_title">Yönetici &amp; Moderasyon Merkezi</span></h2>
+        <h2 style="font-size:22px;font-weight:900;margin-bottom:16px;color:var(--gb-gold)">🛡️ <span data-i18n="admin_title">Yönetici &amp; Moderasyon Merkezi</span></h2>
         <div class="stat-grid">
           <div class="stat-box"><div class="lbl" data-i18n="stat_users"></div><div id="adm-stat-users" class="val">0</div></div>
           <div class="stat-box"><div class="lbl" data-i18n="stat_online"></div><div id="adm-stat-online" class="val">0</div></div>
@@ -343,7 +406,7 @@
           <div class="stat-box"><div class="lbl" data-i18n="stat_reports"></div><div id="adm-stat-reports" class="val">0</div></div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="two-col-subgrid">
           <div class="social-col">
             <h3 data-i18n="adm_users_sec">Kullanıcı Yönetimi</h3>
             <div id="adm-users-list"></div>
@@ -351,7 +414,7 @@
           <div class="social-col">
             <h3 data-i18n="adm_games_sec">Oyun Moderasyonu</h3>
             <div id="adm-games-list"></div>
-            <h3 style="margin-top:14px" data-i18n="adm_reports_sec">Güvenlik Bildirimleri</h3>
+            <h3 style="margin-top:12px" data-i18n="adm_reports_sec">Güvenlik Bildirimleri</h3>
             <div id="adm-reports-list"></div>
           </div>
         </div>
@@ -359,38 +422,59 @@
     </main>
   </div>
 
-  <!-- ==================== OYUN DETAY & SUNUCU TARAYICI MODALI ==================== -->
-  <div id="game-detail-modal" class="modal-backdrop hidden">
-    <div class="esc-shell" style="height:auto;max-height:86vh;padding:28px;gap:16px">
+  <!-- ==================== ARKADAŞ EKLE & OYUNCU BUL MODALI ==================== -->
+  <div id="add-friend-modal" class="modal-backdrop hidden">
+    <div class="esc-shell" style="width:560px;height:auto;max-height:86vh;padding:24px;gap:14px">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <h2 id="gd-title" style="font-size:24px;font-weight:900"></h2>
+        <h2 style="font-size:20px;font-weight:900">👤+ Arkadaş Ekle &amp; İstekler</h2>
+        <button id="af-close" class="btn">✕</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input id="af-username-input" class="gb-input" style="padding:9px 12px" placeholder="Arkadaşının kullanıcı adını yaz (Örn: Gekdake)...">
+        <button id="af-send-req-btn" class="btn btn-play" style="white-space:nowrap">+ İstek Gönder</button>
+      </div>
+      <div id="af-incoming-section" class="hidden">
+        <h4 style="font-size:13px;color:#fbbf24;margin-bottom:6px">📥 Gelen Arkadaşlık İstekleri</h4>
+        <div id="af-incoming-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div>
+        <h4 style="font-size:13px;color:var(--gb-muted);margin-bottom:6px">🌐 Aktif &amp; Kayıtlı Oyuncular</h4>
+        <div id="af-players-list" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OYUN DETAY & SUNUCU MODALI ==================== -->
+  <div id="game-detail-modal" class="modal-backdrop hidden">
+    <div class="esc-shell" style="width:620px;height:auto;max-height:86vh;padding:24px;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 id="gd-title" style="font-size:22px;font-weight:900"></h2>
         <button id="gd-close" class="btn">✕</button>
       </div>
-      <div id="gd-meta" style="font-size:13px;color:var(--gb-muted)"></div>
-      <p id="gd-desc" style="font-size:14px;line-height:1.55;color:#cbd5e1"></p>
+      <div id="gd-meta" style="font-size:12.5px;color:var(--gb-muted)"></div>
+      <p id="gd-desc" style="font-size:13.5px;line-height:1.5;color:#cbd5e1"></p>
 
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button id="gd-play-public" class="btn btn-play">▶ <span data-i18n="join_public_btn">Açık Sunucuya Katıl</span></button>
-        <button id="gd-create-vip" class="btn btn-accent">🔒 <span data-i18n="create_vip_btn">Ücretsiz Özel Oda Kur</span></button>
-        <button id="gd-like" class="btn">👍 <span data-i18n="like_btn">Beğen</span></button>
-        <button id="gd-fav" class="btn">⭐ <span data-i18n="fav_btn">Favorilere Ekle</span></button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="gd-play-public" class="btn btn-play" style="padding:11px 24px;font-size:14.5px">▶ Hemen Oyna</button>
+        <button id="gd-create-vip" class="btn btn-accent">🔒 Ücretsiz Özel Oda Kur</button>
+        <button id="gd-like" class="btn">👍 Beğen</button>
+        <button id="gd-fav" class="btn">⭐ Favori</button>
       </div>
 
-      <div style="display:flex;gap:10px">
-        <input id="gd-code-input" class="gb-input" style="max-width:260px;padding:9px 14px" data-i18n-ph="join_code_ph">
+      <div style="display:flex;gap:8px">
+        <input id="gd-code-input" class="gb-input" style="max-width:240px;padding:8px 12px" data-i18n-ph="join_code_ph">
         <button id="gd-join-code-btn" class="btn" data-i18n="join_code_btn">Kodla Katıl</button>
       </div>
 
       <div>
-        <h4 style="margin-bottom:8px" data-i18n="servers_title">Aktif Çok Oyunculu Odalar</h4>
+        <h4 style="margin-bottom:6px;font-size:13.5px" data-i18n="servers_title">Aktif Çok Oyunculu Odalar</h4>
         <div id="gd-servers-list"></div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== OYUN İÇİ HUD & STARTERGUI KATMANI ==================== -->
+  <!-- ==================== OYUN İÇİ HUD & STARTERGUI ==================== -->
   <div id="play-hud" class="hidden">
-    <!-- GUI Studio (StarterGui / ScreenGui) Oyun İçi Canlı Arayüz Katmanı -->
     <div id="custom-starter-gui-layer"></div>
 
     <div class="gb-unibar">
@@ -419,7 +503,7 @@
     <div id="hud-chat-box" class="hud-chat">
       <div class="chat-room-header" id="chat-room-title">💬 Oyun İçi Sohbet</div>
       <div id="chat-messages" class="chat-messages"></div>
-      <input id="chat-input" class="chat-input" data-i18n-ph="chat_ph" placeholder="Bu oyundaki oyuncularla konuşmak için / tuşuna bas...">
+      <input id="chat-input" class="chat-input" data-i18n-ph="chat_ph" placeholder="Konuşmak için / tuşuna bas...">
     </div>
 
     <div class="hud-health-wrap">
@@ -428,7 +512,6 @@
     </div>
     <div id="hud-hotbar" class="hud-hotbar"></div>
 
-    <!-- Mobil Android APK Dokunmatik Kontroller -->
     <div id="mobile-touch-controls" class="hidden">
       <div id="touch-joystick-zone" class="touch-joystick-zone">
         <div id="touch-joystick-knob" class="touch-joystick-knob"></div>
@@ -440,7 +523,7 @@
     </div>
   </div>
 
-  <!-- ==================== ESC MENÜSÜ & ONAY PENCERESİ ==================== -->
+  <!-- ==================== ESC MENÜSÜ ==================== -->
   <div id="pause-modal" class="modal-backdrop hidden">
     <div class="esc-shell">
       <div class="esc-tabs">
@@ -457,15 +540,15 @@
         <div id="esc-pane-settings">
           <div class="esc-setting-row">
             <span data-i18n="music_title">Arka Plan Müziği</span>
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <button class="btn" data-toggle-bgm style="width:150px;justify-content:center">🔊 Müzik: Açık</button>
-              <input id="set-bgm-vol" type="range" min="0" max="100" step="5" value="50" style="width:150px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button class="btn" data-toggle-bgm style="width:140px;justify-content:center">🔊 Müzik: Açık</button>
+              <input id="set-bgm-vol" type="range" min="0" max="100" step="5" value="50" style="width:140px">
               <span id="lbl-bgm-vol">50%</span>
             </div>
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_cam_mode">Kamera Modu</span>
-            <select id="set-cam-mode" class="prop-select" style="max-width:250px;padding:8px">
+            <select id="set-cam-mode" class="prop-select" style="max-width:230px;padding:7px">
               <option value="classic">Klasik Serbest Kamera</option>
               <option value="follow">Otomatik Takip</option>
               <option value="firstperson">Birinci Şahıs (FPS)</option>
@@ -473,32 +556,32 @@
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_shiftlock">Shift-Lock Nişangahı</span>
-            <button id="btn-toggle-shiftlock" class="btn" style="width:130px;justify-content:center"></button>
+            <button id="btn-toggle-shiftlock" class="btn" style="width:120px;justify-content:center"></button>
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_sens">Fare Hassasiyeti</span>
-            <div style="display:flex;align-items:center;gap:12px">
-              <input id="set-sens" type="range" min="0.2" max="3.0" step="0.1" value="1.0" style="width:210px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <input id="set-sens" type="range" min="0.2" max="3.0" step="0.1" value="1.0" style="width:180px">
               <span id="lbl-sens">1.0x</span>
             </div>
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_fov">Görüş Açısı (FOV)</span>
-            <div style="display:flex;align-items:center;gap:12px">
-              <input id="set-fov" type="range" min="50" max="110" step="1" value="72" style="width:210px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <input id="set-fov" type="range" min="50" max="110" step="1" value="72" style="width:180px">
               <span id="lbl-fov">72°</span>
             </div>
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_volume">Ses Efektleri Seviyesi</span>
-            <div style="display:flex;align-items:center;gap:12px">
-              <input id="set-vol" type="range" min="0" max="100" step="5" value="80" style="width:210px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <input id="set-vol" type="range" min="0" max="100" step="5" value="80" style="width:180px">
               <span id="lbl-vol">80%</span>
             </div>
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_gfx_mode">Grafik Modu</span>
-            <select id="set-gfx-mode" class="prop-select" style="max-width:250px;padding:8px">
+            <select id="set-gfx-mode" class="prop-select" style="max-width:230px;padding:7px">
               <option value="auto" data-i18n="auto">Otomatik</option>
               <option value="manual" data-i18n="manual">Manuel</option>
             </select>
@@ -509,25 +592,25 @@
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_shadows">Gerçek Zamanlı Gölgeler</span>
-            <button id="btn-toggle-shadows" class="btn" style="width:130px;justify-content:center"></button>
+            <button id="btn-toggle-shadows" class="btn" style="width:120px;justify-content:center"></button>
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_fps">FPS ve Performans Sayacı</span>
-            <button id="btn-toggle-fps" class="btn" style="width:130px;justify-content:center"></button>
+            <button id="btn-toggle-fps" class="btn" style="width:120px;justify-content:center"></button>
           </div>
           <div class="esc-setting-row">
             <span data-i18n="set_fullscreen">Tam Ekran Pencere</span>
-            <button id="btn-toggle-fullscreen" class="btn btn-accent" style="width:150px;justify-content:center">F11</button>
+            <button id="btn-toggle-fullscreen" class="btn btn-accent" style="width:140px;justify-content:center">F11</button>
           </div>
         </div>
 
         <div id="esc-pane-help" class="hidden">
           <div style="display:grid;gap:8px;font-size:13px">
             <div class="esc-setting-row"><span>Hareket &amp; Zıplama</span><span><code>W A S D</code> + <code>Space</code></span></div>
-            <div class="esc-setting-row"><span>Araca Bin / Etkileşim</span><span><code>E</code></span></div>
-            <div class="esc-setting-row"><span>Kamera Çevir &amp; Yakınlaştır</span><span><code>Sağ Tık</code> + <code>Tekerlek</code></span></div>
+            <div class="esc-setting-row"><span>Araca Bin / NPC Konuş</span><span><code>E</code></span></div>
+            <div class="esc-setting-row"><span>Kamera &amp; Yakınlaştır</span><span><code>Sağ Tık</code> + <code>Tekerlek</code></span></div>
             <div class="esc-setting-row"><span>Shift-Lock</span><span><code>Shift</code></span></div>
-            <div class="esc-setting-row"><span>Sohbet Aç (3D Balon Gösterir)</span><span><code>/</code> + <code>Enter</code></span></div>
+            <div class="esc-setting-row"><span>Sohbet (3D Balon)</span><span><code>/</code> + <code>Enter</code></span></div>
             <div class="esc-setting-row"><span>ESC İçinde Sıfırla / Çık</span><span><code>R</code> / <code>L</code> + <code>Enter</code></span></div>
           </div>
         </div>
@@ -541,63 +624,62 @@
 
       <div id="esc-confirm-overlay" class="esc-confirm-overlay hidden">
         <div class="esc-confirm-card">
-          <div id="esc-confirm-icon" style="font-size:40px">🚪</div>
-          <h3 id="esc-confirm-title" style="font-size:20px;font-weight:900">Oyundan Çıkılsın mı?</h3>
-          <p id="esc-confirm-desc" style="font-size:13.5px;color:var(--gb-muted);line-height:1.5"></p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:10px">
-            <button id="esc-confirm-cancel" class="btn" style="justify-content:center;padding:11px">[ ESC ] <span data-i18n="esc_cancel_btn">Vazgeç</span></button>
-            <button id="esc-confirm-accept" class="btn btn-danger" style="justify-content:center;padding:11px;font-weight:900">[ Enter ] <span id="esc-confirm-accept-lbl">Oyundan Çık</span></button>
+          <div id="esc-confirm-icon" style="font-size:38px">🚪</div>
+          <h3 id="esc-confirm-title" style="font-size:19px;font-weight:900">Oyundan Çıkılsın mı?</h3>
+          <p id="esc-confirm-desc" style="font-size:13px;color:var(--gb-muted);line-height:1.5"></p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:8px">
+            <button id="esc-confirm-cancel" class="btn" style="justify-content:center;padding:10px">[ ESC ] <span data-i18n="esc_cancel_btn">Vazgeç</span></button>
+            <button id="esc-confirm-accept" class="btn btn-danger" style="justify-content:center;padding:10px;font-weight:900">[ Enter ] <span id="esc-confirm-accept-lbl">Oyundan Çık</span></button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== LAHMACUNSTUDIO TAM ÖZELLİKLİ IDE + GUI STUDIO + TÜRKÇE AI ==================== -->
+  <!-- ==================== LAHMACUNSTUDIO MODERN PRO IDE & GERÇEK GEMİNİ 4 AI ==================== -->
   <div id="studio-ui" class="hidden">
     <header class="studio-ribbon">
       <div class="studio-menu-strip">
-        <div style="display:flex;align-items:center;gap:4px;overflow-x:auto">
-          <div class="gekky-logo-mark studio" style="width:20px;height:20px;font-size:11px;border-radius:6px;margin-right:6px"></div>
-          <strong style="font-size:13px;margin-right:10px;letter-spacing:0.2px;color:#38bdf8">LahmacunStudio</strong>
-          <button class="ribbon-tab-btn active" data-rib-tab="home" data-i18n="st_home">GİRİŞ</button>
-          <button class="ribbon-tab-btn" data-rib-tab="model" data-i18n="st_model">MODEL</button>
-          <button class="ribbon-tab-btn" data-rib-tab="gui" data-i18n="st_gui">GUI STUDIO</button>
-          <button class="ribbon-tab-btn" data-rib-tab="terrain" data-i18n="st_terrain">3D ARAZİ</button>
-          <button class="ribbon-tab-btn" data-rib-tab="avatar" data-i18n="st_avatar">R6 &amp; NPC</button>
-          <button class="ribbon-tab-btn" data-rib-tab="editors" data-i18n="st_editors">ANİM &amp; SES</button>
-          <button class="ribbon-tab-btn" data-rib-tab="ai" data-i18n="st_ai">YAPAY ZEKÂ (AI)</button>
-          <button class="ribbon-tab-btn" data-rib-tab="test" data-i18n="st_test">TEST &amp; YAYINLA</button>
+        <div class="studio-tabs-left">
+          <div class="gekky-logo-mark studio" style="width:20px;height:20px;font-size:11px;border-radius:6px"></div>
+          <strong class="studio-brand-title">LahmacunStudio</strong>
+          <button class="ribbon-tab-btn active" data-rib-tab="home">GİRİŞ</button>
+          <button class="ribbon-tab-btn" data-rib-tab="model">MODEL</button>
+          <button class="ribbon-tab-btn" data-rib-tab="gui">GUI STUDIO</button>
+          <button class="ribbon-tab-btn" data-rib-tab="terrain">ARAZİ</button>
+          <button class="ribbon-tab-btn" data-rib-tab="avatar">R6 &amp; NPC</button>
+          <button class="ribbon-tab-btn" data-rib-tab="editors">ANİM &amp; SES</button>
+          <button class="ribbon-tab-btn gemini-tab-highlight" data-rib-tab="ai">✨ GEMİNİ AI</button>
+          <button class="ribbon-tab-btn" data-rib-tab="test">YAYINLA</button>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px">
-          <button id="btn-toggle-ai-dock" class="studio-btn" style="background:linear-gradient(135deg,#059669,#0284c7);border:none;color:#fff">🤖 AI Asistan</button>
-          <button class="studio-btn" data-toggle-bgm>🔊 Müzik: Açık</button>
-          <span style="font-size:11.5px;color:#cbd5e1">👤 <strong class="active-username-label">Oyuncu</strong></span>
-          <button id="btn-studio-home" class="studio-btn">🏠 LahmacunBlox</button>
+        <div class="studio-strip-right">
+          <button id="btn-toggle-ai-dock" class="studio-gemini-pill">✨ Gemini AI Sohbet</button>
+          <button class="studio-btn" data-toggle-bgm>🔊</button>
+          <button id="btn-studio-home" class="studio-btn">🏠 Ana Sayfa</button>
         </div>
       </div>
 
       <!-- GİRİŞ -->
       <div class="ribbon-pane" data-rib-pane="home">
-        <button id="btn-studio-new" class="rib-tool"><span class="ic">📄</span><span data-i18n="st_new">Yeni</span></button>
-        <button id="btn-studio-open" class="rib-tool"><span class="ic">📂</span><span>.blox/.rbxl</span></button>
-        <button class="rib-tool active btn-studio-insert-rbxm"><span class="ic">🧩</span><span>+.rbxm Ekle</span></button>
-        <button id="btn-studio-save" class="rib-tool"><span class="ic">💾</span><span data-i18n="st_save">Kaydet</span></button>
+        <button id="btn-studio-new" class="rib-tool"><span class="ic">📄</span><span>Yeni</span></button>
+        <button id="btn-studio-open" class="rib-tool"><span class="ic">📂</span><span>Aç (.rbxl)</span></button>
+        <button class="rib-tool active btn-studio-insert-rbxm"><span class="ic">🧩</span><span>+.rbxm</span></button>
+        <button id="btn-studio-save" class="rib-tool"><span class="ic">💾</span><span>Kaydet</span></button>
         <div class="rib-sep"></div>
-        <button class="rib-tool" data-gizmo-mode="select"><span class="ic">🖱️</span><span data-i18n="st_select">Seç</span></button>
-        <button class="rib-tool active" data-gizmo-mode="translate"><span class="ic">✥</span><span data-i18n="st_move">Taşı</span></button>
-        <button class="rib-tool" data-gizmo-mode="scale"><span class="ic">⤢</span><span data-i18n="st_scale">Boyut</span></button>
-        <button class="rib-tool" data-gizmo-mode="rotate"><span class="ic">🔄</span><span data-i18n="st_rotate">Döndür</span></button>
+        <button class="rib-tool" data-gizmo-mode="select"><span class="ic">🖱️</span><span>Seç</span></button>
+        <button class="rib-tool active" data-gizmo-mode="translate"><span class="ic">✥</span><span>Taşı</span></button>
+        <button class="rib-tool" data-gizmo-mode="scale"><span class="ic">⤢</span><span>Boyut</span></button>
+        <button class="rib-tool" data-gizmo-mode="rotate"><span class="ic">🔄</span><span>Döndür</span></button>
         <div class="rib-sep"></div>
-        <button id="btn-studio-dup" class="rib-tool"><span class="ic">📋</span><span data-i18n="st_duplicate">Çoğalt</span></button>
-        <button id="btn-studio-del" class="rib-tool"><span class="ic">🗑️</span><span data-i18n="st_delete">Sil</span></button>
-        <button id="btn-studio-undo" class="rib-tool"><span class="ic">↩️</span><span data-i18n="st_undo">Geri Al</span></button>
-        <button id="btn-studio-redo" class="rib-tool"><span class="ic">↪️</span><span data-i18n="st_redo">İleri Al</span></button>
+        <button id="btn-studio-dup" class="rib-tool"><span class="ic">📋</span><span>Çoğalt</span></button>
+        <button id="btn-studio-del" class="rib-tool"><span class="ic">🗑️</span><span>Sil</span></button>
+        <button id="btn-studio-undo" class="rib-tool"><span class="ic">↩️</span><span>Geri</span></button>
+        <button id="btn-studio-redo" class="rib-tool"><span class="ic">↪️</span><span>İleri</span></button>
         <div class="rib-sep"></div>
-        <button class="rib-tool play btn-studio-play-trigger"><span class="ic">▶️</span><span data-i18n="st_play">Test Et (F5)</span></button>
-        <button class="rib-tool stop hidden btn-studio-stop-trigger"><span class="ic">⏹️</span><span data-i18n="st_stop">Durdur</span></button>
-        <button class="rib-tool active btn-studio-publish-trigger"><span class="ic">🚀</span><span data-i18n="st_publish">Oyunu Yayınla</span></button>
+        <button class="rib-tool play btn-studio-play-trigger"><span class="ic">▶️</span><span>Test (F5)</span></button>
+        <button class="rib-tool stop hidden btn-studio-stop-trigger"><span class="ic">⏹️</span><span>Durdur</span></button>
+        <button class="rib-tool active btn-studio-publish-trigger"><span class="ic">🚀</span><span>Yayınla</span></button>
       </div>
 
       <!-- MODEL -->
@@ -608,127 +690,147 @@
         <button class="rib-tool" data-insert-shape="Cylinder"><span class="ic">🛢️</span><span>Silindir</span></button>
         <button class="rib-tool" data-insert-shape="Spawn"><span class="ic">💠</span><span>Spawn</span></button>
         <div class="rib-sep"></div>
-        <div style="display:flex;flex-direction:column;gap:4px">
-          <select id="studio-snap-select" class="prop-select" style="width:120px;padding:3px 6px;font-size:11px">
-            <option value="0">Taşıma: Serbest</option>
-            <option value="0.5">0.5 Stud</option>
-            <option value="1" selected>1 Stud Izgara</option>
-            <option value="2">2 Stud Izgara</option>
-          </select>
-          <select id="studio-rotsnap-select" class="prop-select" style="width:120px;padding:3px 6px;font-size:11px">
-            <option value="0">Açı: Serbest</option>
-            <option value="15" selected>15° Döndürme</option>
-            <option value="45">45° Döndürme</option>
-            <option value="90">90° Döndürme</option>
-          </select>
-        </div>
+        <select id="studio-snap-select" class="prop-select" style="width:105px;font-size:11px">
+          <option value="0">Serbest</option>
+          <option value="0.5">0.5 Stud</option>
+          <option value="1" selected>1 Stud</option>
+          <option value="2">2 Stud</option>
+        </select>
+        <select id="studio-rotsnap-select" class="prop-select" style="width:95px;font-size:11px">
+          <option value="0">Serbest°</option>
+          <option value="15" selected>15° Açı</option>
+          <option value="45">45° Açı</option>
+          <option value="90">90° Açı</option>
+        </select>
         <button id="btn-studio-anchor" class="rib-tool"><span class="ic">⚓</span><span>Sabitle</span></button>
         <button id="btn-studio-lock" class="rib-tool"><span class="ic">🔒</span><span>Kilitle</span></button>
         <div class="rib-sep"></div>
-        <button class="rib-tool play btn-studio-insert-rbxm"><span class="ic">🧩</span><span>.rbxm Model</span></button>
         <button id="btn-studio-saveas" class="rib-tool"><span class="ic">📥</span><span>.blox İndir</span></button>
-        <button class="rib-tool active btn-studio-export-exe-trigger"><span class="ic">📦</span><span data-i18n="st_export_exe">.EXE Paketle</span></button>
+        <button class="rib-tool active btn-studio-export-exe-trigger"><span class="ic">📦</span><span>.EXE Paketle</span></button>
       </div>
 
-      <!-- GÖRSEL 2D GUI STUDIO (StarterGui / ScreenGui) -->
+      <!-- GUI STUDIO -->
       <div class="ribbon-pane hidden" data-rib-pane="gui">
-        <button class="rib-tool active" data-add-gui="Frame"><span class="ic">🪟</span><span>+ Panel (Frame)</span></button>
-        <button class="rib-tool active" data-add-gui="TextLabel"><span class="ic">🔤</span><span>+ Başlık (Label)</span></button>
-        <button class="rib-tool play" data-add-gui="TextButton"><span class="ic">🔘</span><span>+ Aksiyon Butonu</span></button>
-        <button class="rib-tool play" data-add-gui="PresetMenu"><span class="ic">✨</span><span>+ Hazır Hızlı Menü</span></button>
+        <button class="rib-tool active" data-add-gui="Frame"><span class="ic">🪟</span><span>+ Panel</span></button>
+        <button class="rib-tool active" data-add-gui="TextLabel"><span class="ic">🔤</span><span>+ Yazı</span></button>
+        <button class="rib-tool play" data-add-gui="TextButton"><span class="ic">🔘</span><span>+ Buton</span></button>
+        <button class="rib-tool play" data-add-gui="PresetMenu"><span class="ic">✨</span><span>+ Hazır Menü</span></button>
         <div class="rib-sep"></div>
         <button id="btn-toggle-gui-canvas" class="rib-tool"><span class="ic">👁️</span><span>GUI Katmanı</span></button>
-        <span style="font-size:11.5px;color:#94a3b8;margin-left:8px">💡 Eklediğin GUI öğelerini sahnede sürükle ve sağdaki Özellikler panelinden tıklama aksiyonunu seç!</span>
       </div>
 
-      <!-- 3D ARAZİ (TERRAIN) -->
+      <!-- 3D ARAZİ -->
       <div class="ribbon-pane hidden" data-rib-pane="terrain">
-        <button id="btn-ter-gen" class="rib-tool play"><span class="ic">🏔️</span><span data-i18n="st_terrain_gen">3D Arazi Üret</span></button>
-        <button class="rib-tool" data-ter-brush="raise"><span class="ic">⬆️</span><span data-i18n="st_terrain_raise">Tepe Yükselt</span></button>
-        <button class="rib-tool" data-ter-brush="lower"><span class="ic">⬇️</span><span data-i18n="st_terrain_lower">Vadi Oy</span></button>
-        <button class="rib-tool" data-ter-brush="flatten"><span class="ic">➖</span><span data-i18n="st_terrain_flatten">Düzleştir</span></button>
+        <button id="btn-ter-gen" class="rib-tool play"><span class="ic">🏔️</span><span>Arazi Üret</span></button>
+        <button class="rib-tool" data-ter-brush="raise"><span class="ic">⬆️</span><span>Yükselt</span></button>
+        <button class="rib-tool" data-ter-brush="lower"><span class="ic">⬇️</span><span>Vadi Oy</span></button>
+        <button class="rib-tool" data-ter-brush="flatten"><span class="ic">➖</span><span>Düzleştir</span></button>
         <div class="rib-sep"></div>
-        <select id="ter-biome-select" class="prop-select" style="width:155px">
+        <select id="ter-biome-select" class="prop-select" style="width:140px">
           <option value="grass">🌿 Yeşil Ova</option>
           <option value="snow">❄️ Karlı Dağlar</option>
-          <option value="desert">🏜️ Çöl Kumulları</option>
-          <option value="volcanic">🌋 Volkanik Lav</option>
+          <option value="desert">🏜️ Çöl</option>
+          <option value="volcanic">🌋 Volkanik</option>
         </select>
-        <button id="btn-ter-clear" class="rib-tool stop"><span class="ic">🗑️</span><span>Araziyi Sil</span></button>
+        <button id="btn-ter-clear" class="rib-tool stop"><span class="ic">🗑️</span><span>Temizle</span></button>
       </div>
 
-      <!-- R6 KARAKTER, NPC & ARAÇLAR -->
+      <!-- R6 & NPC -->
       <div class="ribbon-pane hidden" data-rib-pane="avatar">
         <button class="rib-tool" data-spawn-rig="r6"><span class="ic">🧍</span><span>Klasik R6 Rig</span></button>
         <button class="rib-tool play" data-spawn-rig="quest"><span class="ic">💬</span><span>Rehber NPC</span></button>
-        <button class="rib-tool" data-spawn-rig="guard"><span class="ic">🛡️</span><span>Savaşçı NPC</span></button>
+        <button class="rib-tool" data-spawn-rig="guard"><span class="ic">🛡️</span><span>Muhafız NPC</span></button>
         <button class="rib-tool active" data-spawn-rig="vehicle"><span class="ic">🚗</span><span>Spor Araba</span></button>
       </div>
 
-      <!-- ANİMASYON, SES & API -->
+      <!-- ANİM & SES -->
       <div class="ribbon-pane hidden" data-rib-pane="editors">
-        <button id="btn-open-anim-editor" class="rib-tool active"><span class="ic">🎬</span><span data-i18n="st_anim_editor">R6 Poz &amp; Animasyon</span></button>
-        <button id="btn-open-sound-editor" class="rib-tool active"><span class="ic">🔊</span><span data-i18n="st_sound_editor">Ses Sentezleyici</span></button>
-        <button id="btn-open-api-docs" class="rib-tool"><span class="ic">📘</span><span data-i18n="st_api_docs">LahmacunScript Rehberi</span></button>
+        <button id="btn-open-anim-editor" class="rib-tool active"><span class="ic">🎬</span><span>R6 Poz Editörü</span></button>
+        <button id="btn-open-sound-editor" class="rib-tool active"><span class="ic">🔊</span><span>Ses Sentezleyici</span></button>
+        <button id="btn-open-api-docs" class="rib-tool"><span class="ic">📘</span><span>Script Rehberi</span></button>
       </div>
 
-      <!-- YAPAY ZEKÂ (AI) ÜRETİM PAKETİ -->
+      <!-- GEMİNİ AI -->
       <div class="ribbon-pane hidden" data-rib-pane="ai">
-        <input id="ai-world-prompt" class="prop-input" style="width:420px;padding:8px 12px" data-i18n-ph="st_ai_prompt_ph">
-        <button id="btn-ai-gen-world" class="rib-tool play"><span class="ic">🪄</span><span data-i18n="st_ai_generate_world">AI Çalıştır / Üret</span></button>
-        <button id="btn-ai-add-npc" class="rib-tool"><span class="ic">🤖</span><span data-i18n="st_ai_add_npc">R6 Rehber NPC Ekle</span></button>
-        <button id="btn-ai-debug" class="rib-tool active"><span class="ic">🔍</span><span data-i18n="st_ai_debug">Sahneyi Denetle &amp; Optimize Et</span></button>
-        <button id="btn-ai-bottest" class="rib-tool"><span class="ic">🧪</span><span data-i18n="st_ai_bot_test">Otomatik Test Başlat</span></button>
+        <input id="ai-world-prompt" class="prop-input" style="width:320px;max-width:38vw;padding:7px 10px" placeholder="Gemini AI ile konuş veya dünya/script iste...">
+        <button id="btn-ai-gen-world" class="rib-tool play"><span class="ic">✨</span><span>Gemini'ye Sor</span></button>
+        <button id="btn-ai-add-npc" class="rib-tool"><span class="ic">🤖</span><span>NPC Ekle</span></button>
+        <button id="btn-ai-debug" class="rib-tool active"><span class="ic">🔍</span><span>Sahne Denetle</span></button>
+        <button id="btn-ai-bottest" class="rib-tool"><span class="ic">🧪</span><span>Oto Test</span></button>
       </div>
 
       <!-- TEST & YAYINLA -->
       <div class="ribbon-pane hidden" data-rib-pane="test">
-        <button class="rib-tool play btn-studio-play-trigger"><span class="ic">▶️</span><span data-i18n="st_play">Test Et (F5)</span></button>
-        <button id="btn-studio-playhere" class="rib-tool play"><span class="ic">📍</span><span data-i18n="st_play_here">Buradan Test (F6)</span></button>
-        <button class="rib-tool stop hidden btn-studio-stop-trigger"><span class="ic">⏹️</span><span data-i18n="st_stop">Durdur</span></button>
+        <button class="rib-tool play btn-studio-play-trigger"><span class="ic">▶️</span><span>Test Et (F5)</span></button>
+        <button id="btn-studio-playhere" class="rib-tool play"><span class="ic">📍</span><span>Buradan Test</span></button>
+        <button class="rib-tool stop hidden btn-studio-stop-trigger"><span class="ic">⏹️</span><span>Durdur</span></button>
         <div class="rib-sep"></div>
-        <button class="rib-tool active btn-studio-publish-trigger"><span class="ic">🚀</span><span data-i18n="st_publish">Oyunu Yayınla</span></button>
-        <button class="rib-tool btn-studio-export-exe-trigger"><span class="ic">📦</span><span data-i18n="st_export_exe">.EXE Paketle</span></button>
+        <button class="rib-tool active btn-studio-publish-trigger"><span class="ic">🚀</span><span>Platformda Yayınla</span></button>
+        <button class="rib-tool btn-studio-export-exe-trigger"><span class="ic">📦</span><span>.EXE Paketle</span></button>
       </div>
     </header>
 
     <div id="studio-doctabs" class="studio-doctabs"></div>
 
-    <!-- Görsel 2D GUI Studio Tuvali (Viewport Üzerinde Sürükle-Bırak) -->
+    <!-- Görsel 2D GUI Studio Tuvali -->
     <div id="studio-gui-canvas" class="hidden"></div>
 
-    <!-- Etkileşimli Türkçe Studio AI Asistan Paneli -->
+    <!-- ✨ GERÇEK GOOGLE GEMİNİ 4 KONUŞMALI STUDIO ASİSTANI -->
     <div id="studio-ai-dock">
       <div class="ai-dock-header">
-        <span>🤖 <strong>LahmacunStudio Türkçe AI Asistanı</strong></span>
-        <button id="btn-close-ai-dock" class="studio-btn" style="padding:1px 6px">✕</button>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span>✨ <strong>Gemini Studio AI</strong></span>
+          <span id="gemini-status-badge" class="gemini-badge">Hazır</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px">
+          <select id="gemini-model-select" class="prop-select" style="width:128px;padding:2px 5px;font-size:10.5px" title="Gemini 4 Modeli">
+            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+            <option value="gemini-4-argon">gemini-4-argon</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+          </select>
+          <button id="btn-toggle-gemini-key" class="studio-btn" style="padding:2px 7px;font-size:11px" title="Gemini API Anahtarı Ayarla">🔑 Anahtar</button>
+          <button id="btn-clear-gemini-chat" class="studio-btn" style="padding:2px 6px;font-size:11px" title="Sohbeti Sıfırla">🔄</button>
+          <button id="btn-close-ai-dock" class="studio-btn" style="padding:2px 6px;font-size:11px">✕</button>
+        </div>
       </div>
+
+      <div id="gemini-key-bar" class="gemini-key-bar hidden">
+        <div style="font-size:11px;color:#cbd5e1;margin-bottom:5px">
+          🔒 Gerçek Google Gemini 4 ile sınırsız sohbet için API anahtarını gir (yalnızca bu cihazda saklanır — <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:#38bdf8">Ücretsiz Al</a>):
+        </div>
+        <div style="display:flex;gap:6px">
+          <input id="gemini-api-key-input" type="password" class="prop-input" placeholder="AIzaSy... Gemini API Anahtarı">
+          <button id="btn-save-gemini-key" class="btn btn-play" style="padding:5px 10px;font-size:11.5px">Kaydet</button>
+        </div>
+      </div>
+
       <div id="studio-ai-messages" class="ai-dock-messages">
-        <div class="ai-msg bot"><strong>🤖 Studio AI:</strong> Merhaba! Bana istediğin oyunu, yapıyı, GUI menüsünü veya scripti Türkçe yaz — sahneye anında kurayım!</div>
+        <div class="ai-msg bot"><strong>✨ Gemini AI:</strong> Merhaba! Benimle Türkçe sohbet edebilir, oyun tasarımı sorabilir veya sahneye doğrudan 3D harita, bina, stadyum, GUI menüsü ve LahmacunScript yazdırmamı isteyebilirsin!</div>
       </div>
+
       <div class="ai-quick-chips">
-        <button class="ai-chip" data-ai-quick="Futbol stadyumu yap">⚽ Futbol Stadyumu</button>
-        <button class="ai-chip" data-ai-quick="Modern şehir ve arabalar yap">🏙️ Şehir &amp; Arabalar</button>
-        <button class="ai-chip" data-ai-quick="10 aşamalı obby parkur yap">🏃 Obby Parkur</button>
-        <button class="ai-chip" data-ai-quick="Karlı dağlarda kale ve NPC yap">🏰 Karlı Kale</button>
-        <button class="ai-chip" data-ai-quick="Etkileşimli GUI menü ve buton ekle">🖼️ GUI Menü Ekle</button>
-        <button class="ai-chip" data-ai-quick="Seçili parçaya asansör scripti yaz">📜 Asansör Scripti</button>
+        <button class="ai-chip" data-ai-quick="Bana ışıklı bir futbol stadyumu kur">⚽ Stadyum</button>
+        <button class="ai-chip" data-ai-quick="Gökdelenli bir şehir ve sürülebilir arabalar yap">🏙️ Şehir</button>
+        <button class="ai-chip" data-ai-quick="10 aşamalı gökyüzü obby parkuru yap">🏃 Obby</button>
+        <button class="ai-chip" data-ai-quick="Etkileşimli hızlı GUI menüsü ekle">🖼️ GUI Kur</button>
+        <button class="ai-chip" data-ai-quick="Seçili parçaya asansör scripti yaz">📜 Script Yaz</button>
       </div>
+
       <div class="ai-dock-input-row">
-        <input id="studio-ai-dock-input" class="prop-input" placeholder="Örn: Futbol stadyumu kur, asansör kodu yaz, GUI ekle...">
-        <button id="btn-ai-dock-send" class="btn btn-play" style="padding:6px 12px">Gönder</button>
+        <input id="studio-ai-dock-input" class="prop-input" placeholder="Gemini ile konuş veya sahneye bir şey yaptır...">
+        <button id="btn-ai-dock-send" class="btn btn-play" style="padding:6px 12px;font-size:12px">Gönder</button>
       </div>
     </div>
 
-    <!-- Gömülü LahmacunScript Kod Editörü -->
+    <!-- Gömülü LahmacunScript Editörü -->
     <section id="studio-script-ide" class="hidden">
       <div class="ide-toolbar">
         <strong id="ide-script-title" style="color:#10b981;font-size:12.5px;margin-right:8px">Script.lua</strong>
         <button class="studio-btn" data-snippet="coinpad">⭐ Ödül Bloğu</button>
-        <button class="studio-btn" data-snippet="spinner">🌀 Sürekli Döndür</button>
+        <button class="studio-btn" data-snippet="spinner">🌀 Döndür</button>
         <button class="studio-btn" data-snippet="elevator">🛗 Asansör</button>
         <button class="studio-btn" data-snippet="teleporter">✨ Işınlayıcı</button>
-        <button class="studio-btn" data-snippet="gearpad">🗡️ Kılıç &amp; Jetpack Verici</button>
+        <button class="studio-btn" data-snippet="gearpad">🗡️ Kılıç Verici</button>
         <button id="btn-ide-back3d" class="studio-btn" style="margin-left:auto;background:#10b981;color:#fff;border:none">🌍 3D Sahneye Dön</button>
       </div>
       <div class="ide-editor-body">
@@ -739,7 +841,7 @@
 
     <aside class="studio-left">
       <div class="panel-header">
-        <span data-i18n="st_toolbox">Araç Kutusu</span>
+        <span>🧰 Araç Kutusu</span>
         <button id="btn-save-prefab" class="studio-btn" style="padding:2px 6px;font-size:10px">⭐ Kaydet</button>
       </div>
       <div class="toolbox-cats">
@@ -747,29 +849,29 @@
         <button class="tb-cat-btn" data-tb-cat="build">Blok</button>
         <button class="tb-cat-btn" data-tb-cat="mech">Mekanik</button>
         <button class="tb-cat-btn" data-tb-cat="npc">R6/Eşya</button>
-        <button class="tb-cat-btn" data-tb-cat="models">Modeller</button>
-        <button class="tb-cat-btn" data-tb-cat="mine">⭐ Benim</button>
+        <button class="tb-cat-btn" data-tb-cat="models">Model</button>
+        <button class="tb-cat-btn" data-tb-cat="mine">⭐</button>
       </div>
       <div style="padding:5px;border-bottom:1px solid #1e293b">
-        <input id="toolbox-search" class="prop-input" placeholder="Araç kutusunda ara...">
+        <input id="toolbox-search" class="prop-input" placeholder="Ara...">
       </div>
       <div id="toolbox-grid" class="toolbox-grid"></div>
     </aside>
 
     <aside class="studio-right">
-      <div class="panel-header"><span data-i18n="st_explorer">Gezgin (Explorer)</span></div>
+      <div class="panel-header"><span>🗂️ Gezgin (Explorer)</span></div>
       <div style="padding:5px;border-bottom:1px solid #1e293b">
-        <input id="explorer-search" class="prop-input" placeholder="Nesne veya servis filtrele...">
+        <input id="explorer-search" class="prop-input" placeholder="Filtrele...">
       </div>
       <div id="explorer-list" class="explorer-list"></div>
-      <div class="panel-header"><span data-i18n="st_properties">Özellikler (Properties)</span></div>
+      <div class="panel-header"><span>⚙️ Özellikler</span></div>
       <div id="properties-panel" class="properties-scroll"></div>
     </aside>
 
     <footer class="studio-bottom">
       <div class="panel-header">
-        <span data-i18n="st_output">Çıktı &amp; Konsol</span>
-        <button id="btn-clear-output" class="studio-btn" style="padding:1px 7px;font-size:10.5px" data-i18n="clear_btn">Temizle</button>
+        <span>💻 Çıktı &amp; Konsol</span>
+        <button id="btn-clear-output" class="studio-btn" style="padding:1px 7px;font-size:10.5px">Temizle</button>
       </div>
       <div id="studio-output" class="output-log"></div>
       <div class="studio-cmd-bar">
@@ -781,17 +883,17 @@
 
   <!-- STUDIO SES SENTEZLEYİCİ MODALI -->
   <div id="sound-editor-modal" class="modal-backdrop hidden">
-    <div class="esc-shell" style="width:460px;height:auto;padding:24px;gap:12px">
-      <h3 data-i18n="st_sound_editor">Ses Sentezleyici</h3>
+    <div class="esc-shell" style="width:440px;height:auto;padding:22px;gap:12px">
+      <h3>Ses Sentezleyici</h3>
       <div class="prop-row"><label>Dalga Tipi</label>
-        <select id="snd-wave" class="prop-select"><option value="triangle">Üçgen (Nostaljik)</option><option value="sine">Sinüs</option><option value="square">Kare (8-Bit)</option><option value="sawtooth">Testere</option></select>
+        <select id="snd-wave" class="prop-select"><option value="triangle">Üçgen</option><option value="sine">Sinüs</option><option value="square">Kare</option><option value="sawtooth">Testere</option></select>
       </div>
       <div class="prop-row"><label>Başlangıç Hz</label><input id="snd-f1" type="number" class="prop-input" value="440"></div>
       <div class="prop-row"><label>Bitiş Hz</label><input id="snd-f2" type="number" class="prop-input" value="880"></div>
       <div class="prop-row"><label>Süre (sn)</label><input id="snd-dur" type="number" step="0.05" class="prop-input" value="0.25"></div>
       <div style="display:flex;gap:8px;margin-top:8px">
         <button id="btn-test-synth" class="btn btn-play">🔊 Dinle</button>
-        <button id="btn-attach-synth" class="btn btn-accent">📌 Seçili Parçaya Ekle</button>
+        <button id="btn-attach-synth" class="btn btn-accent">📌 Parçaya Ekle</button>
         <button id="btn-close-sound-editor" class="btn">✕</button>
       </div>
     </div>
@@ -799,9 +901,9 @@
 
   <!-- STUDIO R6 POZ EDİTÖRÜ MODALI -->
   <div id="anim-editor-modal" class="modal-backdrop hidden">
-    <div class="esc-shell" style="width:520px;height:auto;padding:24px;gap:12px">
-      <h3 data-i18n="st_anim_editor">R6 Poz &amp; Animasyon Editörü</h3>
-      <p style="font-size:12.5px;color:var(--gb-muted)">Seçili R6 karakter veya NPC için eklem açılarını ayarla:</p>
+    <div class="esc-shell" style="width:480px;height:auto;padding:22px;gap:12px">
+      <h3>R6 Poz &amp; Animasyon Editörü</h3>
+      <p style="font-size:12px;color:var(--gb-muted)">Seçili R6 karakter veya NPC için eklem açılarını ayarla:</p>
       <div class="prop-row"><label>Sol Kol</label><input id="anim-larm" type="range" min="-3" max="3" step="0.1" value="-1.2"></div>
       <div class="prop-row"><label>Sağ Kol</label><input id="anim-rarm" type="range" min="-3" max="3" step="0.1" value="-2.4"></div>
       <div class="prop-row"><label>Sol Bacak</label><input id="anim-lleg" type="range" min="-1.5" max="1.5" step="0.1" value="0.4"></div>
@@ -814,12 +916,12 @@
 
   <!-- LAHMACUNSCRIPT API REHBERİ MODALI -->
   <div id="api-docs-modal" class="modal-backdrop hidden">
-    <div class="esc-shell" style="width:680px;height:auto;max-height:82vh;padding:24px;gap:12px;overflow-y:auto">
+    <div class="esc-shell" style="width:640px;height:auto;max-height:82vh;padding:22px;gap:12px;overflow-y:auto">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3 data-i18n="st_api_docs">LahmacunScript API Rehberi</h3>
+        <h3>LahmacunScript API Rehberi</h3>
         <button id="btn-close-api-docs" class="btn">✕</button>
       </div>
-      <pre style="background:#090d16;color:#34d399;padding:16px;border-radius:12px;font-size:12.5px;line-height:1.55;overflow-x:auto;border:1px solid #1e293b">-- Olaylar (Lua ve JS Uyumlu LahmacunScript)
+      <pre style="background:#090d16;color:#34d399;padding:14px;border-radius:12px;font-size:12px;line-height:1.55;overflow-x:auto;border:1px solid #1e293b">-- Olaylar (Güvenli Sandbox LahmacunScript)
 part.Touched:Connect(function(player)
   part.setColor('#10b981')
   part.playSound(660)
@@ -839,6 +941,7 @@ function onClick() { ... }</pre>
 
   <script src="js/three-bundle.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/online.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/textures.js"></script>

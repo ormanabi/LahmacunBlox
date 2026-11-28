@@ -5,10 +5,22 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const { WebSocketServer } = require('ws');
+let GoogleGenAI = null;
+try { ({ GoogleGenAI } = require('@google/genai')); } catch (_) {}
 
+const SERVER_VERSION = '5.0.0';
 const PORT = Number(process.env.PORT || 4777);
 const DATA_DIR = path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
+
+// Load optional server/.env safely without printing secrets
+const ENV_PATH = path.join(__dirname, '.env');
+if (fs.existsSync(ENV_PATH)) {
+  for (const line of fs.readFileSync(ENV_PATH, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+  }
+}
 const DB_PATH = path.join(DATA_DIR, 'lahmacunblox.db');
 const WEB_ROOT = path.resolve(__dirname, '..', 'src', 'WebAssets');
 const TOKEN_SECRET = process.env.LAHMACUN_SECRET || 'lahmacunblox_nextgen_hmac_secret_2026_v3';
@@ -155,14 +167,33 @@ function signToken(payload) {
 
 function verifyToken(token) {
   if (!token || typeof token !== 'string' || !token.includes('.')) return null;
-  const [data, sig] = token.split('.');
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [data, sig] = parts;
   const expected = crypto.createHmac('sha256', TOKEN_SECRET).update(data).digest('base64url');
-  if (sig !== expected) return null;
+  const bSig = Buffer.from(sig);
+  const bExp = Buffer.from(expected);
+  if (bSig.length !== bExp.length || !crypto.timingSafeEqual(bSig, bExp)) return null;
   try {
-    return JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8'));
+    // 7-day token expiration check
+    if (parsed.ts && Date.now() - parsed.ts > 7 * 24 * 3600 * 1000) return null;
+    return parsed;
   } catch (_) {
     return null;
   }
+}
+
+const loginAttemptMap = new Map();
+function checkLoginRateLimit(ip) {
+  const now = Date.now();
+  let rec = loginAttemptMap.get(ip);
+  if (!rec || now > rec.resetAt) {
+    rec = { count: 0, resetAt: now + 60000 };
+    loginAttemptMap.set(ip, rec);
+  }
+  rec.count++;
+  return rec.count <= 15;
 }
 
 // Child-safety & anti-spam chat filter
@@ -223,33 +254,32 @@ function seedDatabase() {
       now
     );
 
-    // Seed two friendly non-admin community creators for social testing
     for (const demo of [
-      { u: 'StudioArchitect', bio: '3D Terrain & World Builder', gc: 1200 },
-      { u: 'AstraExplorer', bio: 'VR & Vehicle Test Pilot', gc: 850 }
+      { u: 'StudioMimar', bio: '3D Harita ve Stadyum Tasarımcısı', gc: 0 },
+      { u: 'AnadoluOyuncu', bio: 'Parkur ve Araç Yarışçısı', gc: 0 }
     ]) {
       const s2 = crypto.randomBytes(16).toString('hex');
       db.prepare(`
         INSERT INTO users (username, display_name, password_hash, password_salt, role, badges_json, bio, gekky_coins, created_at)
-        VALUES (?, ?, ?, ?, 'user', '["PLAYER","EARLY_ADOPTER"]', ?, ?, ?)
+        VALUES (?, ?, ?, ?, 'user', '["PLAYER"]', ?, ?, ?)
       `).run(demo.u, demo.u, hashPassword(crypto.randomUUID(), s2), s2, demo.bio, demo.gc, now);
     }
 
-    // Seed Official Lahmacun Creators Group
     db.prepare(`
       INSERT INTO groups (name, description, owner_id, owner_name, members_count, created_at)
-      VALUES ('Lahmacun Blox Official Creators', 'Official community for Lahmacun Studio game developers, scripters, and 3D builders!', 1, 'Gekdake', 1, ?)
+      VALUES ('LahmacunBlox Resmi Geliştiriciler', 'LahmacunStudio oyun yapımcıları ve Türk oyuncu topluluğu!', 1, 'Gekdake', 1, ?)
     `).run(now);
     db.prepare(`INSERT INTO group_members (group_id, user_id, role) VALUES (1, 1, 'owner')`).run();
   }
 
-  // Ensure ONLY Baseplate & Tutorial are seeded as built-in games (all other games come from Lahmacun Studio)
-  db.prepare(`DELETE FROM games WHERE author_name = 'Lahmacun Blox' AND id NOT IN ('builtin_baseplate','builtin_tutorial')`).run();
+  // Remove any legacy Baseplate entry so ONLY Tutorial + user-published games exist
+  db.prepare(`DELETE FROM games WHERE id = 'builtin_baseplate'`).run();
 }
 seedDatabase();
 
 function serializeUser(row, includePrivate = false) {
   if (!row) return null;
+  const onInfo = onlineUsers.get(row.id);
   const base = {
     id: row.id,
     username: row.username,
@@ -260,7 +290,10 @@ function serializeUser(row, includePrivate = false) {
     level: row.level,
     xp: row.xp,
     avatar: JSON.parse(row.avatar_json || '{}'),
-    online: onlineUsers.has(row.id),
+    online: !!onInfo,
+    roomId: onInfo?.roomId || '',
+    gameId: onInfo?.gameId || '',
+    gameTitle: onInfo?.gameTitle || '',
     createdAt: row.created_at
   };
   if (includePrivate) {
@@ -300,8 +333,11 @@ function readBody(req) {
 function sendJson(res, status, obj) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Gemini-Key',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'
   });
   res.end(JSON.stringify(obj));
@@ -348,6 +384,74 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
 
   try {
+    // ==================== HEALTH & VERSION CHECK ====================
+    if (p === '/api/health' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        ok: true,
+        version: SERVER_VERSION,
+        onlineUsers: onlineUsers.size,
+        activeRooms: rooms.size,
+        hasServerGeminiKey: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)
+      });
+    }
+
+    // ==================== OFFICIAL GEMINI 4 INTERACTIONS API ENDPOINT ====================
+    if (p === '/api/ai/gemini' && req.method === 'POST') {
+      const apiKey = String(req.headers['x-gemini-key'] || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+      if (!apiKey) {
+        return sendJson(res, 400, { ok: false, errorCode: 'MISSING_GEMINI_KEY', error: 'Gemini API anahtarı gerekli.' });
+      }
+      const { input, systemInstruction, previousInteractionId, model } = await readBody(req);
+      const allowedModels = ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.5-flash-lite'];
+      const chosenModel = allowedModels.includes(model) ? model : 'gemini-4-hydrogen';
+
+      if (GoogleGenAI) {
+        const ai = new GoogleGenAI({ apiKey });
+        const reqParams = {
+          model: chosenModel,
+          input: String(input || '').slice(0, 8000)
+        };
+        if (systemInstruction) reqParams.system_instruction = String(systemInstruction).slice(0, 6000);
+        if (previousInteractionId) reqParams.previous_interaction_id = String(previousInteractionId);
+
+        const interaction = await ai.interactions.create(reqParams);
+        return sendJson(res, 200, {
+          ok: true,
+          id: interaction.id,
+          model: chosenModel,
+          text: interaction.output_text || ''
+        });
+      } else {
+        // Direct REST Interactions v1beta fallback
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          method: 'POST',
+          headers: {
+            'x-goog-api-key': apiKey,
+            'Content-Type': 'application/json',
+            'Api-Revision': '2026-05-20'
+          },
+          body: JSON.stringify({
+            model: chosenModel,
+            system_instruction: systemInstruction ? String(systemInstruction).slice(0, 6000) : undefined,
+            previous_interaction_id: previousInteractionId || undefined,
+            input: String(input || '').slice(0, 8000)
+          })
+        });
+        const data = await r.json();
+        if (!r.ok) return sendJson(res, r.status, { ok: false, error: data?.error?.message || 'Gemini API hatası' });
+        let outText = data.output_text || '';
+        if (!outText && Array.isArray(data.steps)) {
+          for (let i = data.steps.length - 1; i >= 0; i--) {
+            if (data.steps[i].type === 'model_output' && Array.isArray(data.steps[i].content)) {
+              outText = data.steps[i].content.filter(c => c.type === 'text').map(c => c.text).join('\n');
+              if (outText) break;
+            }
+          }
+        }
+        return sendJson(res, 200, { ok: true, id: data.id, model: chosenModel, text: outText });
+      }
+    }
+
     // ==================== UTIL: Zstd chunk decompression for .rbxl/.rbxm import ====================
     if (p === '/api/util/zstd' && req.method === 'POST') {
       const { b64 } = await readBody(req);
@@ -360,6 +464,8 @@ const server = http.createServer(async (req, res) => {
 
     // ==================== AUTH API ====================
     if (p === '/api/auth/login' && req.method === 'POST') {
+      const ip = req.socket?.remoteAddress || 'local';
+      if (!checkLoginRateLimit(ip)) return sendJson(res, 429, { ok: false, errorKey: 'err_rate_limit' });
       const { username, password } = await readBody(req);
       const user = db.prepare('SELECT * FROM users WHERE username = ?').get(String(username || '').trim());
       if (!user) return sendJson(res, 401, { ok: false, errorKey: 'err_invalid_credentials' });
@@ -600,8 +706,13 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/social/friend' && req.method === 'POST') {
       const user = getAuthUser(req);
       if (!user) return sendJson(res, 401, { ok: false });
-      const { targetId, action } = await readBody(req); // request | accept | block | remove
-      const tid = Number(targetId);
+      const { targetId, targetUsername, action } = await readBody(req); // request | accept | block | remove
+      let tid = Number(targetId);
+      if (!tid && targetUsername) {
+        const found = db.prepare('SELECT id FROM users WHERE username = ?').get(String(targetUsername).trim());
+        if (!found) return sendJson(res, 404, { ok: false, errorKey: 'err_user_not_found' });
+        tid = found.id;
+      }
       if (!tid || tid === user.id) return sendJson(res, 400, { ok: false });
       const now = new Date().toISOString();
       if (action === 'remove') {
@@ -609,11 +720,19 @@ const server = http.createServer(async (req, res) => {
       } else if (action === 'accept') {
         db.prepare("UPDATE friends SET status = 'accepted' WHERE user_id = ? AND friend_id = ?").run(tid, user.id);
         db.prepare('INSERT OR REPLACE INTO friends (user_id, friend_id, status, created_at) VALUES (?, ?, ?, ?)').run(user.id, tid, 'accepted', now);
+        const peerSock = onlineUsers.get(tid);
+        if (peerSock?.ws?.readyState === 1) {
+          peerSock.ws.send(JSON.stringify({ type: 'social_event', kind: 'friend_accepted', fromUser: user.display_name }));
+        }
       } else if (action === 'block') {
         db.prepare('INSERT OR REPLACE INTO friends (user_id, friend_id, status, created_at) VALUES (?, ?, ?, ?)').run(user.id, tid, 'blocked', now);
       } else {
         db.prepare('INSERT OR REPLACE INTO friends (user_id, friend_id, status, created_at) VALUES (?, ?, ?, ?)').run(user.id, tid, 'pending', now);
-        db.prepare('INSERT INTO notifications (user_id, text, created_at) VALUES (?, ?, ?)').run(tid, `${user.display_name} sent you a friend request!`, now);
+        db.prepare('INSERT INTO notifications (user_id, text, created_at) VALUES (?, ?, ?)').run(tid, `${user.display_name} sana arkadaşlık isteği gönderdi!`, now);
+        const peerSock = onlineUsers.get(tid);
+        if (peerSock?.ws?.readyState === 1) {
+          peerSock.ws.send(JSON.stringify({ type: 'social_event', kind: 'friend_request', fromUser: user.display_name }));
+        }
       }
       return sendJson(res, 200, { ok: true });
     }
@@ -627,6 +746,10 @@ const server = http.createServer(async (req, res) => {
       const now = new Date().toISOString();
       db.prepare('INSERT INTO messages (sender_id, sender_name, receiver_id, group_id, content, created_at) VALUES (?, ?, ?, ?, ?, ?)')
         .run(user.id, user.display_name, Number(receiverId) || 0, Number(groupId) || 0, filtered.text, now);
+      const peerSock = onlineUsers.get(Number(receiverId));
+      if (peerSock?.ws?.readyState === 1) {
+        peerSock.ws.send(JSON.stringify({ type: 'social_event', kind: 'dm', fromUser: user.display_name, text: filtered.text }));
+      }
       return sendJson(res, 200, { ok: true });
     }
 
@@ -734,15 +857,15 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    sendJson(res, 404, { ok: false, error: 'Not found' });
+    sendJson(res, 404, { ok: false, error: 'Bulunamadı' });
   } catch (err) {
     console.error('[Server Error]', err);
-    sendJson(res, 500, { ok: false, error: err.message });
+    sendJson(res, 500, { ok: false, error: 'Sunucu işlemi tamamlanamadı.' });
   }
 });
 
 // ==================== REAL-TIME WEBSOCKET MULTIPLAYER & STUDIO TEAM-CREATE ====================
-const wss = new WebSocketServer({ server, path: '/ws' });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
 
 function broadcastRoom(roomId, msgObj, excludeUid = null) {
   const rm = rooms.get(roomId);
@@ -772,7 +895,8 @@ wss.on('connection', (ws) => {
         ws.send(JSON.stringify({ type: 'auth_ok', userId: u.id }));
       } else if (msg.type === 'join_room' && myUser) {
         if (myRoomId) leaveCurrentRoom();
-        const gameId = String(msg.gameId || 'builtin_baseplate');
+        const gameId = String(msg.gameId || 'builtin_tutorial');
+        const gameTitle = String(msg.gameTitle || '').slice(0, 50);
         const isPrivate = !!msg.isPrivate;
         const roomId = msg.roomId || (isPrivate ? `vip_${Math.random().toString(36).slice(2, 8).toUpperCase()}` : `pub_${gameId}_1`);
 
@@ -793,7 +917,7 @@ wss.on('connection', (ws) => {
           onGround: true
         };
         rm.players.set(myUser.id, playerState);
-        onlineUsers.set(myUser.id, { ws, username: myUser.display_name, roomId, gameId });
+        onlineUsers.set(myUser.id, { ws, username: myUser.display_name, roomId, gameId, gameTitle });
 
         db.prepare('UPDATE games SET plays = plays + 1 WHERE id = ?').run(gameId);
 
@@ -829,12 +953,16 @@ wss.on('connection', (ws) => {
             tool: pl.tool
           }, myUser.id);
         }
+      } else if (msg.type === 'leave_room' && myUser) {
+        leaveCurrentRoom();
+        onlineUsers.set(myUser.id, { ws, username: myUser.display_name, roomId: null, gameId: null, gameTitle: '' });
       } else if (msg.type === 'chat' && myUser && myRoomId) {
         const rm = rooms.get(myRoomId);
         const clean = sanitizeChat(msg.text, myUser.id);
         if (rm && clean.ok && clean.text) {
           db.prepare('INSERT INTO game_chats (game_id, user_id, sender_name, role, content, created_at) VALUES (?, ?, ?, ?, ?, ?)')
             .run(rm.gameId, myUser.id, myUser.display_name, myUser.role, clean.text, new Date().toISOString());
+          // Exclude sender (myUser.id) so chat NEVER echoes twice on sender!
           broadcastRoom(myRoomId, {
             type: 'room_chat',
             gameId: rm.gameId,
@@ -843,7 +971,7 @@ wss.on('connection', (ws) => {
             sender: myUser.display_name,
             role: myUser.role,
             text: clean.text
-          });
+          }, myUser.id);
         }
       } else if (msg.type === 'studio_op' && myUser && myRoomId) {
         // Real-time Team Create part sync!

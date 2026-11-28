@@ -1,4 +1,4 @@
-// LAHMACUNBLOX Starter Worlds: Baseplate removed from public catalog (ONLY Tutorial + Studio-Published Games!)
+// LAHMACUNBLOX Starter Worlds: ONLY the Interactive "Nasıl Oynanır?" Tutorial Game is built-in!
 (function () {
   let _uid = 1;
   function p(overrides) {
@@ -22,11 +22,11 @@
     }, overrides);
   }
 
-  // Blank Studio Workspace Template (for LahmacunStudio "Yeni Proje" only — NOT listed as Baseplate on Discover!)
+  // Blank Studio Workspace Template (for LahmacunStudio "Yeni Proje" only — NOT in Games catalog!)
   function createStudioStarterWorld() {
     _uid = 100;
     const parts = [
-      p({ name: 'AnaZemin', position: [0, 0, 0], size: [256, 2, 256], color: '#334155', material: 'Plastic', locked: true }),
+      p({ name: 'AnaZemin', position: [0, 0, 0], size: [256, 2, 256], color: '#273244', material: 'Plastic', locked: true }),
       p({ name: 'SpawnLocation', position: [0, 1.3, 0], size: [8, 0.6, 8], color: '#64748b', behavior: 'SpawnLocation' })
     ];
 
@@ -52,33 +52,52 @@
     };
   }
 
-  // Official Interactive Tutorial Experience
+  // Official Step-by-Step "Nasıl Oynanır?" (How to Play) Experience — The ONLY Built-In Platform Game!
   function createTutorialWorld() {
     _uid = 300;
     const parts = [];
 
-    parts.push(p({ name: 'BaslangicMeydani', position: [0, 0, 0], size: [64, 2, 64], color: '#1e293b', material: 'Plastic' }));
-    parts.push(p({ name: 'MeydanCerceve', position: [0, 1.05, 0], size: [56, 0.2, 56], color: '#0f172a', material: 'SmoothPlastic' }));
-    parts.push(p({ name: 'SpawnLocation', position: [0, 1.35, 18], size: [7, 0.5, 7], color: '#64748b', behavior: 'SpawnLocation' }));
+    // Adım 1: Başlangıç Meydanı & Hareket Eğitimi
+    parts.push(p({ name: 'BaslangicMeydani', position: [0, 0, 0], size: [68, 2, 68], color: '#1e293b', material: 'Plastic', locked: true }));
+    parts.push(p({ name: 'MeydanCerceve', position: [0, 1.05, 0], size: [58, 0.2, 58], color: '#0f172a', material: 'SmoothPlastic', locked: true }));
+    parts.push(p({ name: 'SpawnLocation', position: [0, 1.35, 20], size: [8, 0.5, 8], color: '#3b82f6', behavior: 'SpawnLocation' }));
 
+    // Adım 1 Rehber NPC
     parts.push(p({
-      name: 'Rehber_Usta',
-      position: [0, 3.6, 4],
+      name: 'Egitmen_Usta',
+      position: [-6, 3.6, 8],
       size: [2.5, 5, 2.5],
       color: '#0d69ac',
       behavior: 'QuestNPC',
       params: {
-        name: 'Rehber Usta',
+        name: 'Eğitmen Usta [E]',
         rigType: 'R6',
         torsoColor: '#0d69ac',
         legColor: '#4b974b',
-        dialogText: 'LahmacunBlox\'a hoş geldin! Köprüden geç, üst terastan Kılıç ve Jetpack al, araçla Bitiş Kupasına ulaş!'
+        dialogText: 'Adım 1: W-A-S-S-D ile yürü, Space ile zıpla, Shift ile nişangah aç ve / tuşuna basıp sohbet balonunu dene!'
       }
     }));
 
-    parts.push(p({ name: 'KopruYolu', position: [0, 0.5, -46], size: [12, 1.5, 28], color: '#334155', material: 'Plastic' }));
+    // Adım 2 NPC: Sohbet & Eşya Kuşanma
+    parts.push(p({
+      name: 'Silah_Ustasi',
+      position: [7, 3.6, -12],
+      size: [2.5, 5, 2.5],
+      color: '#10b981',
+      behavior: 'QuestNPC',
+      params: {
+        name: 'Ekipman Rehberi [E]',
+        rigType: 'R6',
+        torsoColor: '#10b981',
+        legColor: '#1e293b',
+        dialogText: 'Adım 2: Alt çubuktan [1] ve [2] tuşlarına basarak Linked Sword kılıcını ve Hız Yayını kuşan! Köprüden yıldızları topla!'
+      }
+    }));
+
+    // Köprü & Yıldızlar
+    parts.push(p({ name: 'EgitimKoprusu', position: [0, 0.5, -48], size: [12, 1.5, 32], color: '#334155', material: 'Plastic' }));
     for (let i = 0; i < 5; i++) {
-      const z = -36 - i * 5;
+      const z = -36 - i * 5.5;
       parts.push(p({
         name: `Yildiz_${i + 1}`,
         shape: 'Cylinder',
@@ -93,37 +112,39 @@
       }));
     }
 
-    parts.push(p({ name: 'ZiplatmaPlakasi', position: [0, 1.4, -58], size: [5.5, 0.6, 5.5], color: '#00f5d4', material: 'Neon', behavior: 'JumpPad', params: { power: 82 } }));
-    parts.push(p({ name: 'UstTeras', position: [0, 14, -84], size: [38, 2, 32], color: '#0284c7', material: 'Plastic' }));
-    parts.push(p({ name: 'KontrolNoktasi_2', position: [0, 15.3, -72], size: [6, 0.5, 6], color: '#10b981', material: 'Neon', behavior: 'Checkpoint', params: { stage: 2 } }));
+    // Adım 3: Zıplatma Trambolini & Jetpack Terası
+    parts.push(p({ name: 'ZiplatmaTrambolini', position: [0, 1.4, -61], size: [6, 0.6, 6], color: '#00f5d4', material: 'Neon', behavior: 'JumpPad', params: { power: 84 } }));
+    parts.push(p({ name: 'UstTeras', position: [0, 14, -86], size: [40, 2, 34], color: '#0284c7', material: 'Plastic' }));
+    parts.push(p({ name: 'KontrolNoktasi_2', position: [0, 15.3, -73], size: [6, 0.5, 6], color: '#10b981', material: 'Neon', behavior: 'Checkpoint', params: { stage: 2 } }));
 
-    parts.push(p({ name: 'JetpackStandi', position: [-9, 15.4, -86], size: [4.2, 0.7, 4.2], color: '#38bdf8', material: 'Neon', behavior: 'ToolGiver', params: { tool: 'jetpack' } }));
-    parts.push(p({ name: 'KilicStandi', position: [9, 15.4, -86], size: [4.2, 0.7, 4.2], color: '#ef4444', material: 'Neon', behavior: 'ToolGiver', params: { tool: 'pulsesword' } }));
+    parts.push(p({ name: 'JetpackStandi', position: [-9, 15.4, -88], size: [4.2, 0.7, 4.2], color: '#38bdf8', material: 'Neon', behavior: 'ToolGiver', params: { tool: 'jetpack' } }));
+    parts.push(p({ name: 'KilicStandi', position: [9, 15.4, -88], size: [4.2, 0.7, 4.2], color: '#ef4444', material: 'Neon', behavior: 'ToolGiver', params: { tool: 'pulsesword' } }));
 
-    parts.push(p({ name: 'PistRampasi', shape: 'Wedge', position: [28, 7.5, -84], size: [12, 13, 22], rotation: [0, -90, 0], color: '#f59e0b', material: 'Plastic' }));
-    parts.push(p({ name: 'YarisPisti', position: [68, 0, -84], size: [64, 2, 34], color: '#1e293b', material: 'SmoothPlastic' }));
-    parts.push(p({ name: 'PistSeridi', position: [68, 1.05, -84], size: [54, 0.15, 1.5], color: '#fde047', material: 'Neon' }));
+    // Adım 4: Rampa, Spor Araba & Bitiş Kupası
+    parts.push(p({ name: 'PistRampasi', shape: 'Wedge', position: [29, 7.5, -86], size: [12, 13, 22], rotation: [0, -90, 0], color: '#f59e0b', material: 'Plastic' }));
+    parts.push(p({ name: 'YarisPisti', position: [70, 0, -86], size: [66, 2, 36], color: '#1e293b', material: 'SmoothPlastic' }));
+    parts.push(p({ name: 'PistSeridi', position: [70, 1.05, -86], size: [56, 0.15, 1.5], color: '#fde047', material: 'Neon' }));
     parts.push(p({
       name: 'LahmacunAraci',
-      position: [46, 2.8, -84],
+      position: [47, 2.8, -86],
       size: [5.5, 2.4, 9.5],
       color: '#ef4444',
       material: 'Metal',
       behavior: 'Vehicle',
-      params: { maxSpeed: 58, turnSpeed: 2.4 }
+      params: { maxSpeed: 60, turnSpeed: 2.4 }
     }));
 
-    parts.push(p({ name: 'BitisKupasi', shape: 'Cylinder', position: [92, 4.5, -84], size: [3.8, 6.5, 3.8], color: '#fde047', material: 'Neon', behavior: 'Victory' }));
+    parts.push(p({ name: 'BitisKupasi', shape: 'Cylinder', position: [94, 4.5, -86], size: [3.8, 6.5, 3.8], color: '#fde047', material: 'Neon', behavior: 'Victory' }));
 
     return {
       meta: {
         id: 'builtin_tutorial',
         titleKey: 'world_tutorial_title',
         descKey: 'world_tutorial_desc',
-        title: 'LahmacunBlox Başlangıç Adası (Eğitim)',
+        title: 'Nasıl Oynanır? — Başlangıç Eğitimi',
         author: 'LahmacunBlox',
         category: 'tutorial',
-        description: 'Klasik R6 hareketlerini, Linked Sword kılıcını, Jetpack uçuşunu ve araç sürmeyi dene; kendi oyununu yapmak için LahmacunStudio\'yu aç!',
+        description: 'LahmacunBlox\'u adım adım öğren: R6 yürüyüş ve zıplama, sohbet balonu, Linked Sword & Jetpack kuşanma ve spor araba sürüşü!',
         sky: 'day',
         gravity: 115,
         walkSpeed: 21,
@@ -133,7 +154,22 @@
           { id: 'q_coins', titleKey: 'quest_collect_5_coins', type: 'coins', goal: 50, rewardCoins: 0, rewardXp: 150 },
           { id: 'q_finish', titleKey: 'quest_reach_trophy', type: 'victory', goal: 1, rewardCoins: 0, rewardXp: 250 }
         ],
-        starterGui: []
+        starterGui: [
+          {
+            id: 'gui_tut_hint',
+            type: 'TextLabel',
+            name: 'NasilOynanirRehber',
+            x: 50,
+            y: 2,
+            w: 420,
+            h: 36,
+            bg: 'rgba(15, 23, 42, 0.82)',
+            color: '#38bdf8',
+            borderColor: '#38bdf8',
+            fontSize: 12,
+            text: '🎓 Rehber: WASD Yürü • Space Zıpla • [1-2] Eşya • [E] Konuş/Araç • [/] Sohbet'
+          }
+        ]
       },
       parts
     };
@@ -141,19 +177,21 @@
 
   window.BloxPresets = {
     getBuiltInGames() {
-      // Baseplate is deleted from Discover! Only Tutorial + Studio-published community games appear here.
+      // ONLY the "How to Play" tutorial experience is built-in!
       const w = createTutorialWorld();
       return [{
         id: 'builtin_tutorial',
-        icon: '🏰',
+        icon: '🎓',
         badgeKey: 'badge_official_tutorial',
         category: 'tutorial',
-        gradient: 'linear-gradient(135deg, #1d4ed8, #0f172a, #b91c1c)',
+        gradient: 'linear-gradient(135deg, #10b981 0%, #0284c7 55%, #1e1b4b 100%)',
         factory: createTutorialWorld,
         titleKey: w.meta.titleKey,
         descKey: w.meta.descKey,
         title: w.meta.title,
         description: w.meta.description,
+        likes: 100,
+        plays: 1,
         world: w
       }];
     },

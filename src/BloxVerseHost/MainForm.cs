@@ -36,11 +36,13 @@ public sealed class MainForm : Form
         _worldsDir = Path.Combine(_exeDir, "Worlds");
         Directory.CreateDirectory(_worldsDir);
 
-        BackColor = Color.FromArgb(11, 15, 23);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        BackColor = Color.FromArgb(17, 18, 22);
         ForeColor = Color.White;
-        MinimumSize = new Size(1024, 640);
-        Size = new Size(1440, 880);
+        MinimumSize = new Size(900, 540);
+        Size = new Size(1200, 700);
         StartPosition = FormStartPosition.CenterScreen;
+        WindowState = FormWindowState.Maximized;
 
 #if STUDIO_BUILD
         Text = "LahmacunStudio";
@@ -76,12 +78,23 @@ public sealed class MainForm : Form
         catch { }
     }
 
-    private void TryEnsureLocalBackendServer()
+    private async void TryEnsureLocalBackendServer()
     {
         try
         {
             string serverScript = Path.Combine(_exeDir, "server", "server.js");
             if (!File.Exists(serverScript)) return;
+
+            bool needsStart = true;
+            try
+            {
+                using var hc = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMilliseconds(900) };
+                var health = await hc.GetStringAsync("http://127.0.0.1:4777/api/health");
+                if (health.Contains("\"5.0.0\"")) needsStart = false;
+            }
+            catch { }
+
+            if (!needsStart) return;
 
             var psi = new ProcessStartInfo
             {
@@ -253,6 +266,10 @@ public sealed class MainForm : Form
     {
         try
         {
+            if (string.IsNullOrEmpty(e.Source) || !e.Source.StartsWith("https://bloxverse.local/", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
             string raw = e.TryGetWebMessageAsString();
             using var doc = JsonDocument.Parse(raw);
             var root = doc.RootElement;
@@ -363,7 +380,9 @@ public sealed class MainForm : Form
                 {
                     string id = payload.TryGetProperty("id", out var idp) ? (idp.GetString() ?? "world") : "world";
                     string json = payload.TryGetProperty("json", out var j) ? (j.GetString() ?? "{}") : "{}";
-                    string path = Path.Combine(_worldsDir, SanitizeFileName(id) + ".blox");
+                    string rootFull = Path.GetFullPath(_worldsDir) + Path.DirectorySeparatorChar;
+                    string path = Path.GetFullPath(Path.Combine(_worldsDir, SanitizeFileName(id) + ".blox"));
+                    if (!path.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase)) break;
                     File.WriteAllText(path, json, Encoding.UTF8);
                     Reply(reqId, new { ok = true });
                     break;
@@ -386,7 +405,9 @@ public sealed class MainForm : Form
                 case "deleteLibraryWorld":
                 {
                     string id = payload.TryGetProperty("id", out var idp) ? (idp.GetString() ?? "") : "";
-                    string path = Path.Combine(_worldsDir, SanitizeFileName(id) + ".blox");
+                    string rootFull = Path.GetFullPath(_worldsDir) + Path.DirectorySeparatorChar;
+                    string path = Path.GetFullPath(Path.Combine(_worldsDir, SanitizeFileName(id) + ".blox"));
+                    if (!path.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase)) break;
                     if (File.Exists(path)) File.Delete(path);
                     Reply(reqId, new { ok = true });
                     break;
