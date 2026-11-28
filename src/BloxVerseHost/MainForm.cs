@@ -131,6 +131,7 @@ public sealed class MainForm : Form
         // Check side-by-side <ExeName>.blox for exported standalone .EXE games!
         string exeBase = Path.GetFileNameWithoutExtension(_exePath);
         if (!string.Equals(exeBase, "LahmacunBlox", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(exeBase, "LahmacunStudio", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(exeBase, "LahmacunBloxStudio", StringComparison.OrdinalIgnoreCase))
         {
             string sidecarBlox = Path.Combine(_exeDir, exeBase + ".blox");
@@ -188,6 +189,13 @@ public sealed class MainForm : Form
             core.AddWebResourceRequestedFilter("https://bloxverse.local/*", CoreWebView2WebResourceContext.All);
             core.WebResourceRequested += OnWebResourceRequested;
             core.WebMessageReceived += OnWebMessageReceived;
+            core.DocumentTitleChanged += (_, _) =>
+            {
+                if (!string.IsNullOrWhiteSpace(core.DocumentTitle))
+                {
+                    Text = core.DocumentTitle;
+                }
+            };
 
             string bootJson = BuildBootConfigJson();
             await core.AddScriptToExecuteOnDocumentCreatedAsync($"window.__BOOT_CONFIG__ = {bootJson};");
