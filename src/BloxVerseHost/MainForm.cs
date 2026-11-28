@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Net.Http;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Windows.Forms;
+using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -17,6 +19,8 @@ public sealed class MainForm : Form
 {
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(45) };
 
     private readonly WebView2 _webView;
     private readonly string[] _args;
@@ -33,7 +37,11 @@ public sealed class MainForm : Form
         _args = args ?? Array.Empty<string>();
         _exePath = Environment.ProcessPath ?? Application.ExecutablePath;
         _exeDir = Path.GetDirectoryName(_exePath) ?? AppContext.BaseDirectory;
-        _worldsDir = Path.Combine(_exeDir, "Worlds");
+        _worldsDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "LahmacunBlox",
+            "Worlds"
+        );
         Directory.CreateDirectory(_worldsDir);
 
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -52,6 +60,7 @@ public sealed class MainForm : Form
         LoadEmbeddedIcon("web/game.ico");
 #endif
 
+        RegisterUrlProtocolsSafe();
         TryEnsureLocalBackendServer();
 
         _webView = new WebView2
@@ -66,6 +75,38 @@ public sealed class MainForm : Form
             EnableDarkTitleBar();
             await InitializeEngineAsync();
         };
+    }
+
+    private void RegisterUrlProtocolsSafe()
+    {
+        try
+        {
+            string gameExe = Path.Combine(_exeDir, "LahmacunBlox.exe");
+            if (!File.Exists(gameExe)) gameExe = _exePath;
+
+            string studioExe = Path.Combine(_exeDir, "LahmacunStudio.exe");
+            if (!File.Exists(studioExe))
+            {
+                string altStudio = Path.Combine(_exeDir, "LahmacunBloxStudio.exe");
+                studioExe = File.Exists(altStudio) ? altStudio : _exePath;
+            }
+
+            RegisterSingleProtocol("lahmacunblox", "URL:LahmacunBlox Protocol", gameExe, "");
+            RegisterSingleProtocol("lahmacunstudio", "URL:LahmacunStudio Protocol", studioExe, "--studio ");
+        }
+        catch { }
+    }
+
+    private static void RegisterSingleProtocol(string scheme, string desc, string exePath, string extraArg)
+    {
+        using var key = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{scheme}");
+        if (key == null) return;
+        key.SetValue("", desc);
+        key.SetValue("URL Protocol", "");
+        using var iconKey = key.CreateSubKey("DefaultIcon");
+        iconKey?.SetValue("", $"\"{exePath}\",0");
+        using var cmdKey = key.CreateSubKey(@"shell\open\command");
+        cmdKey?.SetValue("", $"\"{exePath}\" {extraArg}\"%1\"");
     }
 
     private void EnableDarkTitleBar()
@@ -88,9 +129,9 @@ public sealed class MainForm : Form
             bool needsStart = true;
             try
             {
-                using var hc = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMilliseconds(900) };
+                using var hc = new HttpClient { Timeout = TimeSpan.FromMilliseconds(900) };
                 var health = await hc.GetStringAsync("http://127.0.0.1:4777/api/health");
-                if (health.Contains("\"5.0.0\"")) needsStart = false;
+                if (health.Contains("\"6.0.0\"")) needsStart = false;
             }
             catch { }
 
@@ -123,6 +164,8 @@ public sealed class MainForm : Form
     {
         string mode = "hub";
         string? customWorldJson = null;
+        string? launchGameId = null;
+        string? launchRoomId = null;
 
 #if STUDIO_BUILD
         mode = "studio";
@@ -134,6 +177,30 @@ public sealed class MainForm : Form
             {
                 mode = "studio";
             }
+            else if (a.StartsWith("lahmacunblox://", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    var u = new Uri(a);
+                    var q = u.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var kv in q)
+                    {
+                        var parts = kv.Split('=', 2);
+                        if (parts.Length == 2)
+                        {
+                            string k = Uri.UnescapeDataString(parts[0]);
+                            string v = Uri.UnescapeDataString(parts[1]);
+                            if (k == "gameId") launchGameId = v;
+                            else if (k == "roomId") launchRoomId = v;
+                        }
+                    }
+                }
+                catch { }
+            }
+            else if (a.StartsWith("lahmacunstudio://", StringComparison.OrdinalIgnoreCase))
+            {
+                mode = "studio";
+            }
             else if (a.EndsWith(".blox", StringComparison.OrdinalIgnoreCase) && File.Exists(a))
             {
                 customWorldJson = File.ReadAllText(a, Encoding.UTF8);
@@ -141,7 +208,6 @@ public sealed class MainForm : Form
             }
         }
 
-        // Check side-by-side <ExeName>.blox for exported standalone .EXE games!
         string exeBase = Path.GetFileNameWithoutExtension(_exePath);
         if (!string.Equals(exeBase, "LahmacunBlox", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(exeBase, "LahmacunStudio", StringComparison.OrdinalIgnoreCase) &&
@@ -165,11 +231,13 @@ public sealed class MainForm : Form
             }
         }
 
-        if (customWorldJson != null)
-        {
-            return $"{{\"mode\":{JsonSerializer.Serialize(mode)},\"world\":{customWorldJson}}}";
-        }
-        return $"{{\"mode\":{JsonSerializer.Serialize(mode)}}}";
+        var sb = new StringBuilder();
+        sb.Append("{\"mode\":").Append(JsonSerializer.Serialize(mode)).Append(",\"platform\":\"pc_native\"");
+        if (launchGameId != null) sb.Append(",\"launchGameId\":").Append(JsonSerializer.Serialize(launchGameId));
+        if (launchRoomId != null) sb.Append(",\"launchRoomId\":").Append(JsonSerializer.Serialize(launchRoomId));
+        if (customWorldJson != null) sb.Append(",\"world\":").Append(customWorldJson);
+        sb.Append('}');
+        return sb.ToString();
     }
 
     private async System.Threading.Tasks.Task InitializeEngineAsync()
@@ -190,7 +258,15 @@ public sealed class MainForm : Form
 
             var core = _webView.CoreWebView2;
             core.Settings.IsStatusBarEnabled = false;
-            core.Settings.AreDefaultContextMenusEnabled = false;
+            // Allow standard Copy/Paste context menu ONLY inside editable inputs/textareas (e.g. Gemini API key & Script IDE!)
+            core.Settings.AreDefaultContextMenusEnabled = true;
+            core.ContextMenuRequested += (_, ce) =>
+            {
+                if (!ce.ContextMenuTarget.IsEditable)
+                {
+                    ce.Handled = true;
+                }
+            };
             core.Settings.IsZoomControlEnabled = false;
             core.Settings.AreBrowserAcceleratorKeysEnabled = false;
 
@@ -219,7 +295,7 @@ public sealed class MainForm : Form
         {
             MessageBox.Show(
                 "3D Motor başlatılırken hata oluştu (Microsoft Edge WebView2 gerekli):\n" + ex.Message,
-                "BloxVerse Hatası",
+                "LahmacunBlox Hatası",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error
             );
@@ -244,7 +320,6 @@ public sealed class MainForm : Form
                 return;
             }
 
-            // Copy to non-disposed MemoryStream so WebView2 reads all bytes reliably
             var mem = new MemoryStream();
             resStream.CopyTo(mem);
             mem.Position = 0;
@@ -262,7 +337,7 @@ public sealed class MainForm : Form
         catch { }
     }
 
-    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         try
         {
@@ -275,7 +350,7 @@ public sealed class MainForm : Form
             var root = doc.RootElement;
             string reqId = root.TryGetProperty("reqId", out var rProp) ? (rProp.GetString() ?? "") : "";
             string action = root.TryGetProperty("action", out var aProp) ? (aProp.GetString() ?? "") : "";
-            var payload = root.TryGetProperty("payload", out var pProp) ? pProp : default;
+            var payload = root.TryGetProperty("payload", out var pProp) ? pProp.Clone() : default;
 
             switch (action)
             {
@@ -284,20 +359,46 @@ public sealed class MainForm : Form
                     Reply(reqId, new { ok = true });
                     break;
 
+                case "geminiInteract":
+                {
+                    string apiKey = payload.TryGetProperty("apiKey", out var kp) ? (kp.GetString() ?? "") : "";
+                    string bodyJson = payload.TryGetProperty("bodyJson", out var bp) ? (bp.GetString() ?? "{}") : "{}";
+                    apiKey = apiKey.Trim().Replace("\"", "").Replace("'", "");
+                    if (string.IsNullOrWhiteSpace(apiKey))
+                    {
+                        Reply(reqId, new { ok = false, status = 400, json = "{\"error\":{\"message\":\"API key missing\"}}" });
+                        break;
+                    }
+                    try
+                    {
+                        using var reqMsg = new HttpRequestMessage(HttpMethod.Post, "https://generativelanguage.googleapis.com/v1/interactions");
+                        reqMsg.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
+                        reqMsg.Content = new StringContent(bodyJson, Encoding.UTF8, "application/json");
+                        using var resp = await SharedHttp.SendAsync(reqMsg);
+                        string respBody = await resp.Content.ReadAsStringAsync();
+                        Reply(reqId, new { ok = resp.IsSuccessStatusCode, status = (int)resp.StatusCode, json = respBody });
+                    }
+                    catch (Exception hx)
+                    {
+                        Reply(reqId, new { ok = false, status = 500, json = JsonSerializer.Serialize(new { error = new { message = hx.Message } }) });
+                    }
+                    break;
+                }
+
                 case "saveFileDialog":
                 {
-                    string defName = payload.TryGetProperty("defaultName", out var dn) ? (dn.GetString() ?? "oyunum.blox") : "oyunum.blox";
-                    string json = payload.TryGetProperty("json", out var j) ? (j.GetString() ?? "{}") : "{}";
+                    string defName = payload.TryGetProperty("defaultName", out var dn) ? (dn.GetString() ?? "oyunum.rbxlx") : "oyunum.rbxlx";
+                    string content = payload.TryGetProperty("json", out var j) ? (j.GetString() ?? "") : "";
                     using var sfd = new SaveFileDialog
                     {
-                        Title = "BloxVerse Dünya Dosyasını Kaydet (.blox)",
-                        Filter = "BloxVerse Dünya Dosyası (*.blox)|*.blox|JSON (*.json)|*.json",
+                        Title = "Dosyayı Kaydet (.rbxlx / .rbxmx / .blox)",
+                        Filter = "Roblox XML Place (*.rbxlx)|*.rbxlx|Roblox XML Model (*.rbxmx)|*.rbxmx|LahmacunBlox Dünya (*.blox)|*.blox",
                         InitialDirectory = _worldsDir,
                         FileName = defName
                     };
                     if (sfd.ShowDialog(this) == DialogResult.OK)
                     {
-                        File.WriteAllText(sfd.FileName, json, Encoding.UTF8);
+                        File.WriteAllText(sfd.FileName, content, Encoding.UTF8);
                         Reply(reqId, new { saved = true, path = sfd.FileName });
                     }
                     else
@@ -311,23 +412,22 @@ public sealed class MainForm : Form
                 {
                     using var ofd = new OpenFileDialog
                     {
-                        Title = "Open world (.blox) or Roblox file (.rbxl / .rbxm / .rbxlx / .rbxmx)",
-                        Filter = "World & Roblox files|*.blox;*.json;*.rbxl;*.rbxm;*.rbxlx;*.rbxmx|All files (*.*)|*.*",
+                        Title = "Roblox (.rbxl, .rbxm, .rbxlx, .rbxmx) veya .blox Dosyası Aç",
+                        Filter = "Desteklenen Tüm Dosyalar (*.rbxl;*.rbxm;*.rbxlx;*.rbxmx;*.blox;*.json)|*.rbxl;*.rbxm;*.rbxlx;*.rbxmx;*.blox;*.json",
                         InitialDirectory = _worldsDir
                     };
                     if (ofd.ShowDialog(this) == DialogResult.OK)
                     {
                         string ext = Path.GetExtension(ofd.FileName).ToLowerInvariant();
-                        string fname = Path.GetFileName(ofd.FileName);
                         if (ext == ".blox" || ext == ".json")
                         {
-                            string content = File.ReadAllText(ofd.FileName, Encoding.UTF8);
-                            Reply(reqId, new { ok = true, json = content, name = fname });
+                            string json = File.ReadAllText(ofd.FileName, Encoding.UTF8);
+                            Reply(reqId, new { ok = true, name = Path.GetFileName(ofd.FileName), json });
                         }
                         else
                         {
                             byte[] bytes = File.ReadAllBytes(ofd.FileName);
-                            Reply(reqId, new { ok = true, base64 = Convert.ToBase64String(bytes), name = fname });
+                            Reply(reqId, new { ok = true, name = Path.GetFileName(ofd.FileName), base64 = Convert.ToBase64String(bytes) });
                         }
                     }
                     else
@@ -339,34 +439,22 @@ public sealed class MainForm : Form
 
                 case "exportStandaloneExe":
                 {
-                    string title = payload.TryGetProperty("title", out var t) ? (t.GetString() ?? "BenimOyunum") : "BenimOyunum";
-                    string json = payload.TryGetProperty("json", out var j) ? (j.GetString() ?? "{}") : "{}";
+                    string title = payload.TryGetProperty("title", out var tp) ? (tp.GetString() ?? "LahmacunOyunu") : "LahmacunOyunu";
+                    string json = payload.TryGetProperty("json", out var jp) ? (jp.GetString() ?? "{}") : "{}";
                     string safeName = SanitizeFileName(title);
 
-                    using var sfd = new SaveFileDialog
+                    using var fbd = new FolderBrowserDialog
                     {
-                        Title = "Oyunu Bağımsız .EXE Olarak Paketle",
-                        Filter = "Windows Çalıştırılabilir Oyun (*.exe)|*.exe",
-                        FileName = safeName + ".exe"
+                        Description = $"{safeName}.exe paketinin kaydedileceği klasörü seçin"
                     };
-                    if (sfd.ShowDialog(this) == DialogResult.OK)
+                    if (fbd.ShowDialog(this) == DialogResult.OK)
                     {
-                        string targetExe = sfd.FileName;
-                        string targetBlox = Path.ChangeExtension(targetExe, ".blox");
-
-                        // Prefer copying LahmacunBlox.exe if located next to LahmacunBloxStudio.exe so exported games get the red game icon
-                        string sourceRunner = Path.Combine(_exeDir, "LahmacunBlox.exe");
-                        if (!File.Exists(sourceRunner)) sourceRunner = _exePath;
-
-                        File.Copy(sourceRunner, targetExe, overwrite: true);
+                        string outDir = Path.Combine(fbd.SelectedPath, safeName + "_Paketi");
+                        Directory.CreateDirectory(outDir);
+                        string targetExe = Path.Combine(outDir, safeName + ".exe");
+                        string targetBlox = Path.Combine(outDir, safeName + ".blox");
+                        File.Copy(_exePath, targetExe, true);
                         File.WriteAllText(targetBlox, json, Encoding.UTF8);
-
-                        try
-                        {
-                            Process.Start("explorer.exe", $"/select,\"{targetExe}\"");
-                        }
-                        catch { }
-
                         Reply(reqId, new { ok = true, exePath = targetExe });
                     }
                     else
@@ -379,7 +467,7 @@ public sealed class MainForm : Form
                 case "saveLibraryWorld":
                 {
                     string id = payload.TryGetProperty("id", out var idp) ? (idp.GetString() ?? "world") : "world";
-                    string json = payload.TryGetProperty("json", out var j) ? (j.GetString() ?? "{}") : "{}";
+                    string json = payload.TryGetProperty("json", out var jp) ? (jp.GetString() ?? "{}") : "{}";
                     string rootFull = Path.GetFullPath(_worldsDir) + Path.DirectorySeparatorChar;
                     string path = Path.GetFullPath(Path.Combine(_worldsDir, SanitizeFileName(id) + ".blox"));
                     if (!path.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase)) break;

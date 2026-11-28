@@ -8,7 +8,7 @@ const { WebSocketServer } = require('ws');
 let GoogleGenAI = null;
 try { ({ GoogleGenAI } = require('@google/genai')); } catch (_) {}
 
-const SERVER_VERSION = '5.0.0';
+const SERVER_VERSION = '6.0.0';
 const PORT = Number(process.env.PORT || 4777);
 const DATA_DIR = path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -397,48 +397,47 @@ const server = http.createServer(async (req, res) => {
 
     // ==================== OFFICIAL GEMINI 4 INTERACTIONS API ENDPOINT ====================
     if (p === '/api/ai/gemini' && req.method === 'POST') {
-      const apiKey = String(req.headers['x-gemini-key'] || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+      const rawKey = String(req.headers['x-gemini-key'] || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '');
+      const apiKey = rawKey.replace(/["'\s]/g, '');
       if (!apiKey) {
         return sendJson(res, 400, { ok: false, errorCode: 'MISSING_GEMINI_KEY', error: 'Gemini API anahtarı gerekli.' });
       }
       const { input, systemInstruction, previousInteractionId, model } = await readBody(req);
-      const allowedModels = ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-3.5-flash-lite'];
+      const allowedModels = ['gemini-4-hydrogen', 'gemini-4-argon', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-3.5-flash-lite'];
       const chosenModel = allowedModels.includes(model) ? model : 'gemini-4-hydrogen';
 
-      if (GoogleGenAI) {
-        const ai = new GoogleGenAI({ apiKey });
-        const reqParams = {
-          model: chosenModel,
-          input: String(input || '').slice(0, 8000)
-        };
-        if (systemInstruction) reqParams.system_instruction = String(systemInstruction).slice(0, 6000);
-        if (previousInteractionId) reqParams.previous_interaction_id = String(previousInteractionId);
+      const callInteractionsOnce = async (prevId) => {
+        if (GoogleGenAI) {
+          const ai = new GoogleGenAI({ apiKey });
+          const reqParams = {
+            model: chosenModel,
+            input: String(input || '').slice(0, 10000)
+          };
+          if (systemInstruction) reqParams.system_instruction = String(systemInstruction).slice(0, 8000);
+          if (prevId) reqParams.previous_interaction_id = String(prevId);
 
-        const interaction = await ai.interactions.create(reqParams);
-        return sendJson(res, 200, {
-          ok: true,
-          id: interaction.id,
-          model: chosenModel,
-          text: interaction.output_text || ''
-        });
-      } else {
-        // Direct REST Interactions v1beta fallback
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+          const interaction = await ai.interactions.create(reqParams);
+          return { id: interaction.id, text: interaction.output_text || '' };
+        }
+        const r = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
           method: 'POST',
           headers: {
             'x-goog-api-key': apiKey,
-            'Content-Type': 'application/json',
-            'Api-Revision': '2026-05-20'
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify({
             model: chosenModel,
-            system_instruction: systemInstruction ? String(systemInstruction).slice(0, 6000) : undefined,
-            previous_interaction_id: previousInteractionId || undefined,
-            input: String(input || '').slice(0, 8000)
+            system_instruction: systemInstruction ? String(systemInstruction).slice(0, 8000) : undefined,
+            previous_interaction_id: prevId || undefined,
+            input: String(input || '').slice(0, 10000)
           })
         });
         const data = await r.json();
-        if (!r.ok) return sendJson(res, r.status, { ok: false, error: data?.error?.message || 'Gemini API hatası' });
+        if (!r.ok) {
+          const err = new Error(data?.error?.message || `HTTP ${r.status}`);
+          err.status = r.status;
+          throw err;
+        }
         let outText = data.output_text || '';
         if (!outText && Array.isArray(data.steps)) {
           for (let i = data.steps.length - 1; i >= 0; i--) {
@@ -448,7 +447,23 @@ const server = http.createServer(async (req, res) => {
             }
           }
         }
-        return sendJson(res, 200, { ok: true, id: data.id, model: chosenModel, text: outText });
+        return { id: data.id, text: outText };
+      };
+
+      try {
+        let out;
+        try {
+          out = await callInteractionsOnce(previousInteractionId);
+        } catch (firstErr) {
+          if (previousInteractionId && /not found|invalid|previous_interaction/i.test(String(firstErr?.message || ''))) {
+            out = await callInteractionsOnce(null);
+          } else {
+            throw firstErr;
+          }
+        }
+        return sendJson(res, 200, { ok: true, id: out.id, model: chosenModel, text: out.text });
+      } catch (err) {
+        return sendJson(res, 200, { ok: false, error: String(err?.message || 'Gemini API hatası') });
       }
     }
 

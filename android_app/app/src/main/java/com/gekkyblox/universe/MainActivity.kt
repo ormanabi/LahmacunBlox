@@ -18,6 +18,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -65,11 +66,22 @@ class MainActivity : Activity() {
                     putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params?.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
                 }
                 return try {
-                    startActivityForResult(Intent.createChooser(intent, "Select file"), fileChooserRequest)
+                    startActivityForResult(Intent.createChooser(intent, "Dosya Seç"), fileChooserRequest)
                     true
                 } catch (e: Exception) {
                     filePathCallback = null
                     false
+                }
+            }
+        }
+
+        val bootObj = JSONObject().apply {
+            put("mode", "hub")
+            put("platform", "android_native")
+            intent?.data?.let { uri ->
+                if (uri.scheme == "lahmacunblox") {
+                    uri.getQueryParameter("gameId")?.let { put("launchGameId", it) }
+                    uri.getQueryParameter("roomId")?.let { put("launchRoomId", it) }
                 }
             }
         }
@@ -81,9 +93,17 @@ class MainActivity : Activity() {
             ): WebResourceResponse? {
                 return assetLoader.shouldInterceptRequest(request.url)
             }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                view?.evaluateJavascript("window.__BOOT_CONFIG__ = $bootObj;", null)
+            }
         }
 
-        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        val gId = intent?.data?.getQueryParameter("gameId") ?: ""
+        val rId = intent?.data?.getQueryParameter("roomId") ?: ""
+        val querySuffix = if (gId.isNotEmpty()) "?launchGameId=${Uri.encode(gId)}&launchRoomId=${Uri.encode(rId)}" else ""
+        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html$querySuffix")
     }
 
     private fun enableImmersiveFullscreen() {

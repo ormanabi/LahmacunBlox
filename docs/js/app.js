@@ -106,10 +106,7 @@
   function reportImport(world) {
     const r = world?.importReport;
     if (!r || !window.app) return;
-    const T = window.I18N.t;
-    window.app.showNotice('📦 ' + T('import_report')
-      .replace('{n}', r.parts).replace('{s}', r.scripts).replace('{m}', r.meshes)
-      .replace('{t}', r.terrain ? T('import_terrain') : ''), 8000);
+    window.app.showNotice(`📦 RBXL/RBXM Aktarıldı: ${r.parts || 0} Parça, ${r.spawns || 0} SpawnLocation, ${r.guis || 0} GUI, ${r.scripts || 0} Luau Script!`, 7000);
   }
 
   window.HostBridge = {
@@ -327,12 +324,25 @@
 
     async init() {
       const boot = window.__BOOT_CONFIG__ || {};
-      document.title = boot.mode === 'studio' ? 'LahmacunStudio' : 'LahmacunBlox';
+      const urlParams = new URLSearchParams(location.search);
+      this.launchGameId = boot.launchGameId || urlParams.get('launchGameId') || null;
+      this.launchRoomId = boot.launchRoomId || urlParams.get('launchRoomId') || null;
 
-      const isAndroid = /Android/i.test(navigator.userAgent);
-      if (!window.HostBridge.isNative && !isAndroid) {
+      this.isDesktopNative = !!(window.chrome && window.chrome.webview) || location.hostname === 'bloxverse.local';
+      this.isAndroidNative = location.hostname === 'appassets.androidplatform.net' || boot.platform === 'android_native';
+      this.isWebBrowser = !this.isDesktopNative && !this.isAndroidNative;
+      this.isMobileDevice = this.isAndroidNative || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+      if (this.isMobileDevice) {
+        document.body.classList.add('mobile-client');
+      }
+
+      document.title = (boot.mode === 'studio' && this.isDesktopNative) ? 'LahmacunStudio' : 'LahmacunBlox';
+
+      if (this.isWebBrowser) {
         document.getElementById('web-download-bar')?.classList.remove('hidden');
       }
+      this._bindLauncherModalEvents();
 
       await this.loadCustomWorldsList();
       await this.refreshGamesCatalog();
@@ -340,12 +350,12 @@
 
       const restored = await window.LahmacunAuth.restoreSession();
 
-      if (boot.mode === 'play_custom' && boot.world) {
+      if (boot.mode === 'play_custom' && boot.world && !this.isWebBrowser) {
         this.playWorld(boot.world, null, true);
         return;
       }
 
-      this.pendingBootTarget = boot.mode === 'studio' ? 'studio' : 'hub';
+      this.pendingBootTarget = (boot.mode === 'studio' && this.isDesktopNative) ? 'studio' : 'hub';
       this.pendingStudioWorld = boot.world || null;
 
       if (!restored) {
@@ -353,6 +363,83 @@
       } else {
         this._enterPostAuth();
       }
+    }
+
+    _bindLauncherModalEvents() {
+      document.getElementById('launcher-close-btn')?.addEventListener('click', () => {
+        clearTimeout(this._launcherTimer);
+        document.getElementById('app-launcher-modal')?.classList.add('hidden');
+      });
+      document.getElementById('launcher-retry-proto-btn')?.addEventListener('click', () => {
+        if (this._lastProtocolUrl) this._fireProtocolUri(this._lastProtocolUrl);
+      });
+    }
+
+    _fireProtocolUri(protoUrl) {
+      try {
+        const a = document.createElement('a');
+        a.href = protoUrl;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 500);
+      } catch (_) {}
+    }
+
+    launchViaDesktopProtocol(protoUrl, targetTitle = 'LahmacunBlox', isStudio = false) {
+      if (isStudio && this.isMobileDevice) {
+        this.showNotice('💻 LahmacunStudio yalnızca bilgisayarlarda (Windows PC) kullanılabilir!');
+        return;
+      }
+      this._lastProtocolUrl = protoUrl;
+      const modal = document.getElementById('app-launcher-modal');
+      if (!modal) return;
+
+      document.getElementById('game-detail-modal')?.classList.add('hidden');
+      modal.classList.remove('hidden');
+
+      const titleEl = document.getElementById('launcher-title');
+      const subEl = document.getElementById('launcher-sub');
+      const dlBtn = document.getElementById('launcher-download-btn');
+      const instBox = document.getElementById('launcher-install-box');
+      const instHead = document.getElementById('launcher-install-heading');
+
+      if (titleEl) titleEl.textContent = `${targetTitle} Başlatılıyor...`;
+      if (subEl) {
+        subEl.innerHTML = `Uygulama kontrol ediliyor... Yüklüyse tarayıcıdaki <strong>"${isStudio ? 'LahmacunStudio' : 'LahmacunBlox'} adlı uygulamayı aç"</strong> iznini onayla.`;
+      }
+      if (dlBtn) {
+        if (this.isMobileDevice) {
+          dlBtn.href = 'downloads/LahmacunBlox.apk';
+          dlBtn.textContent = '📱 LahmacunBlox.apk İndir ve Kur (Android)';
+        } else {
+          dlBtn.href = 'downloads/LahmacunBloxInstaller.exe';
+          dlBtn.textContent = '⬇️ LahmacunBloxInstaller.exe İndir ve Kur';
+        }
+      }
+      if (instBox) instBox.style.borderColor = 'var(--gb-border)';
+      if (instHead) instHead.textContent = 'LahmacunBlox henüz bilgisayarında kurulu değil mi?';
+
+      let appOpened = false;
+      const onBlurOrHide = () => {
+        appOpened = true;
+        if (titleEl) titleEl.textContent = `✅ ${isStudio ? 'LahmacunStudio' : 'LahmacunBlox'} Açılıyor!`;
+        if (subEl) subEl.textContent = 'Uygulama penceresine geçiş yapılıyor, iyi eğlenceler!';
+      };
+      window.addEventListener('blur', onBlurOrHide, { once: true });
+
+      this._fireProtocolUri(protoUrl);
+
+      clearTimeout(this._launcherTimer);
+      this._launcherTimer = setTimeout(() => {
+        window.removeEventListener('blur', onBlurOrHide);
+        if (!appOpened) {
+          if (titleEl) titleEl.textContent = 'LahmacunBlox Uygulaması Gerekli';
+          if (subEl) subEl.textContent = 'Uygulama açılmadıysa aşağıdaki resmi kurulum aracını indirip kurarak hemen katılabilirsin:';
+          if (instBox) instBox.style.borderColor = '#00b06f';
+          if (instHead) instHead.textContent = '⬇️ Hemen İndir, Otomatik Kurulsun ve Oyna:';
+        }
+      }, 1800);
     }
 
     async refreshGamesCatalog() {
@@ -380,11 +467,24 @@
       this.socialCache = await window.LahmacunAuth.getUnifiedSocialData();
       this._updatePendingBadges();
       this.refreshAccountHeader();
-      this.refreshGamesCatalog();
+      await this.refreshGamesCatalog();
       this.renderShopGrid();
       this.renderMyWorldsGrid();
 
-      if (this.pendingBootTarget === 'studio') {
+      if (this.launchGameId && !this.isWebBrowser) {
+        const targetId = this.launchGameId;
+        const targetRoom = this.launchRoomId;
+        this.launchGameId = null;
+        this.launchRoomId = null;
+        const found = this.allGames.find(g => g.id === targetId) || this.allGames[0];
+        if (found) {
+          const w = found.factory ? found.factory() : found.world;
+          this.playWorld(w, targetRoom ? { roomId: targetRoom } : null, false);
+          return;
+        }
+      }
+
+      if (this.pendingBootTarget === 'studio' && this.isDesktopNative) {
         this.pendingBootTarget = 'hub';
         this.openInStudio(this.pendingStudioWorld || window.BloxPresets.createEmptyBaseplate());
       } else {
@@ -468,6 +568,16 @@
     }
 
     switchHubTab(tab) {
+      if (tab === 'worlds') {
+        if (this.isMobileDevice) {
+          this.showNotice('💻 LahmacunStudio yalnızca bilgisayarlarda (PC) kullanılabilir!');
+          return;
+        }
+        if (this.isWebBrowser) {
+          this.launchViaDesktopProtocol('lahmacunstudio://open', 'LahmacunStudio', true);
+          return;
+        }
+      }
       this.currentTab = tab;
       const titles = {
         home: 'Ana Sayfa',
@@ -1047,6 +1157,17 @@
     }
 
     playWorld(worldJson, serverOpts = null, isStandaloneGame = false) {
+      const gameId = worldJson?.meta?.id || 'builtin_tutorial';
+      const gameTitle = worldJson?.meta?.title || 'Nasıl Oynanır?';
+      const roomId = serverOpts?.roomId || `pub_${gameId}_1`;
+
+      // Web Tarayıcı Kapısı: Web'den doğrudan 3D oynatılmaz! Yüklüyse izin isteyerek uygulamayı açar, değilse Installer indirir!
+      if (this.isWebBrowser) {
+        const proto = `lahmacunblox://play?gameId=${encodeURIComponent(gameId)}&roomId=${encodeURIComponent(roomId)}`;
+        this.launchViaDesktopProtocol(proto, gameTitle, false);
+        return;
+      }
+
       this.isStandaloneGame = isStandaloneGame;
       this.escConfirmMode = null;
       document.title = 'LahmacunBlox';
@@ -1063,12 +1184,9 @@
       const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
       document.getElementById('mobile-touch-controls')?.classList.toggle('hidden', !isTouch);
 
-      const gameId = worldJson.meta?.id || 'builtin_tutorial';
-      const gameTitle = worldJson.meta?.title || 'Nasıl Oynanır?';
       this.engine.loadWorld(worldJson, 'play');
       this.resetGameChatUI(gameId);
 
-      const roomId = serverOpts?.roomId || `pub_${gameId}_1`;
       window.LahmacunAuth.sendWs({
         type: 'join_room',
         gameId,
@@ -1080,6 +1198,14 @@
     }
 
     openInStudio(worldJson) {
+      if (this.isMobileDevice) {
+        this.showNotice('💻 LahmacunStudio yalnızca bilgisayarlarda (Windows PC) kullanılabilir!');
+        return;
+      }
+      if (this.isWebBrowser) {
+        this.launchViaDesktopProtocol('lahmacunstudio://open', 'LahmacunStudio', true);
+        return;
+      }
       if (!window.LahmacunAuth.getCurrentAccount()) {
         this.pendingBootTarget = 'studio';
         this.pendingStudioWorld = worldJson;
@@ -1432,6 +1558,11 @@
           <div class="leaderstats-row"><span>${window.LahmacunAuth.isFounder() ? '👑' : '👤'} ${escHtml(acc.displayName)}</span><span style="color:#34d399">Sv.${Number(acc.level || 1)}</span></div>
           <div class="leaderstats-row"><span>⭐ Skor</span><span style="color:#38bdf8">${Number(player.score)}</span></div>
         `;
+        if (this.engine.robloxSession?.leaderstatsValues) {
+          for (const [statName, statVal] of this.engine.robloxSession.leaderstatsValues.entries()) {
+            rows += `<div class="leaderstats-row"><span>🏅 ${escHtml(statName)}</span><span style="color:#fbbf24">${escHtml(statVal)}</span></div>`;
+          }
+        }
         for (const peer of this.engine.remotePeers.values()) {
           rows += `<div class="leaderstats-row"><span>🌐 ${escHtml(peer.username)}</span><span style="color:#94a3b8">Aktif</span></div>`;
         }
@@ -1608,14 +1739,19 @@
           const fwd = new THREE.Vector3(-Math.sin(this.studio.camYaw || 0), 0, -Math.cos(this.studio.camYaw || 0));
           const target = [Math.round(cp.x + fwd.x * 18), 1, Math.round(cp.z + fwd.z * 18)];
           const res = await window.HostBridge.pickRbxModelForScene(target);
-          if (res?.parts?.length) {
+          if (res && (res.parts?.length || res.starterGui?.length || res.scripts?.length)) {
             this.studio.pushUndo();
-            res.parts.forEach(p => {
+            this.studio.ensureDataModelArrays();
+            (res.parts || []).forEach(p => {
               this.engine.worldData.parts.push(p);
               this.engine.addPartToScene(p);
             });
+            (res.starterGui || []).forEach(g => this.engine.worldData.meta.starterGui.push(g));
+            (res.scripts || []).forEach(s => this.engine.worldData.scripts.push(s));
+            (res.remotes || []).forEach(r => this.engine.worldData.remotes.push(r));
             this.studio.refreshExplorer();
-            this.studio.selectPart(res.parts[0].id);
+            this.studio.renderGuiStudioCanvas();
+            if (res.parts?.[0]?.id) this.studio.selectPart(res.parts[0].id);
             window.SFX?.buy();
           }
         });

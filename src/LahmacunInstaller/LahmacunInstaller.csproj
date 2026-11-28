@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <AssemblyName>LahmacunBloxInstaller</AssemblyName>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>..\WebAssets\game.ico</ApplicationIcon>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\LahmacunBlox.exe" LogicalName="payload/LahmacunBlox.exe" />
+    <EmbeddedResource Include="..\..\LahmacunStudio.exe" LogicalName="payload/LahmacunStudio.exe" />
+    <EmbeddedResource Include="..\WebAssets\game.ico" LogicalName="payload/game.ico" />
+  </ItemGroup>
+
+</Project>

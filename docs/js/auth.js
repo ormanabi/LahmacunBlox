@@ -77,12 +77,12 @@
   let wsCallbacks = {};
   const cloudPublishedGames = new Map();
 
-  async function apiFetch(path, method = 'GET', body = null, extraHeaders = null) {
+  async function apiFetch(path, method = 'GET', body = null, extraHeaders = null, timeoutMs = 5000) {
     try {
       const headers = Object.assign({ 'Content-Type': 'application/json' }, extraHeaders || {});
       if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 3500);
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       const res = await fetch(API_BASE + path, {
         method,
         headers,
@@ -93,7 +93,9 @@
       serverOnline = true;
       return await res.json();
     } catch (_) {
-      serverOnline = false;
+      if (!String(path || '').startsWith('/api/ai/') && !String(path || '').startsWith('/api/util/')) {
+        serverOnline = false;
+      }
       return null;
     }
   }

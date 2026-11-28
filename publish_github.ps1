@@ -14,7 +14,7 @@ if (!(Get-Command gh -ErrorAction SilentlyContinue)) {
     }
 }
 
-Write-Host "=== LahmacunBlox & LahmacunStudio v5.0.0 GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
+Write-Host "=== LahmacunBlox & LahmacunStudio v6.0.0 GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
 $ErrorActionPreference = "Continue"
 & $ghExe auth status >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
@@ -28,7 +28,7 @@ Write-Host "GitHub Kullanıcısı: $owner" -ForegroundColor Green
 
 & $ghExe repo view "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe repo create LahmacunBlox --public --source=. --remote=origin --push --description "LahmacunBlox & LahmacunStudio v5.0.0 — Çevrimiçi 3D R6 Oyun Platformu, Arkadaş Sistemi ve Gerçek Gemini 4 Studio AI (.EXE + .APK + Web)"
+    & $ghExe repo create LahmacunBlox --public --source=. --remote=origin --push --description "LahmacunBlox & LahmacunStudio v6.0.0 — Resmi Kurulum Aracı (LahmacunBloxInstaller.exe), 1:1 Roblox Studio Luau (Script/LocalScript/ModuleScript), Tam .RBXL/.RBXM Desteği ve Gerçek Gemini 4 AI"
 } else {
     git remote remove origin >$null 2>&1
     git remote add origin "https://github.com/$owner/LahmacunBlox.git"
@@ -41,19 +41,19 @@ if ($LASTEXITCODE -ne 0) {
     & $ghExe api "repos/$owner/LahmacunBlox/pages" -X PUT -f "source[branch]=main" -f "source[path]=/docs" >$null 2>&1
 }
 
-Write-Host "GitHub Release v5.0.0 (.EXE ve .APK dosyaları) yükleniyor..." -ForegroundColor Cyan
+Write-Host "GitHub Release v6.0.0 (LahmacunBloxInstaller.exe, .EXE ve .APK dosyaları) yükleniyor..." -ForegroundColor Cyan
 $releaseAssets = @()
-foreach ($f in @("LahmacunBlox.exe", "LahmacunStudio.exe", "LahmacunBloxStudio.exe", "LahmacunBlox.apk")) {
+foreach ($f in @("LahmacunBloxInstaller.exe", "LahmacunBlox.exe", "LahmacunStudio.exe", "LahmacunBloxStudio.exe", "LahmacunBlox.apk")) {
     if (Test-Path "$PSScriptRoot\$f") {
         $releaseAssets += "$PSScriptRoot\$f"
     }
 }
 
-& $ghExe release view v5.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
+& $ghExe release view v6.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe release create v5.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LahmacunBlox & LahmacunStudio v5.0.0 (.EXE + .APK)" --notes "LahmacunBlox & LahmacunStudio v5.0.0 Tam Sürüm: Sol İkon Menülü Modern Arayüz, Çevrimiçi Arkadaş Ekleme & Odaya Katılma, Tekil 3D Balonlu Oyun İçi Sohbet, Gerçek Google Gemini 4 (gemini-4-hydrogen) Konuşmalı Studio AI, Saf R6 & Ücretsiz Katalog ve Güvenlik Yamaları."
+    & $ghExe release create v6.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LahmacunBlox & LahmacunStudio v6.0.0 (LahmacunBloxInstaller.exe + .APK)" --notes "LahmacunBlox & LahmacunStudio v6.0.0 Tam Sürüm: Resmi Windows Kurulum Aracı (LahmacunBloxInstaller.exe — masaüstü kısayolları ve lahmacunblox:// tarayıcı protokolü kurar), Web'den uygulama başlatma/indirme kontrolü, PC'ye özel 1:1 Roblox Studio (Script, LocalScript, ModuleScript, RemoteEvent, Luau), Tam .RBXL/.RBXM/.RBXLX GUI + SpawnLocation + Script aktarımı ve %100 çalışan Google Gemini 4 (gemini-4-hydrogen) Studio AI."
 } else {
-    & $ghExe release upload v5.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
+    & $ghExe release upload v6.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
 }
 
 $repoUrl = "https://github.com/$owner/LahmacunBlox"

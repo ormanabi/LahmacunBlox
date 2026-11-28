@@ -569,6 +569,10 @@
     }
 
     clearScene() {
+      if (this.robloxSession) {
+        this.robloxSession.destroy();
+        this.robloxSession = null;
+      }
       while (this.worldGroup.children.length) this.worldGroup.remove(this.worldGroup.children[0]);
       while (this.terrainGroup.children.length) this.terrainGroup.remove(this.terrainGroup.children[0]);
       while (this.dynamicGroup.children.length) this.dynamicGroup.remove(this.dynamicGroup.children[0]);
@@ -635,8 +639,14 @@
       else if (pData.shape === 'Cylinder') geo = this.cylGeo;
       else if (pData.shape === 'Wedge') geo = this.wedgeGeo;
 
-      const mat = window.BloxTextures.createPartMaterial(pData);
+      const effectiveData = (pData.behavior === 'SpawnLocation' && this.mode === 'studio_edit' && (pData.transparency || 0) > 0.65)
+        ? Object.assign({}, pData, { transparency: 0.35 })
+        : pData;
+      const mat = window.BloxTextures.createPartMaterial(effectiveData);
       const mesh = new THREE.Mesh(geo, mat);
+      if (this.isPlaying() && (pData.transparency || 0) >= 0.99) {
+        mesh.visible = false;
+      }
       mesh.position.fromArray(pData.position);
       mesh.scale.fromArray(pData.size);
       mesh.rotation.set(
@@ -748,11 +758,15 @@
       this.dynamicGroup.add(this.player.rig.root);
       this.player.speedBoostBonus = 0;
 
-      for (const rt of this.partRuntime.values()) {
-        if (rt.data.script && rt.data.script.trim()) this._compileScriptForPart(rt);
-      }
-
       this.renderCustomStarterGui();
+      if (window.RobloxVM) {
+        this.robloxSession = new window.RobloxVM.RobloxWorldSession(this);
+        this.robloxSession.startAllScripts();
+      } else {
+        for (const rt of this.partRuntime.values()) {
+          if (rt.data.script && rt.data.script.trim()) this._compileScriptForPart(rt);
+        }
+      }
       if (this.onHudUpdate) this.onHudUpdate(this.player, this.worldData.meta);
     }
 
@@ -763,25 +777,54 @@
       const guis = this.worldData?.meta?.starterGui;
       if (!Array.isArray(guis) || guis.length === 0) return;
 
+      const domById = new Map();
       guis.forEach(g => {
         const isBtn = g.type === 'TextButton';
-        const el = document.createElement(isBtn ? 'button' : 'div');
+        const isInput = g.rbxClass === 'TextBox';
+        const el = document.createElement(isInput ? 'input' : isBtn ? 'button' : 'div');
         el.className = 'runtime-gui-elem ' + (isBtn ? 'runtime-gui-btn' : '');
-        el.style.left = (g.x ?? 5) + '%';
-        el.style.top = (g.y ?? 15) + '%';
-        el.style.width = (g.w || 180) + 'px';
-        el.style.height = (g.h || 44) + 'px';
+        if (g.visible === false) el.style.display = 'none';
+
+        if (g.udimPos) {
+          el.style.left = `calc(${(g.udimPos.xs || 0) * 100}% + ${g.udimPos.xo || 0}px)`;
+          el.style.top = `calc(${(g.udimPos.ys || 0) * 100}% + ${g.udimPos.yo || 0}px)`;
+        } else {
+          el.style.left = (g.x ?? 5) + '%';
+          el.style.top = (g.y ?? 15) + '%';
+        }
+        if (g.udimSize) {
+          el.style.width = `calc(${(g.udimSize.xs || 0) * 100}% + ${g.udimSize.xo || 0}px)`;
+          el.style.height = `calc(${(g.udimSize.ys || 0) * 100}% + ${g.udimSize.yo || 0}px)`;
+        } else {
+          el.style.width = (g.w || 180) + 'px';
+          el.style.height = (g.h || 44) + 'px';
+        }
+        if (Array.isArray(g.anchorPoint) && (g.anchorPoint[0] || g.anchorPoint[1])) {
+          el.style.transform = `translate(${-(g.anchorPoint[0] || 0) * 100}%, ${-(g.anchorPoint[1] || 0) * 100}%)`;
+        }
+
         el.style.background = g.bg || 'rgba(15, 23, 42, 0.88)';
         el.style.color = g.color || '#ffffff';
         el.style.border = `2px solid ${g.borderColor || '#3b82f6'}`;
+        if (g.borderRadius !== undefined) el.style.borderRadius = `${g.borderRadius}px`;
         el.style.fontSize = (g.fontSize || 14) + 'px';
-        el.textContent = g.text || '';
+
+        if (isInput) el.value = g.text || '';
+        else el.textContent = g.text || '';
+
+        g._domEl = el;
+        domById.set(g.id, el);
 
         if (isBtn) {
           el.onclick = (ev) => {
             ev.stopPropagation();
             window.SFX?.click?.();
-            const act = g.action || 'toast';
+            // Fire attached Roblox LocalScript MouseButton1Click signal if present!
+            const gWrap = this.robloxSession?.guiWrappers?.get(g.id);
+            if (gWrap?._clickSig) gWrap._clickSig._fire();
+
+            const act = g.action || 'none';
+            if (act === 'none' && g.localScript) return;
             if (act === 'speed_boost') {
               this.player.speedBoostBonus = this.player.speedBoostBonus > 0 ? 0 : 18;
               this.toast(this.player.speedBoostBonus > 0 ? '⚡ Süper Hız Aktif!' : '⚡ Normal Hıza Dönüldü');
@@ -805,12 +848,19 @@
               this.player.vel.set(0, 0, 0);
               window.SFX?.checkpoint?.();
               this.toast('💠 Başlangıç Noktasına Işınlandın!');
-            } else {
+            } else if (act === 'toast') {
               this.toast(g.actionParam || g.text || 'Butona Tıklandı!');
             }
           };
         }
-        layer.appendChild(el);
+      });
+
+      // Mount nested ScreenGui hierarchy faithfully (child inside parent Frame or root layer!)
+      guis.forEach(g => {
+        const el = domById.get(g.id);
+        const parEl = g.parentId ? domById.get(g.parentId) : null;
+        if (parEl) parEl.appendChild(el);
+        else layer.appendChild(el);
       });
     }
 
@@ -958,6 +1008,9 @@
         if (rt?.scriptHooks?.onClick && hits[0].distance < 36) {
           try { rt.scriptHooks.onClick(); } catch (err) { this.log(err.message, 'err'); }
         }
+        if (rt && hits[0].distance < 36) {
+          this.robloxSession?.notifyPartClicked(rt);
+        }
       }
 
       const activeTool = this.player.equippedIdx >= 0 ? this.player.tools[this.player.equippedIdx] : null;
@@ -1103,6 +1156,7 @@
         }
         rt.vel.copy(rt.mesh.position).sub(rt.prevPos).divideScalar(Math.max(dt, 0.0001));
       }
+      this.robloxSession?.stepFrame(dt);
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const pt = this.particles[i];
@@ -1464,9 +1518,16 @@
         this.toast('🏆 Tebrikler! Bitiş Kupasına Ulaştın! (+500 Skor & +250 XP)');
       }
 
-      if (rt.scriptHooks?.onTouch && rt.touchCooldown <= 0) {
-        rt.touchCooldown = 0.45;
-        try { rt.scriptHooks.onTouch(this.player); } catch (err) { this.log(err.message, 'err'); }
+      if (b === 'Truss' && (this.keys['KeyW'] || this.keys['Space'])) {
+        this.player.vel.y = 22;
+        this.player.onGround = false;
+      }
+      if (rt.touchCooldown <= 0) {
+        rt.touchCooldown = 0.35;
+        if (rt.scriptHooks?.onTouch) {
+          try { rt.scriptHooks.onTouch(this.player); } catch (err) { this.log(err.message, 'err'); }
+        }
+        this.robloxSession?.notifyPartTouched(rt);
       }
     }
 

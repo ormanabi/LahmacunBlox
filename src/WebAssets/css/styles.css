@@ -740,13 +740,24 @@ body.studio-play-active #play-hud { top: 94px; height: calc(100% - 94px); }
 
 #custom-starter-gui-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
 .runtime-gui-elem {
-  position: absolute; border-radius: 11px; display: flex; align-items: center; justify-content: center;
-  font-weight: 800; padding: 7px 12px; text-align: center; max-width: 90vw;
+  position: absolute; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; padding: 6px 10px; text-align: center; max-width: 96vw;
   box-shadow: 0 8px 22px rgba(0,0,0,0.4);
-  transform: translateX(-50%);
+  transform: none;
 }
-.runtime-gui-btn { pointer-events: auto; cursor: pointer; transform: none; }
+.runtime-gui-btn { pointer-events: auto; cursor: pointer; }
 .runtime-gui-btn:hover { filter: brightness(1.12); }
+
+body.mobile-client .pc-only-studio { display: none !important; }
+.exp-plus-btn { padding: 1px 5px; border-radius: 5px; cursor: pointer; transition: background 0.15s; }
+.exp-plus-btn:hover { background: rgba(59, 130, 246, 0.35); }
+
+@keyframes launcherSpin { to { transform: rotate(360deg); } }
+.launcher-spinner {
+  width: 48px; height: 48px; border-radius: 50%;
+  border: 4px solid rgba(255,255,255,0.14); border-top-color: #00b06f;
+  animation: launcherSpin 0.85s linear infinite;
+}
 
 .gb-unibar {
   position: absolute; top: 12px; left: 12px;

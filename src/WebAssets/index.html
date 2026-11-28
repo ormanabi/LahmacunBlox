@@ -82,7 +82,7 @@
           <span class="rlbl">Sohbet</span>
           <span id="nav-social-badge" class="rail-badge hidden">0</span>
         </button>
-        <button class="rail-icon-btn" data-tab="worlds" title="LahmacunStudio &amp; Projelerim">
+        <button class="rail-icon-btn pc-only-studio" data-tab="worlds" title="LahmacunStudio &amp; Projelerim (Sadece PC)">
           <span class="ric">🛠️</span>
           <span class="rlbl">Studio</span>
         </button>
@@ -114,7 +114,7 @@
           <input id="hub-game-search" placeholder="Oyunlarda veya oyuncularda ara...">
         </div>
         <span id="server-status-pill" class="status-pill">🟢 Çevrimiçi</span>
-        <button id="btn-open-studio-main" class="btn btn-accent" style="padding:7px 13px;font-size:12.5px">🛠️ LahmacunStudio</button>
+        <button id="btn-open-studio-main" class="btn btn-accent pc-only-studio" style="padding:7px 13px;font-size:12.5px">🛠️ LahmacunStudio</button>
         <button id="btn-top-add-friend" class="icon-circle-btn" title="Arkadaş Ekle ve İstekler">
           🔔<span id="top-notif-dot" class="notif-dot hidden"></span>
         </button>
@@ -123,13 +123,12 @@
 
     <!-- Ana İçerik Alanı (Asla Sağa Taşmaz!) -->
     <main class="hub-main">
-      <!-- Web İndirme Çubuğu (Tarayıcıdan Girenlere) -->
+      <!-- Web İndirme Çubuğu (Tarayıcıdan Girenlere: Kurulum Aracı LahmacunBloxInstaller.exe) -->
       <div id="web-download-bar" class="web-download-bar hidden">
-        <span>💻 Masaüstü ve Mobil Uygulamalar (Ücretsiz):</span>
+        <span>🚀 3D Oyunlara Katılmak İçin LahmacunBlox Uygulamasını Kur (Ücretsiz):</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a href="downloads/LahmacunBlox.exe" download class="btn" style="text-decoration:none">⬇️ LahmacunBlox.exe</a>
-          <a href="downloads/LahmacunStudio.exe" download class="btn btn-accent" style="text-decoration:none">⬇️ LahmacunStudio.exe</a>
-          <a href="downloads/LahmacunBlox.apk" download class="btn btn-play" style="text-decoration:none">📱 LahmacunBlox.apk</a>
+          <a href="downloads/LahmacunBloxInstaller.exe" download class="btn btn-play pc-only-studio" style="text-decoration:none">⬇️ LahmacunBloxInstaller.exe (PC Kurulum Aracı)</a>
+          <a href="downloads/LahmacunBlox.apk" download class="btn btn-accent" style="text-decoration:none">📱 LahmacunBlox.apk (Android)</a>
         </div>
       </div>
 
@@ -643,14 +642,15 @@
         <div class="studio-tabs-left">
           <div class="gekky-logo-mark studio" style="width:20px;height:20px;font-size:11px;border-radius:6px"></div>
           <strong class="studio-brand-title">LahmacunStudio</strong>
-          <button class="ribbon-tab-btn active" data-rib-tab="home">GİRİŞ</button>
+          <button class="ribbon-tab-btn active" data-rib-tab="home">HOME</button>
           <button class="ribbon-tab-btn" data-rib-tab="model">MODEL</button>
-          <button class="ribbon-tab-btn" data-rib-tab="gui">GUI STUDIO</button>
-          <button class="ribbon-tab-btn" data-rib-tab="terrain">ARAZİ</button>
+          <button class="ribbon-tab-btn" data-rib-tab="script">SCRIPT (LUAU)</button>
+          <button class="ribbon-tab-btn" data-rib-tab="gui">SCREENGUI</button>
+          <button class="ribbon-tab-btn" data-rib-tab="terrain">TERRAIN</button>
           <button class="ribbon-tab-btn" data-rib-tab="avatar">R6 &amp; NPC</button>
           <button class="ribbon-tab-btn" data-rib-tab="editors">ANİM &amp; SES</button>
           <button class="ribbon-tab-btn gemini-tab-highlight" data-rib-tab="ai">✨ GEMİNİ AI</button>
-          <button class="ribbon-tab-btn" data-rib-tab="test">YAYINLA</button>
+          <button class="ribbon-tab-btn" data-rib-tab="test">TEST &amp; YAYINLA</button>
         </div>
 
         <div class="studio-strip-right">
@@ -702,11 +702,22 @@
           <option value="45">45° Açı</option>
           <option value="90">90° Açı</option>
         </select>
-        <button id="btn-studio-anchor" class="rib-tool"><span class="ic">⚓</span><span>Sabitle</span></button>
-        <button id="btn-studio-lock" class="rib-tool"><span class="ic">🔒</span><span>Kilitle</span></button>
+        <button id="btn-studio-anchor" class="rib-tool"><span class="ic">⚓</span><span>Anchored</span></button>
+        <button id="btn-studio-lock" class="rib-tool"><span class="ic">🔒</span><span>Lock</span></button>
         <div class="rib-sep"></div>
-        <button id="btn-studio-saveas" class="rib-tool"><span class="ic">📥</span><span>.blox İndir</span></button>
+        <button id="btn-studio-export-rbxlx" class="rib-tool play"><span class="ic">📥</span><span>.rbxlx Kaydet</span></button>
+        <button id="btn-studio-saveas" class="rib-tool"><span class="ic">💾</span><span>.blox İndir</span></button>
         <button class="rib-tool active btn-studio-export-exe-trigger"><span class="ic">📦</span><span>.EXE Paketle</span></button>
+      </div>
+
+      <!-- SCRIPT (1:1 ROBLOX STUDIO SCRIPT / LOCALSCRIPT / MODULESCRIPT / REMOTEEVENT) -->
+      <div class="ribbon-pane hidden" data-rib-pane="script">
+        <button class="rib-tool play" data-insert-script="Script" data-target-svc="ServerScriptService"><span class="ic">📜</span><span>+ Script (Server)</span></button>
+        <button class="rib-tool active" data-insert-script="LocalScript" data-target-svc="StarterPlayerScripts"><span class="ic">⚡</span><span>+ LocalScript (Client)</span></button>
+        <button class="rib-tool" data-insert-script="ModuleScript" data-target-svc="ReplicatedStorage"><span class="ic">📦</span><span>+ ModuleScript</span></button>
+        <button class="rib-tool" data-insert-script="RemoteEvent" data-target-svc="ReplicatedStorage"><span class="ic">📡</span><span>+ RemoteEvent</span></button>
+        <div class="rib-sep"></div>
+        <button id="btn-open-api-docs-2" class="rib-tool" onclick="document.getElementById('api-docs-modal')?.classList.remove('hidden')"><span class="ic">📘</span><span>Luau API Rehberi</span></button>
       </div>
 
       <!-- GUI STUDIO -->
@@ -786,6 +797,8 @@
           <select id="gemini-model-select" class="prop-select" style="width:128px;padding:2px 5px;font-size:10.5px" title="Gemini 4 Modeli">
             <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
             <option value="gemini-4-argon">gemini-4-argon</option>
+            <option value="gemini-4-neon">gemini-4-neon</option>
+            <option value="gemini-4-carbon">gemini-4-carbon</option>
             <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
           </select>
           <button id="btn-toggle-gemini-key" class="studio-btn" style="padding:2px 7px;font-size:11px" title="Gemini API Anahtarı Ayarla">🔑 Anahtar</button>
@@ -800,6 +813,7 @@
         </div>
         <div style="display:flex;gap:6px">
           <input id="gemini-api-key-input" type="password" class="prop-input" placeholder="AIzaSy... Gemini API Anahtarı">
+          <button id="btn-paste-gemini-key" class="studio-btn" style="padding:5px 8px;font-size:11px" title="Panodan Yapıştır">📋 Yapıştır</button>
           <button id="btn-save-gemini-key" class="btn btn-play" style="padding:5px 10px;font-size:11.5px">Kaydet</button>
         </div>
       </div>
@@ -825,12 +839,13 @@
     <!-- Gömülü LahmacunScript Editörü -->
     <section id="studio-script-ide" class="hidden">
       <div class="ide-toolbar">
-        <strong id="ide-script-title" style="color:#10b981;font-size:12.5px;margin-right:8px">Script.lua</strong>
-        <button class="studio-btn" data-snippet="coinpad">⭐ Ödül Bloğu</button>
-        <button class="studio-btn" data-snippet="spinner">🌀 Döndür</button>
-        <button class="studio-btn" data-snippet="elevator">🛗 Asansör</button>
-        <button class="studio-btn" data-snippet="teleporter">✨ Işınlayıcı</button>
-        <button class="studio-btn" data-snippet="gearpad">🗡️ Kılıç Verici</button>
+        <strong id="ide-script-title" style="color:#10b981;font-size:12.5px;margin-right:8px">Script [Script]</strong>
+        <button class="studio-btn" data-snippet="leaderstats">🏆 Leaderstats</button>
+        <button class="studio-btn" data-snippet="coinpad">⭐ Touched Ödül</button>
+        <button class="studio-btn" data-snippet="elevator">🛗 Tween Asansör</button>
+        <button class="studio-btn" data-snippet="spinner">🌀 Heartbeat Döndür</button>
+        <button class="studio-btn" data-snippet="localgui">⚡ GUI LocalScript</button>
+        <button class="studio-btn" data-snippet="modulescript">📦 ModuleScript</button>
         <button id="btn-ide-back3d" class="studio-btn" style="margin-left:auto;background:#10b981;color:#fff;border:none">🌍 3D Sahneye Dön</button>
       </div>
       <div class="ide-editor-body">
@@ -914,28 +929,73 @@
     </div>
   </div>
 
-  <!-- LAHMACUNSCRIPT API REHBERİ MODALI -->
+  <!-- 1:1 ROBLOX LUAU API REHBERİ MODALI -->
   <div id="api-docs-modal" class="modal-backdrop hidden">
-    <div class="esc-shell" style="width:640px;height:auto;max-height:82vh;padding:22px;gap:12px;overflow-y:auto">
+    <div class="esc-shell" style="width:680px;height:auto;max-height:84vh;padding:22px;gap:12px;overflow-y:auto">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3>LahmacunScript API Rehberi</h3>
+        <h3>📘 1:1 Roblox Studio Luau API Rehberi (Script / LocalScript / ModuleScript)</h3>
         <button id="btn-close-api-docs" class="btn">✕</button>
       </div>
-      <pre style="background:#090d16;color:#34d399;padding:14px;border-radius:12px;font-size:12px;line-height:1.55;overflow-x:auto;border:1px solid #1e293b">-- Olaylar (Güvenli Sandbox LahmacunScript)
-part.Touched:Connect(function(player)
-  part.setColor('#10b981')
-  part.playSound(660)
-  player.giveCoins(25)
-  player.launch(85)
-  player.teleport(0, 30, 0)
-  player.giveTool('pulsesword')
-  workspace.toast('Görev Güncellendi!')
-  print('Oyuncu dokundu: ' + part.name)
-}
+      <pre style="background:#090d16;color:#34d399;padding:14px;border-radius:12px;font-size:12px;line-height:1.55;overflow-x:auto;border:1px solid #1e293b">-- 1. Server Script (Workspace veya ServerScriptService)
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 
-function onStart() { ... }
-function onUpdate(dt) { part.rotate(0, 90 * dt, 0); }
-function onClick() { ... }</pre>
+Players.PlayerAdded:Connect(function(player)
+  local ls = Instance.new("Folder", player)
+  ls.Name = "leaderstats"
+  local gold = Instance.new("IntValue", ls)
+  gold.Name = "Gold"
+  gold.Value = 100
+end)
+
+script.Parent.Touched:Connect(function(hit)
+  local hum = hit.Parent:FindFirstChild("Humanoid")
+  if hum then
+    script.Parent.BrickColor = BrickColor.Random()
+    hum.WalkSpeed = 32
+    task.wait(2)
+    hum.WalkSpeed = 21
+  end
+end)
+
+-- 2. LocalScript (StarterGui / StarterPlayerScripts — Players.LocalPlayer aktif!)
+local player = game:GetService("Players").LocalPlayer
+script.Parent.MouseButton1Click:Connect(function()
+  game.ReplicatedStorage.MyRemote:FireServer("Selam")
+end)
+
+-- 3. ModuleScript (ReplicatedStorage)
+local Config = { Multiplier = 2 }
+return Config</pre>
+    </div>
+  </div>
+
+  <!-- ROBLOX TARZI UYGULAMA BAŞLATICI & KURULUM MODALI (WEB TARAYICILAR İÇİN) -->
+  <div id="app-launcher-modal" class="modal-backdrop hidden">
+    <div class="esc-shell" style="width:500px;height:auto;padding:28px;gap:16px;align-items:center;text-align:center">
+      <div style="display:flex;width:100%;justify-content:flex-end">
+        <button id="launcher-close-btn" class="btn" style="padding:4px 10px">✕</button>
+      </div>
+      <div class="gekky-logo-mark" style="width:62px;height:62px;font-size:30px;border-radius:16px"></div>
+      <div id="launcher-spinner-wrap" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+        <div class="launcher-spinner"></div>
+        <h2 id="launcher-title" style="font-size:20px;font-weight:900">LahmacunBlox Başlatılıyor...</h2>
+        <p id="launcher-sub" style="font-size:13px;color:var(--gb-muted);line-height:1.5">
+          Tarayıcının üst kısmında çıkan <strong>"LahmacunBlox adlı uygulamayı aç"</strong> iznini onayla.
+        </p>
+        <button id="launcher-retry-proto-btn" class="btn btn-accent" style="margin-top:4px">🚀 Uygulamayı Tekrar Başlat</button>
+      </div>
+
+      <div id="launcher-install-box" style="width:100%;background:var(--gb-card);border:1px solid var(--gb-border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;margin-top:4px">
+        <strong id="launcher-install-heading" style="font-size:14px;color:#f8fafc">LahmacunBlox henüz kurulu değil mi?</strong>
+        <p id="launcher-install-desc" style="font-size:12px;color:var(--gb-muted);line-height:1.45">
+          Oyunları 3D olarak oynamak ve LahmacunStudio'yu kullanmak için resmi kurulum aracını indirip çalıştır:
+        </p>
+        <a id="launcher-download-btn" href="downloads/LahmacunBloxInstaller.exe" download class="btn btn-play" style="justify-content:center;padding:12px 18px;font-size:14px;text-decoration:none;font-weight:900">
+          ⬇️ LahmacunBloxInstaller.exe İndir ve Kur
+        </a>
+        <span style="font-size:11px;color:var(--gb-muted)">1. İndirilen kurulum dosyasını aç • 2. Otomatik kurulsun • 3. Tek tıkla oyna!</span>
+      </div>
     </div>
   </div>
 
@@ -948,6 +1008,7 @@ function onClick() { ... }</pre>
   <script src="js/avatar.js"></script>
   <script src="js/presets.js"></script>
   <script src="js/rbx-import.js"></script>
+  <script src="js/luau-vm.js"></script>
   <script src="js/music.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/studio.js"></script>

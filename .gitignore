@@ -1,5 +1,7 @@
 src/BloxVerseHost/bin/
 src/BloxVerseHost/obj/
+src/LahmacunInstaller/bin/
+src/LahmacunInstaller/obj/
 .vs/
 _build_deps/
 *.user
