@@ -172,8 +172,8 @@
         } else if (ev.type === 'inbox' && ev.packet) {
           handleCloudInbox(ev.packet);
         } else if (['peer_joined', 'peer_state', 'peer_left', 'room_chat'].includes(ev.type)) {
-          // If local dedicated server is NOT connected to a room, route global cloud room events into 3D engine!
-          if (!serverOnline) wsCallbacks.onMessage?.(ev);
+          // ALWAYS forward global cloud room events into 3D engine (deduped by username in engine.js so both LAN and Global Cloud players appear 100% of the time!)
+          wsCallbacks.onMessage?.(ev);
         }
       };
       window.LahmacunOnline.start();

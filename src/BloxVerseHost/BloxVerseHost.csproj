@@ -39,6 +39,7 @@
     <EmbeddedResource Include="..\WebAssets\js\avatar.js" LogicalName="web/js/avatar.js" />
     <EmbeddedResource Include="..\WebAssets\js\presets.js" LogicalName="web/js/presets.js" />
     <EmbeddedResource Include="..\WebAssets\js\rbx-import.js" LogicalName="web/js/rbx-import.js" />
+    <EmbeddedResource Include="..\WebAssets\js\gma-import.js" LogicalName="web/js/gma-import.js" />
     <EmbeddedResource Include="..\WebAssets\js\luau-vm.js" LogicalName="web/js/luau-vm.js" />
     <EmbeddedResource Include="..\WebAssets\js\music.js" LogicalName="web/js/music.js" />
     <EmbeddedResource Include="..\WebAssets\js\engine.js" LogicalName="web/js/engine.js" />

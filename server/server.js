@@ -8,8 +8,9 @@ const { WebSocketServer } = require('ws');
 let GoogleGenAI = null;
 try { ({ GoogleGenAI } = require('@google/genai')); } catch (_) {}
 
-const SERVER_VERSION = '6.0.0';
+const SERVER_VERSION = '7.0.0';
 const PORT = Number(process.env.PORT || 4777);
+const rbxThumbCache = new Map();
 const DATA_DIR = path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -384,7 +385,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
 
   try {
-    // ==================== HEALTH & VERSION CHECK ====================
+    // ==================== HEALTH, DESKTOP APP LAUNCHER & RBX ASSET RESOLVER ====================
     if (p === '/api/health' && req.method === 'GET') {
       return sendJson(res, 200, {
         ok: true,
@@ -393,6 +394,56 @@ const server = http.createServer(async (req, res) => {
         activeRooms: rooms.size,
         hasServerGeminiKey: !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)
       });
+    }
+
+    if (p === '/api/desktop/status' && req.method === 'GET') {
+      const localInstall = path.join(process.env.LOCALAPPDATA || '', 'LahmacunBlox', 'LahmacunBlox.exe');
+      const rootExe = path.resolve(__dirname, '..', 'LahmacunBlox.exe');
+      const installed = fs.existsSync(localInstall) || fs.existsSync(rootExe);
+      return sendJson(res, 200, { ok: true, installed, version: SERVER_VERSION });
+    }
+
+    if (p === '/api/desktop/launch' && req.method === 'POST') {
+      const ip = req.socket?.remoteAddress || '';
+      if (ip !== '127.0.0.1' && ip !== '::1' && ip !== '::ffff:127.0.0.1') {
+        return sendJson(res, 403, { ok: false });
+      }
+      const { protoUrl, isStudio } = await readBody(req);
+      const exeName = isStudio ? 'LahmacunStudio.exe' : 'LahmacunBlox.exe';
+      const localInstall = path.join(process.env.LOCALAPPDATA || '', 'LahmacunBlox', exeName);
+      const rootExe = path.resolve(__dirname, '..', exeName);
+      const targetExe = fs.existsSync(localInstall) ? localInstall : (fs.existsSync(rootExe) ? rootExe : null);
+      if (!targetExe) return sendJson(res, 404, { ok: false, installed: false });
+      const safeProto = String(protoUrl || (isStudio ? 'lahmacunstudio://open' : 'lahmacunblox://play')).slice(0, 220);
+      const { spawn } = require('node:child_process');
+      const args = isStudio ? ['--studio', safeProto] : [safeProto];
+      const child = spawn(targetExe, args, { detached: true, stdio: 'ignore' });
+      child.unref();
+      return sendJson(res, 200, { ok: true, launched: true });
+    }
+
+    if (p === '/api/rbx/thumbs' && req.method === 'GET') {
+      const rawIds = String(url.searchParams.get('ids') || '').split(',').map(s => s.replace(/\D/g, '')).filter(Boolean).slice(0, 80);
+      if (!rawIds.length) return sendJson(res, 200, { ok: true, map: {} });
+      const result = {};
+      const missing = [];
+      for (const id of rawIds) {
+        if (rbxThumbCache.has(id)) result[id] = rbxThumbCache.get(id);
+        else missing.push(id);
+      }
+      if (missing.length > 0) {
+        try {
+          const tr = await fetch(`https://thumbnails.roblox.com/v1/assets?assetIds=${missing.join(',')}&size=420x420&format=Png&isCircular=false`);
+          const tj = await tr.json();
+          for (const item of (tj?.data || [])) {
+            if (item?.targetId && item?.imageUrl) {
+              rbxThumbCache.set(String(item.targetId), item.imageUrl);
+              result[String(item.targetId)] = item.imageUrl;
+            }
+          }
+        } catch (_) {}
+      }
+      return sendJson(res, 200, { ok: true, map: result });
     }
 
     // ==================== OFFICIAL GEMINI 4 INTERACTIONS API ENDPOINT ====================

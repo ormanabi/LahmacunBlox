@@ -245,6 +245,9 @@
       this.leaderstatsValues = new Map(); // statName -> { Name, Value }
       this.moduleCache = new Map();
       this.partWrappers = new Map();
+      this.containerWrappers = new Map();
+      this.toolWrappers = new Map();
+      this.soundWrappers = [];
       this.guiWrappers = new Map();
       this.remoteWrappers = new Map();
       this.serviceWrappers = new Map();
@@ -263,6 +266,9 @@
       this.alive = false;
       if (this._onKeyDown) window.removeEventListener('keydown', this._onKeyDown);
       if (this._onKeyUp) window.removeEventListener('keyup', this._onKeyUp);
+      for (const sw of this.soundWrappers) {
+        try { sw._audio?.pause?.(); } catch (_) {}
+      }
       this.tweens = [];
     }
 
@@ -602,13 +608,79 @@
       return playerWrap;
     }
 
+    _wrapSoundData(sData) {
+      const snd = this._makeInstanceBase(sData.name || 'Sound', 'Sound');
+      snd.SoundId = sData.soundId || '';
+      snd.Volume = sData.volume ?? 0.5;
+      snd.Looped = !!sData.looped;
+      snd.PlaybackSpeed = sData.pitch || 1;
+      snd.Playing = false;
+      snd.Play = () => {
+        if (!this.alive) return;
+        snd.Playing = true;
+        window.SFX?.tone?.(440 * (snd.PlaybackSpeed || 1), 660 * (snd.PlaybackSpeed || 1), 0.2, 'triangle', Math.min(0.35, (snd.Volume || 0.5) * 0.4));
+      };
+      snd.Stop = () => { snd.Playing = false; try { snd._audio?.pause?.(); } catch (_) {} };
+      this.soundWrappers.push(snd);
+      return snd;
+    }
+
+    _wrapContainer(cData) {
+      if (this.containerWrappers.has(cData.id)) return this.containerWrappers.get(cData.id);
+      const engine = this.engine;
+      const containers = engine.worldData?.containers || [];
+      const wrap = this._makeInstanceBase(cData.name || cData.className || 'Model', cData.className || 'Model', () => {
+        const ch = [];
+        for (const sub of containers) {
+          if (sub.parentId === cData.id) ch.push(this._wrapContainer(sub));
+        }
+        for (const rt of engine.partRuntime.values()) {
+          if (rt.data.parentId === cData.id) ch.push(this.wrapPart(rt));
+        }
+        return ch;
+      });
+      this.containerWrappers.set(cData.id, wrap);
+      return wrap;
+    }
+
+    _wrapCustomTool(tData) {
+      if (this.toolWrappers.has(tData.name)) return this.toolWrappers.get(tData.name);
+      const activatedSig = createSignal();
+      const equippedSig = createSignal();
+      const unequippedSig = createSignal();
+      const handlePart = this._makeInstanceBase('Handle', 'Part');
+      handlePart.Size = Vector3API.new(...(tData.handleSize || [1, 1, 3]));
+      handlePart.Color = Color3API.fromHex(tData.handleColor || '#94a3b8');
+
+      const toolWrap = this._makeInstanceBase(tData.name || 'Tool', 'Tool', () => [handlePart]);
+      handlePart.Parent = toolWrap;
+      toolWrap.Handle = handlePart;
+      toolWrap.Activated = activatedSig;
+      toolWrap.Equipped = equippedSig;
+      toolWrap.Unequipped = unequippedSig;
+      toolWrap._activatedSig = activatedSig;
+      toolWrap._equippedSig = equippedSig;
+      toolWrap._unequippedSig = unequippedSig;
+      toolWrap._toolData = tData;
+      this.toolWrappers.set(tData.name, toolWrap);
+      return toolWrap;
+    }
+
     _initDataModel() {
       const engine = this.engine;
       this.localPlayer = this._buildLocalPlayerWrapper();
 
+      const containers = engine.worldData?.containers || [];
+      const workspaceSounds = (engine.worldData?.sounds || []).filter(s => !s.parentPartId).map(s => this._wrapSoundData(s));
+
       const workspaceSvc = this._makeInstanceBase('Workspace', 'Workspace', () => {
-        const arr = [this.localPlayer.Character];
-        for (const rt of engine.partRuntime.values()) arr.push(this.wrapPart(rt));
+        const arr = [this.localPlayer.Character, ...workspaceSounds];
+        for (const c of containers) {
+          if (!c.parentId) arr.push(this._wrapContainer(c));
+        }
+        for (const rt of engine.partRuntime.values()) {
+          if (!rt.data.parentId) arr.push(this.wrapPart(rt));
+        }
         return arr;
       });
       workspaceSvc.Gravity = engine.worldData?.meta?.gravity || 115;
@@ -699,11 +771,17 @@
         }
       };
 
+      const soundSvc = this._makeInstanceBase('SoundService', 'SoundService', () => this.soundWrappers);
+      const starterPackTools = (engine.worldData?.meta?.customTools || []).map(t => this._wrapCustomTool(t));
+      const starterPackSvc = this._makeInstanceBase('StarterPack', 'StarterPack', () => starterPackTools);
+
       this.serviceWrappers.set('Workspace', workspaceSvc);
       this.serviceWrappers.set('Lighting', lightingSvc);
       this.serviceWrappers.set('ReplicatedStorage', repStorageSvc);
       this.serviceWrappers.set('ServerScriptService', sssSvc);
       this.serviceWrappers.set('StarterGui', starterGuiSvc);
+      this.serviceWrappers.set('StarterPack', starterPackSvc);
+      this.serviceWrappers.set('SoundService', soundSvc);
       this.serviceWrappers.set('TweenService', tweenSvc);
       this.serviceWrappers.set('UserInputService', uisSvc);
       this.serviceWrappers.set('Debris', debrisSvc);
@@ -868,6 +946,12 @@
         engine.worldData.meta.starterGui.push(gItem);
         engine.renderCustomStarterGui();
         return this.wrapGui(gItem, gItem._domEl);
+      }
+
+      if (className === 'Sound') {
+        const snd = this._wrapSoundData({ name: 'Sound', volume: 0.5, looped: false, pitch: 1 });
+        if (parent?._customChildren) { snd.Parent = parent; parent._customChildren.push(snd); }
+        return snd;
       }
 
       const generic = this._makeInstanceBase(className, className);
@@ -1078,10 +1162,46 @@
         });
       }
 
+      // 4. Custom StarterPack Tools (.rbxl / .rbxm Tool LocalScripts & Server Scripts)
+      for (const ct of (engine.worldData?.meta?.customTools || [])) {
+        const tWrap = this._wrapCustomTool(ct);
+        tWrap.Parent = this.localPlayer.Character;
+        if (ct.localScript && ct.localScript.trim()) {
+          this._executeSourceSyncOrAsync(ct.localScript, {
+            name: `${ct.name}.LocalScript`,
+            className: 'LocalScript',
+            isLocal: true,
+            parent: tWrap
+          });
+        }
+        if (ct.serverScript && ct.serverScript.trim()) {
+          this._executeSourceSyncOrAsync(ct.serverScript, {
+            name: `${ct.name}.Script`,
+            className: 'Script',
+            isLocal: false,
+            parent: tWrap
+          });
+        }
+      }
+
       // Fire Players.PlayerAdded after server scripts connect!
       setTimeout(() => {
         if (this.alive) this.playerAddedSignal._fire(this.localPlayer);
       }, 30);
+    }
+
+    notifyCustomToolActivated(toolName) {
+      if (!this.alive) return;
+      const tWrap = this.toolWrappers.get(toolName);
+      tWrap?._activatedSig?._fire();
+    }
+
+    notifyCustomToolEquipped(toolName, isEquipped) {
+      if (!this.alive) return;
+      const tWrap = this.toolWrappers.get(toolName);
+      if (!tWrap) return;
+      if (isEquipped) tWrap._equippedSig?._fire();
+      else tWrap._unequippedSig?._fire();
     }
 
     stepFrame(dt) {

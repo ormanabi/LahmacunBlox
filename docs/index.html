@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LahmacunBlox</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=7.0.0">
 </head>
 <body>
   <!-- 3D WebGL2 Sahnesi -->
@@ -605,8 +605,9 @@
 
         <div id="esc-pane-help" class="hidden">
           <div style="display:grid;gap:8px;font-size:13px">
-            <div class="esc-setting-row"><span>Hareket &amp; Zıplama</span><span><code>W A S D</code> + <code>Space</code></span></div>
-            <div class="esc-setting-row"><span>Araca Bin / NPC Konuş</span><span><code>E</code></span></div>
+            <div class="esc-setting-row"><span>Hareket, Zıplama &amp; Eğilme</span><span><code>W A S D</code> + <code>Space</code> + <code>C</code></span></div>
+            <div class="esc-setting-row"><span>Araca Bin / NPC / Fizik Kutusu Tut</span><span><code>E</code> (Sol Tık: Fırlat)</span></div>
+            <div class="esc-setting-row"><span>Source Taktik Fener</span><span><code>F</code></span></div>
             <div class="esc-setting-row"><span>Kamera &amp; Yakınlaştır</span><span><code>Sağ Tık</code> + <code>Tekerlek</code></span></div>
             <div class="esc-setting-row"><span>Shift-Lock</span><span><code>Shift</code></span></div>
             <div class="esc-setting-row"><span>Sohbet (3D Balon)</span><span><code>/</code> + <code>Enter</code></span></div>
@@ -654,6 +655,7 @@
         </div>
 
         <div class="studio-strip-right">
+          <button id="btn-top-toggle-gui" class="studio-btn" title="2D ScreenGui katmanını göster/gizle">👁️ GUI: Gizli</button>
           <button id="btn-toggle-ai-dock" class="studio-gemini-pill">✨ Gemini AI Sohbet</button>
           <button class="studio-btn" data-toggle-bgm>🔊</button>
           <button id="btn-studio-home" class="studio-btn">🏠 Ana Sayfa</button>
@@ -663,16 +665,20 @@
       <!-- GİRİŞ -->
       <div class="ribbon-pane" data-rib-pane="home">
         <button id="btn-studio-new" class="rib-tool"><span class="ic">📄</span><span>Yeni</span></button>
-        <button id="btn-studio-open" class="rib-tool"><span class="ic">📂</span><span>Aç (.rbxl)</span></button>
-        <button class="rib-tool active btn-studio-insert-rbxm"><span class="ic">🧩</span><span>+.rbxm</span></button>
+        <button id="btn-studio-open" class="rib-tool"><span class="ic">📂</span><span>Aç (.rbxl/.gma)</span></button>
+        <button class="rib-tool active btn-studio-insert-rbxm"><span class="ic">🧩</span><span>+.rbxm/.gma</span></button>
         <button id="btn-studio-save" class="rib-tool"><span class="ic">💾</span><span>Kaydet</span></button>
         <div class="rib-sep"></div>
-        <button class="rib-tool" data-gizmo-mode="select"><span class="ic">🖱️</span><span>Seç</span></button>
+        <button class="rib-tool" data-gizmo-mode="select" title="Shift+Tık ile çoklu seçim"><span class="ic">🖱️</span><span>Seç</span></button>
         <button class="rib-tool active" data-gizmo-mode="translate"><span class="ic">✥</span><span>Taşı</span></button>
         <button class="rib-tool" data-gizmo-mode="scale"><span class="ic">⤢</span><span>Boyut</span></button>
         <button class="rib-tool" data-gizmo-mode="rotate"><span class="ic">🔄</span><span>Döndür</span></button>
         <div class="rib-sep"></div>
-        <button id="btn-studio-dup" class="rib-tool"><span class="ic">📋</span><span>Çoğalt</span></button>
+        <button class="rib-tool btn-studio-group-trigger" title="Ctrl+G: Model olarak grupla"><span class="ic">📦</span><span>Grupla</span></button>
+        <button class="rib-tool btn-studio-ungroup-trigger" title="Ctrl+U: Grubu çöz"><span class="ic">🔓</span><span>Çöz</span></button>
+        <button class="rib-tool btn-studio-folder-trigger" title="Ctrl+Shift+G: Yeni Klasör"><span class="ic">📁</span><span>Klasör</span></button>
+        <div class="rib-sep"></div>
+        <button id="btn-studio-dup" class="rib-tool" title="Ctrl+D"><span class="ic">📋</span><span>Çoğalt</span></button>
         <button id="btn-studio-del" class="rib-tool"><span class="ic">🗑️</span><span>Sil</span></button>
         <button id="btn-studio-undo" class="rib-tool"><span class="ic">↩️</span><span>Geri</span></button>
         <button id="btn-studio-redo" class="rib-tool"><span class="ic">↪️</span><span>İleri</span></button>
@@ -689,6 +695,10 @@
         <button class="rib-tool" data-insert-shape="Wedge"><span class="ic">📐</span><span>Rampa</span></button>
         <button class="rib-tool" data-insert-shape="Cylinder"><span class="ic">🛢️</span><span>Silindir</span></button>
         <button class="rib-tool" data-insert-shape="Spawn"><span class="ic">💠</span><span>Spawn</span></button>
+        <div class="rib-sep"></div>
+        <button class="rib-tool btn-studio-group-trigger"><span class="ic">📦</span><span>Grupla (Ctrl+G)</span></button>
+        <button class="rib-tool btn-studio-ungroup-trigger"><span class="ic">🔓</span><span>Çöz (Ctrl+U)</span></button>
+        <button class="rib-tool btn-studio-folder-trigger"><span class="ic">📁</span><span>+ Klasör</span></button>
         <div class="rib-sep"></div>
         <select id="studio-snap-select" class="prop-select" style="width:105px;font-size:11px">
           <option value="0">Serbest</option>
@@ -970,48 +980,57 @@ return Config</pre>
     </div>
   </div>
 
-  <!-- ROBLOX TARZI UYGULAMA BAŞLATICI & KURULUM MODALI (WEB TARAYICILAR İÇİN) -->
+  <!-- ROBLOX TARZI UYGULAMA AÇMA İZNİ & KURULUM MODALI (WEB TARAYICILAR İÇİN) -->
   <div id="app-launcher-modal" class="modal-backdrop hidden">
-    <div class="esc-shell" style="width:500px;height:auto;padding:28px;gap:16px;align-items:center;text-align:center">
-      <div style="display:flex;width:100%;justify-content:flex-end">
+    <div class="esc-shell" style="width:520px;height:auto;padding:28px;gap:14px;align-items:center;text-align:center">
+      <div style="display:flex;width:100%;justify-content:space-between;align-items:center">
+        <span id="launcher-detect-badge" class="status-pill" style="font-size:11px">🔍 Masaüstü uygulaması kontrol ediliyor...</span>
         <button id="launcher-close-btn" class="btn" style="padding:4px 10px">✕</button>
       </div>
       <div class="gekky-logo-mark" style="width:62px;height:62px;font-size:30px;border-radius:16px"></div>
-      <div id="launcher-spinner-wrap" style="display:flex;flex-direction:column;align-items:center;gap:10px">
-        <div class="launcher-spinner"></div>
-        <h2 id="launcher-title" style="font-size:20px;font-weight:900">LahmacunBlox Başlatılıyor...</h2>
+      <div id="launcher-spinner-wrap" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%">
+        <h2 id="launcher-title" style="font-size:20px;font-weight:900">🔐 LahmacunBlox Uygulamasını Açma İzni</h2>
         <p id="launcher-sub" style="font-size:13px;color:var(--gb-muted);line-height:1.5">
-          Tarayıcının üst kısmında çıkan <strong>"LahmacunBlox adlı uygulamayı aç"</strong> iznini onayla.
+          Bu web sitesi bilgisayarındaki <strong>LahmacunBlox</strong> masaüstü uygulamasını başlatmak için izin istiyor.
         </p>
-        <button id="launcher-retry-proto-btn" class="btn btn-accent" style="margin-top:4px">🚀 Uygulamayı Tekrar Başlat</button>
+        <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:#cbd5e1;cursor:pointer">
+          <input id="launcher-remember-chk" type="checkbox" checked> LahmacunBlox bağlantılarını açmak için her zaman izin ver
+        </label>
+        <div style="display:flex;gap:8px;width:100%;justify-content:center;flex-wrap:wrap;margin-top:2px">
+          <button id="launcher-allow-open-btn" class="btn btn-play" style="padding:12px 22px;font-size:14px;font-weight:900;justify-content:center;flex:1;min-width:220px">
+            ✅ İzin Ver ve LahmacunBlox'u Aç
+          </button>
+          <button id="launcher-retry-proto-btn" class="btn btn-accent" style="padding:12px 16px;font-size:13px">🚀 Tekrar Dene</button>
+        </div>
       </div>
 
-      <div id="launcher-install-box" style="width:100%;background:var(--gb-card);border:1px solid var(--gb-border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;margin-top:4px">
-        <strong id="launcher-install-heading" style="font-size:14px;color:#f8fafc">LahmacunBlox henüz kurulu değil mi?</strong>
+      <div id="launcher-install-box" style="width:100%;background:var(--gb-card);border:1px solid var(--gb-border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:9px;margin-top:4px">
+        <strong id="launcher-install-heading" style="font-size:13.5px;color:#f8fafc">LahmacunBlox henüz bilgisayarında kurulu değil mi?</strong>
         <p id="launcher-install-desc" style="font-size:12px;color:var(--gb-muted);line-height:1.45">
-          Oyunları 3D olarak oynamak ve LahmacunStudio'yu kullanmak için resmi kurulum aracını indirip çalıştır:
+          3D oyunlara girmek ve PC'de LahmacunStudio kullanmak için resmi kurulum aracını indirip bir kez çalıştır:
         </p>
-        <a id="launcher-download-btn" href="downloads/LahmacunBloxInstaller.exe" download class="btn btn-play" style="justify-content:center;padding:12px 18px;font-size:14px;text-decoration:none;font-weight:900">
+        <a id="launcher-download-btn" href="downloads/LahmacunBloxInstaller.exe" download class="btn btn-accent" style="justify-content:center;padding:11px 18px;font-size:13.5px;text-decoration:none;font-weight:900">
           ⬇️ LahmacunBloxInstaller.exe İndir ve Kur
         </a>
-        <span style="font-size:11px;color:var(--gb-muted)">1. İndirilen kurulum dosyasını aç • 2. Otomatik kurulsun • 3. Tek tıkla oyna!</span>
+        <span style="font-size:11px;color:var(--gb-muted)">1. İndirilen kurulum aracını aç • 2. Otomatik kurulsun • 3. Siteden tek tıkla oyna!</span>
       </div>
     </div>
   </div>
 
-  <script src="js/three-bundle.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/online.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/textures.js"></script>
-  <script src="js/avatar.js"></script>
-  <script src="js/presets.js"></script>
-  <script src="js/rbx-import.js"></script>
-  <script src="js/luau-vm.js"></script>
-  <script src="js/music.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/studio.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/three-bundle.js?v=7.0.0"></script>
+  <script src="js/i18n.js?v=7.0.0"></script>
+  <script src="js/online.js?v=7.0.0"></script>
+  <script src="js/auth.js?v=7.0.0"></script>
+  <script src="js/audio.js?v=7.0.0"></script>
+  <script src="js/textures.js?v=7.0.0"></script>
+  <script src="js/avatar.js?v=7.0.0"></script>
+  <script src="js/presets.js?v=7.0.0"></script>
+  <script src="js/gma-import.js?v=7.0.0"></script>
+  <script src="js/rbx-import.js?v=7.0.0"></script>
+  <script src="js/luau-vm.js?v=7.0.0"></script>
+  <script src="js/music.js?v=7.0.0"></script>
+  <script src="js/engine.js?v=7.0.0"></script>
+  <script src="js/studio.js?v=7.0.0"></script>
+  <script src="js/app.js?v=7.0.0"></script>
 </body>
 </html>

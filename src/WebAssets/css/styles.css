@@ -1,19 +1,20 @@
 /* ==================== LAHMACUNBLOX v5.0 — SIFIR TAŞMA GARANTİLİ MODERN SOL İKON MENÜLÜ UYGULAMA & PRO GEMİNİ STUDIO IDE ==================== */
 :root {
-  --gb-bg: #111216;
-  --gb-surface: #191b21;
-  --gb-card: #23252d;
-  --gb-hover: #2d303b;
-  --gb-input: #14161b;
-  --gb-border: rgba(255, 255, 255, 0.09);
-  --gb-primary: #00b06f;
-  --gb-primary-hover: #10c983;
+  --gb-bg: #0c0e14;
+  --gb-surface: #151822;
+  --gb-card: #1e2230;
+  --gb-hover: #282e40;
+  --gb-input: #10131b;
+  --gb-border: rgba(255, 255, 255, 0.10);
+  --gb-primary: #00b875;
+  --gb-primary-hover: #12cf89;
   --gb-secondary: #38bdf8;
   --gb-gold: #fbbf24;
   --gb-danger: #f43f5e;
   --gb-text: #f8fafc;
-  --gb-muted: #9ca3af;
-  --gb-shadow: 0 16px 42px rgba(0, 0, 0, 0.52);
+  --gb-muted: #94a3b8;
+  --gb-shadow: 0 20px 50px rgba(0, 0, 0, 0.62);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
@@ -472,18 +473,20 @@ html, body {
 .rbx-tile-thumb {
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 12px;
+  border-radius: 14px;
   position: relative;
   overflow: hidden;
   border: 1px solid var(--gb-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.26s var(--ease-smooth), border-color 0.26s var(--ease-smooth), box-shadow 0.26s var(--ease-smooth);
 }
 .rbx-tile:hover .rbx-tile-thumb {
-  transform: translateY(-3px);
+  transform: translateY(-5px) scale(1.015);
   border-color: var(--gb-primary);
+  box-shadow: 0 14px 32px rgba(0, 184, 117, 0.25);
 }
 .rbx-tile-icon {
   font-size: 54px;
@@ -569,17 +572,19 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background 0.15s;
+  transition: background 0.2s var(--ease-smooth), transform 0.2s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth);
 }
-.btn:hover { background: var(--gb-hover); }
+.btn:hover { background: var(--gb-hover); transform: translateY(-1px); }
+.btn:active { transform: translateY(0px) scale(0.985); }
 
 .btn-play {
-  background: var(--gb-primary);
+  background: linear-gradient(135deg, #00b875, #059669);
   border: none;
   color: #ffffff;
   font-weight: 800;
+  box-shadow: 0 6px 18px rgba(0, 184, 117, 0.28);
 }
-.btn-play:hover { background: var(--gb-primary-hover); }
+.btn-play:hover { background: linear-gradient(135deg, #12cf89, #10b981); box-shadow: 0 8px 22px rgba(0, 184, 117, 0.42); }
 
 .btn-accent {
   background: linear-gradient(135deg, #0284c7, #2563eb);
@@ -740,9 +745,9 @@ body.studio-play-active #play-hud { top: 94px; height: calc(100% - 94px); }
 
 #custom-starter-gui-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
 .runtime-gui-elem {
-  position: absolute; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-  font-weight: 800; padding: 6px 10px; text-align: center; max-width: 96vw;
-  box-shadow: 0 8px 22px rgba(0,0,0,0.4);
+  position: absolute; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; padding: 4px 8px; text-align: center; max-width: 100vw;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.32);
   transform: none;
 }
 .runtime-gui-btn { pointer-events: auto; cursor: pointer; }

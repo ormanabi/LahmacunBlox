@@ -20,6 +20,11 @@
     { id: 'truss', cat: 'build', icon: '🪜', label: 'TrussPart (Merdiven)', make: () => [{ name: 'Truss', shape: 'Block', size: [2, 14, 2], color: '#64748b', material: 'Metal', behavior: 'Truss' }] },
     { id: 'glass_wall', cat: 'build', icon: '🪟', label: 'Cam Duvar', make: () => [{ name: 'GlassWall', shape: 'Block', size: [10, 8, 1], color: '#38bdf8', material: 'Glass', transparency: 0.45 }] },
     { id: 'neon_pillar', cat: 'build', icon: '✨', label: 'Neon Sütun', make: () => [{ name: 'NeonPillar', shape: 'Cylinder', size: [2.5, 14, 2.5], color: '#10b981', material: 'Neon', pointLight: true }] },
+    { id: 'src_dev_orange', cat: 'build', icon: '🟧', label: 'Source Dev (Turuncu)', make: () => [{ name: 'DevMeasureOrange', shape: 'Block', size: [8, 8, 8], color: '#ea580c', material: 'SourceDevOrange' }] },
+    { id: 'src_dev_grey', cat: 'build', icon: '⬜', label: 'Source Dev (Gri)', make: () => [{ name: 'DevMeasureGrey', shape: 'Block', size: [12, 1, 12], color: '#64748b', material: 'SourceDevGrey' }] },
+    { id: 'src_crate', cat: 'mech', icon: '📦', label: 'Fizik Kutusu [E Tut]', make: () => [{ name: 'PhysicsCrate', shape: 'Block', size: [3.2, 3.2, 3.2], color: '#b45309', material: 'Wood', anchored: false }] },
+    { id: 'crowbar_pad', cat: 'npc', icon: '🔧', label: 'Source Levye Giver', make: () => [{ name: 'CrowbarGiver', shape: 'Block', size: [4, 0.7, 4], color: '#dc2626', material: 'DiamondPlate', behavior: 'ToolGiver', params: { tool: 'crowbar' } }] },
+    { id: 'physgun_pad', cat: 'npc', icon: '🔫', label: 'Fizik Silahı Giver', make: () => [{ name: 'PhysgunGiver', shape: 'Block', size: [4, 0.7, 4], color: '#0284c7', material: 'Neon', behavior: 'ToolGiver', params: { tool: 'physgun' } }] },
 
     { id: 'spawn', cat: 'mech', icon: '💠', label: 'SpawnLocation', make: () => [{ name: 'SpawnLocation', shape: 'Block', size: [12, 1, 12], color: '#a3a2a5', behavior: 'SpawnLocation' }] },
     { id: 'vehicle', cat: 'mech', icon: '🚗', label: 'VehicleSeat (Araç)', make: () => [{ name: 'VehicleSeat', shape: 'Block', size: [5.5, 2.4, 9.5], color: '#ef4444', material: 'Metal', behavior: 'Vehicle', params: { maxSpeed: 58, turnSpeed: 2.3 } }] },
@@ -150,6 +155,11 @@ return GameConfig
       this.active = false;
       this.playtesting = false;
       this.selectedId = null;
+      this.selectedIds = new Set();
+      this.collapsedContainers = new Set();
+      this.multiSelectionHelpers = [];
+      this._gizmoDragStartPos = new Map();
+      this.ctrlHeld = false;
       this.toolMode = 'translate';
       this.terrainBrush = null;
       this.snapMove = 1.0;
@@ -193,8 +203,17 @@ return GameConfig
       this.isDraggingGizmo = false;
       this.gizmo.addEventListener('dragging-changed', (ev) => {
         this.isDraggingGizmo = ev.value;
-        if (ev.value) this.pushUndo();
-        else this._commitTransformFromMesh(true);
+        if (ev.value) {
+          this.pushUndo();
+          this._gizmoDragStartPos.clear();
+          for (const pid of this.selectedIds) {
+            const prt = this.engine.partRuntime.get(pid);
+            if (prt) this._gizmoDragStartPos.set(pid, prt.mesh.position.clone());
+          }
+        } else {
+          this._commitTransformFromMesh(true);
+          this._gizmoDragStartPos.clear();
+        }
       });
       this.gizmo.addEventListener('change', () => {
         if (this.isDraggingGizmo) this._commitTransformFromMesh(false);
@@ -240,6 +259,123 @@ return GameConfig
       if (!Array.isArray(wd.meta.starterGui)) wd.meta.starterGui = [];
       if (!Array.isArray(wd.scripts)) wd.scripts = [];
       if (!Array.isArray(wd.remotes)) wd.remotes = [];
+      if (!Array.isArray(wd.containers)) wd.containers = [];
+    }
+
+    // ==================== GRUP (MODEL Ctrl+G / Ctrl+U) VE KLASÖR (FOLDER) SİSTEMİ ====================
+    _getDescendantPartIdsOfContainer(containerId) {
+      const wd = this.engine.worldData;
+      if (!wd) return [];
+      const out = [];
+      const visit = (cid) => {
+        for (const p of (wd.parts || [])) {
+          if (p.parentId === cid) out.push(p.id);
+        }
+        for (const sub of (wd.containers || [])) {
+          if (sub.parentId === cid) visit(sub.id);
+        }
+      };
+      visit(containerId);
+      return out;
+    }
+
+    createFolderContainer(parentId = null) {
+      if (!this.engine.worldData) return;
+      this.pushUndo();
+      this.ensureDataModelArrays();
+      const wd = this.engine.worldData;
+      let targetParent = parentId;
+      if (!targetParent && String(this.selectedId || '').startsWith('cnt_')) {
+        targetParent = this.selectedId;
+      }
+      const count = wd.containers.filter(c => c.className === 'Folder').length + 1;
+      const fld = {
+        id: 'cnt_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+        name: count === 1 ? 'Folder' : `Folder${count}`,
+        className: 'Folder',
+        parentId: targetParent || null
+      };
+      wd.containers.push(fld);
+      for (const pid of this.selectedIds) {
+        const rt = this.engine.partRuntime.get(pid);
+        if (rt) rt.data.parentId = fld.id;
+      }
+      this.refreshExplorer();
+      this.selectPart(fld.id);
+      window.SFX?.click();
+      this.engine.toast(`📁 "${fld.name}" klasörü oluşturuldu!`);
+    }
+
+    groupSelectedIntoModel() {
+      if (!this.engine.worldData) return;
+      const partIds = [...this.selectedIds].filter(id => this.engine.partRuntime.has(id));
+      if (partIds.length === 0) {
+        this.engine.toast('Gruplamak için önce parçaları seçin (Shift+Tık ile çoklu seçim yapabilirsiniz)!');
+        return;
+      }
+      this.pushUndo();
+      this.ensureDataModelArrays();
+      const wd = this.engine.worldData;
+      const firstPart = this.engine.partRuntime.get(partIds[0])?.data;
+      const commonParent = firstPart?.parentId || null;
+      const mdlCount = wd.containers.filter(c => c.className === 'Model').length + 1;
+      const mdl = {
+        id: 'cnt_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+        name: mdlCount === 1 ? 'Model' : `Model_${mdlCount}`,
+        className: 'Model',
+        parentId: commonParent
+      };
+      wd.containers.push(mdl);
+      for (const pid of partIds) {
+        const rt = this.engine.partRuntime.get(pid);
+        if (rt) rt.data.parentId = mdl.id;
+      }
+      this.refreshExplorer();
+      this.selectPart(mdl.id);
+      window.SFX?.buy();
+      this.engine.toast(`📦 ${partIds.length} parça "${mdl.name}" içinde gruplandı! (Ctrl+U ile çözebilirsiniz)`);
+    }
+
+    ungroupSelectedModel() {
+      if (!this.engine.worldData) return;
+      this.ensureDataModelArrays();
+      const wd = this.engine.worldData;
+      let targetContainer = null;
+      if (String(this.selectedId || '').startsWith('cnt_')) {
+        targetContainer = wd.containers.find(c => c.id === this.selectedId);
+      } else {
+        const firstPid = [...this.selectedIds][0];
+        const rt = firstPid ? this.engine.partRuntime.get(firstPid) : null;
+        if (rt?.data?.parentId) {
+          targetContainer = wd.containers.find(c => c.id === rt.data.parentId);
+        }
+      }
+      if (!targetContainer) {
+        this.engine.toast('Grubunu çözmek için bir Model veya Klasör seçin!');
+        return;
+      }
+      this.pushUndo();
+      const upperParent = targetContainer.parentId || null;
+      const promotedIds = [];
+      for (const p of wd.parts) {
+        if (p.parentId === targetContainer.id) {
+          p.parentId = upperParent;
+          promotedIds.push(p.id);
+        }
+      }
+      for (const sub of wd.containers) {
+        if (sub.parentId === targetContainer.id) sub.parentId = upperParent;
+      }
+      wd.containers = wd.containers.filter(c => c.id !== targetContainer.id);
+      this.refreshExplorer();
+      if (promotedIds.length > 0) {
+        this.selectedIds = new Set(promotedIds);
+        this.selectPart(promotedIds[0], false, true);
+      } else {
+        this.selectPart('__workspace__');
+      }
+      window.SFX?.click();
+      this.engine.toast(`🔓 "${targetContainer.name}" grubu çözüldü!`);
     }
 
     ensureStarterGuiArray() {
@@ -368,8 +504,18 @@ return GameConfig
       window.SFX?.click();
     }
 
+    _syncGuiToggleBtnLabel() {
+      const topBtn = document.getElementById('btn-top-toggle-gui');
+      if (topBtn) {
+        const cnt = (this.engine.worldData?.meta?.starterGui || []).length;
+        topBtn.textContent = this.guiEditOverlayVisible ? `👁️ GUI: Açık (${cnt})` : `👁️ GUI: Gizli (${cnt})`;
+        topBtn.classList.toggle('active', this.guiEditOverlayVisible);
+      }
+    }
+
     renderGuiStudioCanvas() {
       const layer = document.getElementById('studio-gui-canvas');
+      this._syncGuiToggleBtnLabel();
       if (!layer) return;
       if (!this.active || this.playtesting || !this.guiEditOverlayVisible) {
         layer.classList.add('hidden');
@@ -383,6 +529,7 @@ return GameConfig
 
       list.forEach(item => {
         if (item.visible === false) return;
+        const isContainerOnly = item.type === 'Frame' || item.rbxClass === 'ImageLabel' || item.rbxClass === 'ScrollingFrame';
         const el = document.createElement('div');
         el.className = 'studio-gui-widget' + (this.selectedId === item.id ? ' selected' : '');
         if (item.udimPos) {
@@ -402,11 +549,27 @@ return GameConfig
         if (Array.isArray(item.anchorPoint) && (item.anchorPoint[0] || item.anchorPoint[1])) {
           el.style.transform = `translate(${-(item.anchorPoint[0] || 0) * 100}%, ${-(item.anchorPoint[1] || 0) * 100}%)`;
         }
-        el.style.background = item.bg || '#1e293b';
+        const isTransBg = item.bg === 'transparent' || (item.bgTrans !== undefined && item.bgTrans >= 0.98);
+        el.style.background = isTransBg ? 'transparent' : (item.bg || 'rgba(15, 23, 42, 0.85)');
         el.style.color = item.color || '#ffffff';
-        el.style.border = `2px solid ${item.borderColor || '#3b82f6'}`;
+        const bw = item.borderWidth !== undefined ? Number(item.borderWidth) : (isTransBg ? 0 : 2);
+        el.style.border = bw > 0 ? `${bw}px solid ${item.borderColor || '#3b82f6'}` : (isTransBg ? '1px dashed rgba(148,163,184,0.18)' : 'none');
+        if (isTransBg && bw === 0) el.style.boxShadow = 'none';
+        if (item.clips) el.style.overflow = 'hidden';
+        if (item.borderRadius !== undefined) el.style.borderRadius = `${item.borderRadius}px`;
         el.style.fontSize = (item.fontSize || 13) + 'px';
-        el.textContent = item.text || (item.type === 'Frame' ? item.name : '');
+        if (isContainerOnly && !item.text) el.style.padding = '0';
+
+        if (item.imageAssetId && window.BloxTextures?.resolveRbxAssetUrl) {
+          window.BloxTextures.resolveRbxAssetUrl(item.imageAssetId, (url) => {
+            el.style.backgroundImage = `url("${url}")`;
+            el.style.backgroundSize = 'contain';
+            el.style.backgroundRepeat = 'no-repeat';
+            el.style.backgroundPosition = 'center';
+          });
+        }
+        // NEVER print item.name inside empty Frames or ImageLabels!
+        el.textContent = (item.text || '').replace(/<[^>]+>/g, '');
         domById.set(item.id, el);
 
         el.onmousedown = (ev) => {
@@ -1014,6 +1177,13 @@ return GameConfig
         this.guiEditOverlayVisible = !this.guiEditOverlayVisible;
         this.renderGuiStudioCanvas();
       });
+      document.getElementById('btn-top-toggle-gui')?.addEventListener('click', () => {
+        this.guiEditOverlayVisible = !this.guiEditOverlayVisible;
+        this.renderGuiStudioCanvas();
+      });
+      document.querySelectorAll('.btn-studio-group-trigger').forEach(b => b.addEventListener('click', () => this.groupSelectedIntoModel()));
+      document.querySelectorAll('.btn-studio-ungroup-trigger').forEach(b => b.addEventListener('click', () => this.ungroupSelectedModel()));
+      document.querySelectorAll('.btn-studio-folder-trigger').forEach(b => b.addEventListener('click', () => this.createFolderContainer()));
 
       document.getElementById('btn-ter-gen')?.addEventListener('click', () => {
         this.generateTerrain(document.getElementById('ter-biome-select')?.value || 'grass');
@@ -1436,9 +1606,9 @@ return GameConfig
         if (hits.length > 0) {
           let obj = hits[0].object;
           while (obj && !obj.userData.partId) obj = obj.parent;
-          if (obj?.userData?.partId) { this.selectPart(obj.userData.partId); return; }
+          if (obj?.userData?.partId) { this.selectPart(obj.userData.partId, e.shiftKey); return; }
         }
-        this.selectPart('__workspace__');
+        if (!e.shiftKey) this.selectPart('__workspace__');
       });
 
       window.addEventListener('mousemove', (e) => {
@@ -1454,33 +1624,57 @@ return GameConfig
         this.camPos.addScaledVector(this._getCamForward(), e.deltaY < 0 ? 6.0 : -6.0);
       }, { passive: true });
 
+      window.addEventListener('keyup', (e) => {
+        if (!e.ctrlKey && !e.metaKey) this.ctrlHeld = false;
+      });
+      window.addEventListener('blur', () => { this.ctrlHeld = false; });
+
       window.addEventListener('keydown', (e) => {
+        this.ctrlHeld = !!(e.ctrlKey || e.metaKey);
         if (!this.active) return;
         const typing = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
         if (e.code === 'F5') { e.preventDefault(); if (e.shiftKey || this.playtesting) this.stopPlaytest(); else this.startPlaytest(false); return; }
         if (e.code === 'F6' && !this.playtesting) { e.preventDefault(); this.startPlaytest(true); return; }
         if (this.playtesting || typing || this.activeDocTab !== '__scene__') return;
 
-        if (e.ctrlKey && e.code === 'KeyZ') { e.preventDefault(); this.undo(); }
-        else if (e.ctrlKey && e.code === 'KeyY') { e.preventDefault(); this.redo(); }
-        else if (e.ctrlKey && e.code === 'KeyD') { e.preventDefault(); this.duplicateSelected(); }
-        else if (e.ctrlKey && e.code === 'KeyC') {
-          const rt = this.selectedId ? this.engine.partRuntime.get(this.selectedId) : null;
-          if (rt) this.clipboardPart = JSON.parse(JSON.stringify(rt.data));
-        } else if (e.ctrlKey && e.code === 'KeyV') {
-          if (this.clipboardPart) {
+        if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); this.engine._clearMovementKeys?.(); this.undo(); }
+        else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') { e.preventDefault(); this.engine._clearMovementKeys?.(); this.redo(); }
+        else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyD') { e.preventDefault(); this.engine._clearMovementKeys?.(); this.duplicateSelected(); }
+        else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyG') { e.preventDefault(); this.engine._clearMovementKeys?.(); this.createFolderContainer(); }
+        else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyG') { e.preventDefault(); this.engine._clearMovementKeys?.(); this.groupSelectedIntoModel(); }
+        else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyU') { e.preventDefault(); this.engine._clearMovementKeys?.(); this.ungroupSelectedModel(); }
+        else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyA') {
+          e.preventDefault();
+          this.engine._clearMovementKeys?.();
+          const allIds = (this.engine.worldData?.parts || []).filter(p => !p.locked).map(p => p.id);
+          if (allIds.length > 0) {
+            this.selectedIds = new Set(allIds);
+            this.selectPart(allIds[0], false, true);
+            this.engine.toast(`✨ ${allIds.length} parça seçildi!`);
+          }
+        }
+        else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyC') {
+          this.engine._clearMovementKeys?.();
+          const ids = [...this.selectedIds].filter(id => this.engine.partRuntime.has(id));
+          this.clipboardPart = ids.map(id => JSON.parse(JSON.stringify(this.engine.partRuntime.get(id).data)));
+        } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyV') {
+          this.engine._clearMovementKeys?.();
+          if (Array.isArray(this.clipboardPart) && this.clipboardPart.length > 0) {
+            const clones = this.clipboardPart.map(p => { const c = JSON.parse(JSON.stringify(p)); delete c.id; return c; });
+            this.spawnPrefabList(clones);
+          } else if (this.clipboardPart) {
             const clone = JSON.parse(JSON.stringify(this.clipboardPart));
             delete clone.id;
             this.spawnPrefabList([clone]);
           }
         }
-        else if (e.ctrlKey && e.code === 'KeyS') { e.preventDefault(); this.saveProject(); }
-        else if (e.code === 'Delete' || e.code === 'Backspace') { e.preventDefault(); this.deleteSelected(); }
-        else if (e.code === 'KeyF') { this.focusSelected(); }
-        else if (e.code === 'Digit1') { this.setToolMode('select'); }
-        else if (e.code === 'Digit2') { this.setToolMode('translate'); }
-        else if (e.code === 'Digit3') { this.setToolMode('rotate'); }
-        else if (e.code === 'Digit4') { this.setToolMode('scale'); }
+        else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); this.engine._clearMovementKeys?.(); this.saveProject(); }
+        else if (!e.ctrlKey && !e.metaKey && (e.code === 'Delete' || e.code === 'Backspace')) { e.preventDefault(); this.deleteSelected(); }
+        else if (!e.ctrlKey && !e.metaKey && e.code === 'KeyF') { this.focusSelected(); }
+        else if (!e.ctrlKey && !e.metaKey && e.code === 'Digit1') { this.setToolMode('select'); }
+        else if (!e.ctrlKey && !e.metaKey && e.code === 'Digit2') { this.setToolMode('translate'); }
+        else if (!e.ctrlKey && !e.metaKey && e.code === 'Digit3') { this.setToolMode('rotate'); }
+        else if (!e.ctrlKey && !e.metaKey && e.code === 'Digit4') { this.setToolMode('scale'); }
       });
     }
 
@@ -1505,7 +1699,11 @@ return GameConfig
 
       this.engine.loadWorld(worldJson, 'studio_edit');
       this.ensureDataModelArrays();
-      this.guiEditOverlayVisible = this.engine.worldData.meta.starterGui.length > 0;
+      // Keep 3D viewport unobstructed on world open; user can toggle ScreenGui overlay anytime!
+      this.guiEditOverlayVisible = false;
+      this.selectedIds.clear();
+      this.collapsedContainers.clear();
+      this._clearMultiSelectionBoxes();
       this.gridHelper.visible = true;
       this.gizmo.enabled = true;
 
@@ -1532,6 +1730,7 @@ return GameConfig
       if (this.playtesting) this.stopPlaytest();
       if ((window.__BOOT_CONFIG__ || {}).mode !== 'studio') document.title = 'LahmacunBlox';
       this.active = false;
+      this._clearMultiSelectionBoxes();
       this.gizmo.detach(); this.gizmo.visible = false; this.gizmo.enabled = false;
       this.gridHelper.visible = false; this.selectionBox.visible = false;
       this.engine.customFrameHook = null;
@@ -1542,7 +1741,7 @@ return GameConfig
     _updateStudioFrame(dt) {
       if (this.playtesting || this.activeDocTab !== '__scene__') return;
       const typing = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
-      if (!typing) {
+      if (!typing && !this.ctrlHeld && !this.engine.keys['ControlLeft'] && !this.engine.keys['ControlRight']) {
         const fast = this.engine.keys['ShiftLeft'] || this.engine.keys['ShiftRight'] ? 2.4 : 1.0;
         const speed = 38 * fast * dt;
         const fwd = this._getCamForward();
@@ -1557,6 +1756,7 @@ return GameConfig
       this.engine.camera.position.copy(this.camPos);
       this.engine.camera.lookAt(this.camPos.clone().add(this._getCamForward()));
       if (this.selectionBox.visible) this.selectionBox.update();
+      for (const h of this.multiSelectionHelpers) h.update();
     }
 
     setToolMode(mode) {
@@ -1626,21 +1826,61 @@ return GameConfig
     }
 
     duplicateSelected() {
-      const rt = this.selectedId ? this.engine.partRuntime.get(this.selectedId) : null;
-      if (!rt) return;
+      const partIds = [...this.selectedIds].filter(id => this.engine.partRuntime.has(id));
+      if (partIds.length === 0) {
+        const single = this.selectedId ? this.engine.partRuntime.get(this.selectedId) : null;
+        if (single) partIds.push(single.data.id);
+      }
+      if (partIds.length === 0) return;
       this.pushUndo();
-      const copy = JSON.parse(JSON.stringify(rt.data));
-      copy.id = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 999);
-      copy.position[1] += copy.size[1];
-      this.engine.worldData.parts.push(copy);
-      this.engine.addPartToScene(copy);
+      const newIds = [];
+      for (const pid of partIds) {
+        const rt = this.engine.partRuntime.get(pid);
+        if (!rt) continue;
+        const copy = JSON.parse(JSON.stringify(rt.data));
+        copy.id = 'p_' + Date.now() + '_' + Math.floor(Math.random() * 99999);
+        copy.position[1] += Math.max(0.5, copy.size[1]);
+        this.engine.worldData.parts.push(copy);
+        this.engine.addPartToScene(copy);
+        newIds.push(copy.id);
+      }
       this.refreshExplorer();
-      this.selectPart(copy.id);
+      if (newIds.length > 0) {
+        this.selectedIds = new Set(newIds);
+        this.selectPart(newIds[0], false, true);
+      }
       window.SFX?.click();
     }
 
     deleteSelected() {
       const sid = String(this.selectedId || '');
+      if (sid.startsWith('cnt_')) {
+        this.pushUndo();
+        const descPartIds = this._getDescendantPartIdsOfContainer(sid);
+        for (const pid of descPartIds) {
+          this.openScriptTabs.delete('part:' + pid);
+          this.engine.removePart(pid);
+        }
+        const toDrop = new Set([sid]);
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const c of (this.engine.worldData.containers || [])) {
+            if (c.parentId && toDrop.has(c.parentId) && !toDrop.has(c.id)) {
+              toDrop.add(c.id);
+              changed = true;
+            }
+          }
+        }
+        this.engine.worldData.containers = (this.engine.worldData.containers || []).filter(c => !toDrop.has(c.id));
+        this.selectedIds.clear();
+        this._clearMultiSelectionBoxes();
+        this.gizmo.detach(); this.gizmo.visible = false; this.selectionBox.visible = false;
+        this.selectedId = '__workspace__';
+        this.refreshExplorer(); this.renderProperties(); this.renderDocTabs();
+        window.SFX?.oof();
+        return;
+      }
       if (sid.startsWith('scr_')) {
         this.pushUndo();
         this.openScriptTabs.delete('scr:' + sid);
@@ -1671,53 +1911,124 @@ return GameConfig
         window.SFX?.oof();
         return;
       }
-      const rt = this.selectedId ? this.engine.partRuntime.get(this.selectedId) : null;
-      if (!rt) return;
+      const partIds = [...this.selectedIds].filter(id => this.engine.partRuntime.has(id));
+      if (partIds.length === 0 && this.engine.partRuntime.has(sid)) partIds.push(sid);
+      if (partIds.length === 0) return;
       this.pushUndo();
-      this.openScriptTabs.delete('part:' + this.selectedId);
       this.gizmo.detach(); this.gizmo.visible = false; this.selectionBox.visible = false;
-      this.engine.removePart(this.selectedId);
+      this._clearMultiSelectionBoxes();
+      for (const pid of partIds) {
+        this.openScriptTabs.delete('part:' + pid);
+        this.engine.removePart(pid);
+      }
+      this.selectedIds.clear();
       this.selectedId = '__workspace__';
       this.refreshExplorer(); this.renderProperties(); this.renderDocTabs();
       window.SFX?.oof();
     }
 
     focusSelected() {
-      const rt = this.selectedId ? this.engine.partRuntime.get(this.selectedId) : null;
+      const pid = this.engine.partRuntime.has(this.selectedId) ? this.selectedId : [...this.selectedIds][0];
+      const rt = pid ? this.engine.partRuntime.get(pid) : null;
       if (!rt) return;
       const dist = Math.max(12, Math.hypot(...rt.data.size) * 1.6);
       this.camPos.copy(rt.mesh.position).addScaledVector(this._getCamForward(), -dist);
     }
 
-    selectPart(id) {
-      this.selectedId = id;
+    _clearMultiSelectionBoxes() {
+      for (const h of this.multiSelectionHelpers) this.engine.scene.remove(h);
+      this.multiSelectionHelpers = [];
+    }
+
+    _rebuildMultiSelectionBoxes(primaryId) {
+      this._clearMultiSelectionBoxes();
+      for (const pid of this.selectedIds) {
+        if (pid === primaryId) continue;
+        const rt = this.engine.partRuntime.get(pid);
+        if (rt) {
+          const bh = new THREE.BoxHelper(rt.mesh, 0x34d399);
+          this.engine.scene.add(bh);
+          this.multiSelectionHelpers.push(bh);
+        }
+      }
+    }
+
+    selectPart(id, additive = false, preserveSet = false) {
       const sid = String(id || '');
-      const rt = sid && !sid.startsWith('__') && !sid.startsWith('gui_') && !sid.startsWith('scr_') && !sid.startsWith('rem_')
-        ? this.engine.partRuntime.get(sid) : null;
+      const isPart = sid && this.engine.partRuntime.has(sid);
+
+      if (additive && isPart) {
+        if (this.selectedIds.has(sid)) {
+          this.selectedIds.delete(sid);
+          const nextPrimary = [...this.selectedIds][0] || '__workspace__';
+          this.selectedId = nextPrimary;
+        } else {
+          this.selectedIds.add(sid);
+          this.selectedId = sid;
+        }
+      } else if (sid.startsWith('cnt_')) {
+        this.selectedId = sid;
+        const desc = this._getDescendantPartIdsOfContainer(sid);
+        this.selectedIds = new Set(desc);
+      } else {
+        this.selectedId = sid;
+        if (!preserveSet) {
+          this.selectedIds = isPart ? new Set([sid]) : new Set();
+        }
+      }
+
+      const primaryPartId = this.engine.partRuntime.has(this.selectedId) ? this.selectedId : [...this.selectedIds][0];
+      const rt = primaryPartId ? this.engine.partRuntime.get(primaryPartId) : null;
+
       if (rt) {
         this.selectionBox.setFromObject(rt.mesh);
         this.selectionBox.visible = true;
+        this._rebuildMultiSelectionBoxes(primaryPartId);
         if (this.toolMode !== 'select' && !this.terrainBrush) {
           this.gizmo.setMode(this.toolMode); this.gizmo.attach(rt.mesh); this.gizmo.visible = true;
         } else { this.gizmo.detach(); this.gizmo.visible = false; }
       } else {
+        this._clearMultiSelectionBoxes();
         this.selectionBox.visible = false; this.gizmo.detach(); this.gizmo.visible = false;
       }
+
       if (sid.startsWith('gui_') || sid === '__startergui__') {
         this.guiEditOverlayVisible = true;
       }
       this.renderGuiStudioCanvas();
-      document.querySelectorAll('#explorer-list .explorer-item').forEach(el => el.classList.toggle('selected', el.dataset.id === this.selectedId));
+      document.querySelectorAll('#explorer-list .explorer-item').forEach(el => {
+        const eid = el.dataset.id;
+        el.classList.toggle('selected', eid === this.selectedId || this.selectedIds.has(eid));
+      });
       this.renderProperties();
     }
 
     _commitTransformFromMesh(rebuildTexture) {
-      const rt = this.selectedId ? this.engine.partRuntime.get(this.selectedId) : null;
+      const primaryPartId = this.engine.partRuntime.has(this.selectedId) ? this.selectedId : [...this.selectedIds][0];
+      const rt = primaryPartId ? this.engine.partRuntime.get(primaryPartId) : null;
       if (!rt) return;
       const r2 = (v) => Math.round(v * 100) / 100;
+
+      const primaryStart = this._gizmoDragStartPos.get(primaryPartId);
+      if (primaryStart && this.toolMode === 'translate' && this.selectedIds.size > 1) {
+        const dx = rt.mesh.position.x - primaryStart.x;
+        const dy = rt.mesh.position.y - primaryStart.y;
+        const dz = rt.mesh.position.z - primaryStart.z;
+        for (const pid of this.selectedIds) {
+          if (pid === primaryPartId) continue;
+          const prt = this.engine.partRuntime.get(pid);
+          const pStart = this._gizmoDragStartPos.get(pid);
+          if (prt && pStart) {
+            prt.mesh.position.set(r2(pStart.x + dx), r2(pStart.y + dy), r2(pStart.z + dz));
+            prt.data.position = [prt.mesh.position.x, prt.mesh.position.y, prt.mesh.position.z];
+            prt.basePos.copy(prt.mesh.position);
+          }
+        }
+      }
+
       rt.data.position = [r2(rt.mesh.position.x), r2(rt.mesh.position.y), r2(rt.mesh.position.z)];
       rt.data.rotation = [r2(THREE.MathUtils.radToDeg(rt.mesh.rotation.x)), r2(THREE.MathUtils.radToDeg(rt.mesh.rotation.y)), r2(THREE.MathUtils.radToDeg(rt.mesh.rotation.z))];
-      if (rt.data.behavior !== 'Vehicle') {
+      if (rt.data.behavior !== 'Vehicle' && rt.data.shape !== 'CustomVerts') {
         rt.data.size = [Math.max(0.2, r2(rt.mesh.scale.x)), Math.max(0.2, r2(rt.mesh.scale.y)), Math.max(0.2, r2(rt.mesh.scale.z))];
         rt.mesh.scale.fromArray(rt.data.size);
       }
@@ -1725,6 +2036,7 @@ return GameConfig
         const newMesh = this.engine.rebuildPartMesh(rt.data.id);
         if (newMesh && this.toolMode !== 'select') this.gizmo.attach(newMesh);
         if (newMesh) this.selectionBox.setFromObject(newMesh);
+        this._rebuildMultiSelectionBoxes(primaryPartId);
       }
       this.renderProperties();
     }
@@ -1769,23 +2081,68 @@ return GameConfig
         list.appendChild(row);
       };
 
-      // 1. Workspace
+      // 1. Workspace (with collapsible Folder & Model hierarchy + Shift+Click Multi-Selection!)
       const wsScripts = scripts.filter(s => s.parentService === 'Workspace');
+      const containers = this.engine.worldData.containers || [];
+      const containerIdSet = new Set(containers.map(c => c.id));
+
       addServiceHeader('__workspace__', '🌍', 'Workspace', `(${this.engine.worldData.parts.length})`, () => {
-        this.spawnPrefabList([{ name: 'Part', shape: 'Block', size: [4, 1.2, 2], color: '#a3a2a5', material: 'Plastic' }]);
+        this.createFolderContainer(null);
       });
-      for (const p of this.engine.worldData.parts) {
-        if (q && !p.name.toLowerCase().includes(q) && !p.behavior.toLowerCase().includes(q)) continue;
+
+      const renderPartRow = (p, depth = 1) => {
+        if (q && !p.name.toLowerCase().includes(q) && !(p.behavior || '').toLowerCase().includes(q)) return;
         const row = document.createElement('div');
-        row.className = 'explorer-item child-row' + (this.selectedId === p.id ? ' selected' : '');
+        const isSel = this.selectedId === p.id || this.selectedIds.has(p.id);
+        row.className = 'explorer-item child-row' + (isSel ? ' selected' : '');
         row.dataset.id = p.id;
         const hasScript = p.script && p.script.trim();
         const badge = p.behavior === 'SpawnLocation' ? '💠' : hasScript ? '📜' : p.behavior === 'Vehicle' ? '🚗' : p.behavior !== 'Normal' ? '⚡' : '🧱';
-        row.innerHTML = `<span style="padding-left:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${badge} ${escHtml(p.name)} ${p.locked ? '🔒' : ''}</span><span style="opacity:0.55;font-size:10px">${escHtml(p.behavior === 'SpawnLocation' ? 'SpawnLocation' : p.rbxClass || 'Part')}</span>`;
-        row.onclick = () => this.selectPart(p.id);
+        const padLeft = 10 + depth * 12;
+        row.innerHTML = `<span style="padding-left:${padLeft}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${badge} ${escHtml(p.name)} ${p.locked ? '🔒' : ''}</span><span style="opacity:0.55;font-size:10px">${escHtml(p.behavior === 'SpawnLocation' ? 'SpawnLocation' : p.rbxClass || 'Part')}</span>`;
+        row.onclick = (ev) => this.selectPart(p.id, ev.shiftKey);
         row.ondblclick = () => { this.selectPart(p.id); if (hasScript) this.openScriptEditor(p.id); else this.focusSelected(); };
         list.appendChild(row);
-      }
+      };
+
+      const renderContainerSubtree = (cnt, depth = 1) => {
+        const isCollapsed = !q && this.collapsedContainers.has(cnt.id);
+        const childContainers = containers.filter(c => c.parentId === cnt.id);
+        const childParts = this.engine.worldData.parts.filter(p => p.parentId === cnt.id);
+        if (q && !cnt.name.toLowerCase().includes(q) && childParts.every(p => !p.name.toLowerCase().includes(q)) && childContainers.length === 0) {
+          return;
+        }
+        const row = document.createElement('div');
+        row.className = 'explorer-item child-row' + (this.selectedId === cnt.id ? ' selected' : '');
+        row.dataset.id = cnt.id;
+        const padLeft = 8 + depth * 12;
+        const arrow = (childContainers.length || childParts.length) ? (isCollapsed ? '▸' : '▾') : '•';
+        const ic = cnt.className === 'Folder' ? '📁' : '📦';
+        row.innerHTML = `<span style="padding-left:${padLeft}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="exp-arrow" style="display:inline-block;width:12px;cursor:pointer">${arrow}</span>${ic} <strong>${escHtml(cnt.name)}</strong> <small style="opacity:0.55">(${childParts.length})</small></span><span style="opacity:0.55;font-size:10px">${escHtml(cnt.className)}</span>`;
+        row.onclick = (ev) => {
+          if (ev.target.classList.contains('exp-arrow')) {
+            ev.stopPropagation();
+            if (this.collapsedContainers.has(cnt.id)) this.collapsedContainers.delete(cnt.id);
+            else this.collapsedContainers.add(cnt.id);
+            this.refreshExplorer();
+            return;
+          }
+          this.selectPart(cnt.id, ev.shiftKey);
+        };
+        row.ondblclick = () => {
+          this.selectPart(cnt.id);
+          this.focusSelected();
+        };
+        list.appendChild(row);
+
+        if (!isCollapsed) {
+          childContainers.forEach(sub => renderContainerSubtree(sub, depth + 1));
+          childParts.forEach(p => renderPartRow(p, depth + 1));
+        }
+      };
+
+      containers.filter(c => !c.parentId || !containerIdSet.has(c.parentId)).forEach(c => renderContainerSubtree(c, 1));
+      this.engine.worldData.parts.filter(p => !p.parentId || !containerIdSet.has(p.parentId)).forEach(p => renderPartRow(p, 1));
       wsScripts.forEach(addScriptRow);
 
       // 2. Players & StarterPlayerScripts (LocalScript!)
@@ -2036,14 +2393,46 @@ return GameConfig
         return;
       }
 
-      const rt = this.selectedId ? this.engine.partRuntime.get(this.selectedId) : null;
-      if (!rt) { box.innerHTML = `<div style="color:#64748b;font-size:11px;padding:10px;text-align:center">Bir nesne seçin.</div>`; return; }
+      if (sid.startsWith('cnt_')) {
+        const cnt = (this.engine.worldData.containers || []).find(c => c.id === sid);
+        if (!cnt) return;
+        const descCount = this._getDescendantPartIdsOfContainer(cnt.id).length;
+        box.innerHTML = `
+          <div style="font-weight:800;color:#38bdf8;margin-bottom:6px">${cnt.className === 'Folder' ? '📁 Folder' : '📦 Model'} (${descCount} Parça)</div>
+          <div class="prop-row"><label>Name</label><input id="cnt-name" class="prop-input" value="${escHtml(cnt.name)}"></div>
+          <div class="prop-row"><label>Class</label>
+            <select id="cnt-cls" class="prop-select">
+              <option value="Model" ${cnt.className === 'Model' ? 'selected' : ''}>📦 Model</option>
+              <option value="Folder" ${cnt.className === 'Folder' ? 'selected' : ''}>📁 Folder</option>
+            </select>
+          </div>
+          <button id="cnt-add-sub" class="btn btn-accent" style="width:100%;justify-content:center;margin-top:6px">📁 + Alt Klasör Ekle</button>
+          <button id="cnt-ungroup" class="btn btn-play" style="width:100%;justify-content:center;margin-top:5px">🔓 Grubu Çöz (Ctrl+U)</button>
+          <button id="cnt-del" class="btn btn-danger" style="width:100%;justify-content:center;margin-top:5px">🗑️ İçindekilerle Sil</button>
+        `;
+        box.querySelector('#cnt-name').onchange = (e) => { cnt.name = e.target.value || cnt.className; this.refreshExplorer(); };
+        box.querySelector('#cnt-cls').onchange = (e) => { cnt.className = e.target.value; this.refreshExplorer(); this.renderProperties(); };
+        box.querySelector('#cnt-add-sub').onclick = () => this.createFolderContainer(cnt.id);
+        box.querySelector('#cnt-ungroup').onclick = () => this.ungroupSelectedModel();
+        box.querySelector('#cnt-del').onclick = () => this.deleteSelected();
+        return;
+      }
+
+      const primaryPid = this.engine.partRuntime.has(this.selectedId) ? this.selectedId : [...this.selectedIds][0];
+      const rt = primaryPid ? this.engine.partRuntime.get(primaryPid) : null;
+      if (!rt) { box.innerHTML = `<div style="color:#64748b;font-size:11px;padding:10px;text-align:center">Bir nesne seçin (Shift+Tık ile çoklu seçim yapabilirsiniz).</div>`; return; }
 
       const d = rt.data;
       const swatches = QUICK_COLORS.map(c => `<div class="color-swatch" data-qcol="${c}" style="background:${c}"></div>`).join('');
       const hasScript = d.script && d.script.trim().length > 0;
+      const multiCount = this.selectedIds.size;
 
       box.innerHTML = `
+        ${multiCount > 1 ? `
+        <div style="background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);border-radius:8px;padding:6px 8px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;font-size:11px">
+          <strong>✨ ${multiCount} Parça Seçili</strong>
+          <button id="btn-prop-group" class="btn btn-play" style="padding:3px 8px;font-size:10.5px">📦 Grupla (Ctrl+G)</button>
+        </div>` : ''}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:5px">
           <button id="btn-open-script" class="btn ${hasScript ? 'btn-play' : 'btn-accent'}" style="justify-content:center;font-size:11px;padding:5px">
             📜 ${hasScript ? 'Script Düzenle' : '+ Script'}
@@ -2055,16 +2444,17 @@ return GameConfig
         <div class="prop-row"><label>Name</label><input id="pr-name" class="prop-input" value="${escHtml(d.name)}"></div>
         <div class="prop-row"><label>Shape</label>
           <select id="pr-shape" class="prop-select">
-            ${['Block', 'Sphere', 'Cylinder', 'Wedge'].map(s => `<option value="${s}" ${d.shape === s ? 'selected' : ''}>${s}</option>`).join('')}
+            ${['Block', 'Sphere', 'Cylinder', 'Cone', 'Wedge'].map(s => `<option value="${s}" ${d.shape === s ? 'selected' : ''}>${s}</option>`).join('')}
           </select>
         </div>
         <div class="prop-row"><label>Color</label><input id="pr-color" type="color" class="prop-input" style="height:26px;padding:2px" value="${escHtml(d.color || '#94a3b8')}"></div>
         <div class="swatch-row">${swatches}</div>
         <div class="prop-row"><label>Material</label>
           <select id="pr-mat" class="prop-select">
-            ${['Plastic', 'SmoothPlastic', 'Neon', 'Grass', 'Wood', 'Brick', 'Metal', 'Glass', 'Ice', 'Lava', 'ForceField'].map(m => `<option value="${m}" ${d.material === m ? 'selected' : ''}>${m}</option>`).join('')}
+            ${['Plastic', 'SmoothPlastic', 'Concrete', 'Brick', 'Cobblestone', 'DiamondPlate', 'Metal', 'Wood', 'Grass', 'Sand', 'Glass', 'Ice', 'Neon', 'ForceField', 'SourceDevOrange', 'SourceDevGrey', 'Lava'].map(m => `<option value="${m}" ${d.material === m ? 'selected' : ''}>${m}</option>`).join('')}
           </select>
         </div>
+        <div class="prop-row"><label>TextureID</label><input id="pr-texid" class="prop-input" placeholder="rbxassetid://..." value="${escHtml(d.textureAssetId || '')}"></div>
         <div class="prop-row"><label>Transparency</label><input id="pr-trans" type="number" step="0.1" min="0" max="1" class="prop-input" value="${Number(d.transparency || 0)}"></div>
         <div class="prop-row"><label>Position</label>
           <div class="vec3-inputs">
@@ -2107,8 +2497,9 @@ return GameConfig
         this.refreshExplorer();
       };
 
-      box.querySelector('#btn-open-script').onclick = () => { d.scriptClass = 'Script'; this.openScriptEditor(); };
-      box.querySelector('#btn-open-localscript').onclick = () => { d.scriptClass = 'LocalScript'; this.openScriptEditor(); };
+      if (box.querySelector('#btn-prop-group')) box.querySelector('#btn-prop-group').onclick = () => this.groupSelectedIntoModel();
+      box.querySelector('#btn-open-script').onclick = () => { d.scriptClass = 'Script'; this.openScriptEditor(d.id); };
+      box.querySelector('#btn-open-localscript').onclick = () => { d.scriptClass = 'LocalScript'; this.openScriptEditor(d.id); };
       box.querySelector('#pr-name').onchange = (e) => {
         d.name = e.target.value || 'Part';
         this.refreshExplorer(); this.renderDocTabs();
@@ -2117,6 +2508,11 @@ return GameConfig
       box.querySelector('#pr-color').oninput = (e) => { d.color = e.target.value; rebuild(); };
       box.querySelectorAll('[data-qcol]').forEach(sw => { sw.onclick = () => { d.color = sw.getAttribute('data-qcol'); rebuild(); this.renderProperties(); }; });
       box.querySelector('#pr-mat').onchange = (e) => { d.material = e.target.value; rebuild(); };
+      box.querySelector('#pr-texid').onchange = (e) => {
+        const m = String(e.target.value || '').match(/(\d{4,15})/);
+        d.textureAssetId = m ? m[1] : null;
+        rebuild();
+      };
       box.querySelector('#pr-trans').onchange = (e) => { d.transparency = THREE.MathUtils.clamp(parseFloat(e.target.value) || 0, 0, 1); rebuild(); };
       box.querySelector('#pr-collide').onchange = (e) => { d.canCollide = e.target.checked; };
       box.querySelector('#pr-anchor').onchange = (e) => { d.anchored = e.target.checked; };

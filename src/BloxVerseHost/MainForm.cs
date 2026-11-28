@@ -131,7 +131,7 @@ public sealed class MainForm : Form
             {
                 using var hc = new HttpClient { Timeout = TimeSpan.FromMilliseconds(900) };
                 var health = await hc.GetStringAsync("http://127.0.0.1:4777/api/health");
-                if (health.Contains("\"6.0.0\"")) needsStart = false;
+                if (health.Contains("\"7.0.0\"")) needsStart = false;
             }
             catch { }
 
@@ -408,12 +408,28 @@ public sealed class MainForm : Form
                     break;
                 }
 
+                case "resolveRbxThumbs":
+                {
+                    string ids = payload.TryGetProperty("ids", out var ip) ? (ip.GetString() ?? "") : "";
+                    try
+                    {
+                        string cleanIds = string.Join(",", ids.Split(',', StringSplitOptions.RemoveEmptyEntries));
+                        string json = await SharedHttp.GetStringAsync($"https://thumbnails.roblox.com/v1/assets?assetIds={Uri.EscapeDataString(cleanIds)}&size=420x420&format=Png&isCircular=false");
+                        Reply(reqId, new { ok = true, json });
+                    }
+                    catch
+                    {
+                        Reply(reqId, new { ok = false, json = "{}" });
+                    }
+                    break;
+                }
+
                 case "openFileDialog":
                 {
                     using var ofd = new OpenFileDialog
                     {
-                        Title = "Roblox (.rbxl, .rbxm, .rbxlx, .rbxmx) veya .blox Dosyası Aç",
-                        Filter = "Desteklenen Tüm Dosyalar (*.rbxl;*.rbxm;*.rbxlx;*.rbxmx;*.blox;*.json)|*.rbxl;*.rbxm;*.rbxlx;*.rbxmx;*.blox;*.json",
+                        Title = "Roblox (.rbxl, .rbxm, .rbxlx, .rbxmx), Source/GMod (.gma, .bsp) veya .blox Dosyası Aç",
+                        Filter = "Desteklenen Tüm Dosyalar (*.rbxl;*.rbxm;*.rbxlx;*.rbxmx;*.gma;*.bsp;*.blox;*.json)|*.rbxl;*.rbxm;*.rbxlx;*.rbxmx;*.gma;*.bsp;*.blox;*.json",
                         InitialDirectory = _worldsDir
                     };
                     if (ofd.ShowDialog(this) == DialogResult.OK)

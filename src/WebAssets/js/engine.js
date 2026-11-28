@@ -1,5 +1,34 @@
-// LAHMACUN BLOX Classic 3D Engine: Driveable 3D Vehicles, Sculptable Terrain, Multiplayer Peers, Quests/XP & LahmacunScript VM
+// LAHMACUN BLOX v7.0 — Source Engine PBR + Classic R6 Hybrid 3D Engine:
+// Ultra-Smooth Exponential Damping, Source Air-Strafe & Crouch [C], Impulse 100 Flashlight [F],
+// Unanchored Physics Prop Pickup [E] & Physgun/Crowbar, .RBXL/.RBXM/.GMA/.BSP Support,
+// 100% Reliable Local + Global Cloud Multiplayer Peers, and 1:1 Roblox Luau VM Integration!
 (function () {
+  function dampFactor(lambda, dt) {
+    return 1 - Math.exp(-lambda * Math.min(dt, 0.1));
+  }
+
+  function shortestAngleDiff(target, current) {
+    let diff = target - current;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return diff;
+  }
+
+  function sanitizeRobloxRichText(raw) {
+    const escaped = String(raw ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    return escaped
+      .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
+      .replace(/&lt;b&gt;/gi, '<b>').replace(/&lt;\/b&gt;/gi, '</b>')
+      .replace(/&lt;i&gt;/gi, '<i>').replace(/&lt;\/i&gt;/gi, '</i>')
+      .replace(/&lt;u&gt;/gi, '<u>').replace(/&lt;\/u&gt;/gi, '</u>')
+      .replace(/&lt;font\s+color=&quot;([#a-zA-Z0-9(),.\s]+)&quot;\s*&gt;/gi, '<span style="color:$1">')
+      .replace(/&lt;\/font&gt;/gi, '</span>');
+  }
+
   function createWedgeGeometry() {
     const geo = new THREE.BufferGeometry();
     const positions = new Float32Array([
@@ -27,18 +56,17 @@
     ctx.font = 'bold 23px Segoe UI, sans-serif';
     ctx.fillStyle = textColor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(text).slice(0, 32), 210, 43);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
     sp.scale.set(6.0, 1.2, 1);
     return sp;
   }
 
-  // Build detailed 3D Driveable Sports Rover Mesh!
   function buildVehicleMesh(colorHex = '#00d2ff') {
     const g = new THREE.Group();
-    const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.65, roughness: 0.22 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.5 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', transparent: true, opacity: 0.45, roughness: 0.1 });
-    const neonMat = new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#10b981', emissiveIntensity: 1.0 });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.68, roughness: 0.2 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.45, metalness: 0.25 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', transparent: true, opacity: 0.45, roughness: 0.08 });
+    const neonMat = new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#10b981', emissiveIntensity: 1.1 });
 
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.3, 9.2), bodyMat);
     chassis.position.y = 0.2; chassis.castShadow = true;
@@ -51,7 +79,7 @@
     g.add(chassis, cabin, spoiler, lightBar);
 
     const wheels = [];
-    const wheelGeo = new THREE.CylinderGeometry(1.05, 1.05, 0.85, 18);
+    const wheelGeo = new THREE.CylinderGeometry(1.05, 1.05, 0.85, 20);
     for (const [wx, wz] of [[-2.7, 2.9], [2.7, 2.9], [-2.7, -2.9], [2.7, -2.9]]) {
       const w = new THREE.Mesh(wheelGeo, darkMat);
       w.rotation.z = Math.PI / 2;
@@ -67,51 +95,63 @@
     return g;
   }
 
-  // Transpile Lua-like LahmacunScript idioms seamlessly to JS sandbox
   function transpileLahmacunScript(src) {
     let code = String(src || '');
-    // Support -- Lua comments if used alongside //
     code = code.replace(/--([^\n]*)/g, '//$1');
-    // Support Lua `part.Touched:Connect(function(player) ... end)` sugar!
     code = code.replace(/part\.Touched:Connect\s*\(\s*function\s*\(([^)]*)\)/g, 'function onTouch($1) {');
     return code;
+  }
+
+  function normalizePeerKey(userId, username) {
+    const cleanName = String(username || '').trim().toLowerCase();
+    if (cleanName && cleanName !== 'oyuncu') return 'u:' + cleanName;
+    const rawId = String(userId ?? '').trim().toLowerCase().replace(/^cloud_/, '');
+    return rawId ? 'id:' + rawId : '';
   }
 
   class BloxEngine {
     constructor(containerEl) {
       this.container = containerEl;
       this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.2, 1300);
+      this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.2, 1600);
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.05;
+      this.renderer.toneMappingExposure = 1.08;
       this.container.appendChild(this.renderer.domElement);
 
       this.wedgeGeo = createWedgeGeometry();
       this.boxGeo = new THREE.BoxGeometry(1, 1, 1);
-      this.sphereGeo = new THREE.SphereGeometry(0.5, 22, 16);
-      this.cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 22);
+      this.sphereGeo = new THREE.SphereGeometry(0.5, 24, 18);
+      this.cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 24);
+      this.coneGeo = new THREE.ConeGeometry(0.5, 1, 22);
 
-      this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.9);
+      this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x334155, 0.92);
       this.scene.add(this.hemiLight);
 
-      this.sunLight = new THREE.DirectionalLight(0xffffff, 1.35);
-      this.sunLight.position.set(85, 145, 75);
+      this.sunLight = new THREE.DirectionalLight(0xfffbeb, 1.42);
+      this.sunLight.position.set(95, 155, 80);
       this.sunLight.castShadow = true;
       this.sunLight.shadow.mapSize.set(2048, 2048);
-      const d = 120;
+      const d = 140;
       this.sunLight.shadow.camera.left = -d;
       this.sunLight.shadow.camera.right = d;
       this.sunLight.shadow.camera.top = d;
       this.sunLight.shadow.camera.bottom = -d;
-      this.sunLight.shadow.camera.near = 10;
-      this.sunLight.shadow.camera.far = 400;
-      this.sunLight.shadow.bias = -0.0006;
+      this.sunLight.shadow.camera.near = 8;
+      this.sunLight.shadow.camera.far = 450;
+      this.sunLight.shadow.bias = -0.0005;
       this.scene.add(this.sunLight, this.sunLight.target);
+
+      // Source Engine Impulse 100 Tactical Flashlight [F]
+      this.flashlight = new THREE.SpotLight(0xfffbeb, 0, 95, Math.PI / 5.2, 0.42, 1.1);
+      this.flashlightTarget = new THREE.Object3D();
+      this.scene.add(this.flashlight, this.flashlightTarget);
+      this.flashlight.target = this.flashlightTarget;
+      this.flashlightOn = false;
 
       this.worldGroup = new THREE.Group();
       this.terrainGroup = new THREE.Group();
@@ -125,19 +165,22 @@
       this.worldData = null;
       this.terrainMesh = null;
       this.partRuntime = new Map();
-      this.remotePeers = new Map(); // userId -> { rig, targetPos, targetRotY, speed, onGround }
+      this.remotePeers = new Map(); // normalizedKey -> { peerKey, userIds: Set, username, rig, targetPos, targetVel, targetRotY, speed, onGround, crouching, lastSeen }
+      this.userIdToPeerKey = new Map();
       this.projectiles = [];
       this.particles = [];
       this.netSyncTimer = 0;
       this.touchMove = { x: 0, y: 0 };
+      this._smoothCamPos = new THREE.Vector3(0, 10, 20);
+      this._camInitialized = false;
 
       this.fpsFrames = 0;
       this.fpsAccum = 0;
       this.currentFps = 60;
       this.lastFrameMs = 2.0;
       this.settings = window.LahmacunAuth ? window.LahmacunAuth.loadSettings() : {
-        theme: 'classic', cameraMode: 'classic', shiftLockEnabled: true, sensitivity: 1.0,
-        fov: 72, volume: 80, graphicsMode: 'auto', graphicsQuality: 8, shadows: true, showStats: false
+        theme: 'dark', cameraMode: 'classic', shiftLockEnabled: true, sensitivity: 1.0,
+        fov: 74, volume: 80, graphicsMode: 'auto', graphicsQuality: 8, shadows: true, showStats: false
       };
 
       this.player = {
@@ -148,6 +191,8 @@
         onGround: false,
         groundPart: null,
         drivingVehicle: null,
+        heldProp: null,
+        crouching: false,
         vehicleSpeed: 0,
         hp: 100,
         maxHp: 100,
@@ -157,11 +202,12 @@
         stage: 1,
         questsCompleted: new Set(),
         tools: [],
+        customToolsMap: new Map(),
         equippedIdx: -1,
         toolCooldown: 0,
         trailTimer: 0,
         yaw: 0,
-        pitch: 0.3,
+        pitch: 0.28,
         camDist: 16,
         shiftLock: false,
         victoryReached: false
@@ -191,8 +237,8 @@
       document.documentElement.setAttribute('data-theme', 'dark');
       const q = this.settings.graphicsMode === 'auto' ? 8 : THREE.MathUtils.clamp(this.settings.graphicsQuality || 8, 1, 10);
 
-      this.camera.fov = THREE.MathUtils.clamp(this.settings.fov || 72, 50, 110);
-      this.camera.far = 260 + q * 115;
+      this.camera.fov = THREE.MathUtils.clamp(this.settings.fov || 74, 50, 110);
+      this.camera.far = 350 + q * 135;
       this.camera.updateProjectionMatrix();
 
       const maxDpr = window.devicePixelRatio || 1;
@@ -214,31 +260,66 @@
     log(msg, level = 'info') { if (this.onLog) this.onLog(msg, level); }
     toast(msg) { if (this.onToast) this.onToast(msg); }
 
+    _isSelfPeer(userId, username) {
+      const myAcc = window.LahmacunAuth?.getCurrentAccount();
+      if (!myAcc) return false;
+      const myU = String(myAcc.username || '').toLowerCase();
+      const myD = String(myAcc.displayName || '').toLowerCase();
+      const uLow = String(username || '').toLowerCase();
+      if (uLow && (uLow === myU || uLow === myD)) return true;
+      if (userId !== undefined && userId !== null) {
+        if (userId === myAcc.id || String(userId).toLowerCase() === 'cloud_' + myU) return true;
+      }
+      return false;
+    }
+
     _bindMultiplayerEvents() {
       window.LahmacunAuth?.setWsHandler((msg) => {
         if (msg.type === 'room_joined') {
-          this.clearPeers();
+          // IMPORTANT: Do NOT clearPeers() here! Cloud peers from LahmacunOnline may already be spawned!
           (msg.peers || []).forEach(p => this._spawnOrUpdatePeer(p));
           if (msg.gameId && Array.isArray(msg.recentChats)) {
             window.app?.resetGameChatUI(msg.gameId, msg.recentChats);
           }
-        } else if (msg.type === 'peer_joined') {
-          this._spawnOrUpdatePeer(msg.peer);
-          this.toast(`🌐 ${msg.peer.username} oyuna katıldı!`);
+        } else if (msg.type === 'peer_joined' && msg.peer) {
+          const existed = this._findPeerEntry(msg.peer.userId, msg.peer.username);
+          const peer = this._spawnOrUpdatePeer(msg.peer);
+          if (peer && !existed) {
+            this.toast(`🌐 ${peer.username} oyuna katıldı!`);
+          }
         } else if (msg.type === 'peer_state') {
-          const peer = this.remotePeers.get(msg.userId);
-          if (peer) {
-            peer.targetPos.fromArray(msg.pos);
-            peer.targetRotY = msg.rotY || 0;
-            peer.speed = msg.speed || 0;
+          if (this._isSelfPeer(msg.userId, msg.username)) return;
+          let peer = this._findPeerEntry(msg.userId, msg.username);
+          // Auto-spawn peer on first state packet if peer_joined was missed!
+          if (!peer) {
+            peer = this._spawnOrUpdatePeer({
+              userId: msg.userId,
+              username: msg.username || ('Oyuncu_' + String(msg.userId).slice(-4)),
+              role: msg.role || 'user',
+              avatar: msg.avatar || {},
+              pos: msg.pos || [0, 5, 0],
+              rotY: msg.rotY || 0
+            });
+          }
+          if (peer && Array.isArray(msg.pos) && msg.pos.length === 3) {
+            peer.targetPos.set(Number(msg.pos[0]) || 0, Number(msg.pos[1]) || 0, Number(msg.pos[2]) || 0);
+            if (Array.isArray(msg.vel) && msg.vel.length === 3) {
+              peer.targetVel.set(Number(msg.vel[0]) || 0, Number(msg.vel[1]) || 0, Number(msg.vel[2]) || 0);
+            }
+            peer.targetRotY = Number(msg.rotY) || 0;
+            peer.speed = Number(msg.speed) || 0;
             peer.onGround = msg.onGround !== false;
-            if (peer.rig.equippedTool !== msg.tool) peer.rig.setTool(msg.tool);
+            peer.crouching = !!msg.crouch;
+            peer.lastSeen = performance.now();
+            if (peer.rig.equippedTool !== msg.tool) peer.rig.setTool(msg.tool || null);
+            peer.rig.root.visible = true;
           }
         } else if (msg.type === 'peer_left') {
-          const peer = this.remotePeers.get(msg.userId);
+          const peer = this._findPeerEntry(msg.userId, msg.username);
           if (peer) {
             this.peersGroup.remove(peer.rig.root);
-            this.remotePeers.delete(msg.userId);
+            this.remotePeers.delete(peer.peerKey);
+            for (const uid of peer.userIds) this.userIdToPeerKey.delete(uid);
           }
         } else if (msg.type === 'room_chat') {
           this.handleIncomingChat(Object.assign({}, msg, { persistLocal: false }));
@@ -248,11 +329,76 @@
       });
     }
 
+    _findPeerEntry(userId, username) {
+      if (userId !== undefined && userId !== null && this.userIdToPeerKey.has(String(userId))) {
+        const pk = this.userIdToPeerKey.get(String(userId));
+        if (this.remotePeers.has(pk)) return this.remotePeers.get(pk);
+      }
+      const pk = normalizePeerKey(userId, username);
+      return pk ? (this.remotePeers.get(pk) || null) : null;
+    }
+
+    _spawnOrUpdatePeer(pInfo) {
+      if (!pInfo || this._isSelfPeer(pInfo.userId, pInfo.username)) return null;
+      const pk = normalizePeerKey(pInfo.userId, pInfo.username);
+      if (!pk) return null;
+
+      let existing = this._findPeerEntry(pInfo.userId, pInfo.username);
+      if (existing) {
+        if (pInfo.userId !== undefined && pInfo.userId !== null) {
+          existing.userIds.add(String(pInfo.userId));
+          this.userIdToPeerKey.set(String(pInfo.userId), existing.peerKey);
+        }
+        existing.lastSeen = performance.now();
+        if (Array.isArray(pInfo.pos) && pInfo.pos.length === 3) {
+          existing.targetPos.fromArray(pInfo.pos);
+        }
+        return existing;
+      }
+
+      const uname = String(pInfo.username || 'Oyuncu').slice(0, 22);
+      const rig = window.BloxAvatar.createCharacterRig(Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, pInfo.avatar || {}, {
+        name: uname,
+        rigType: 'R6',
+        isFounder: pInfo.role === 'admin'
+      }), true);
+      rig.customToolsMap = this.player.customToolsMap;
+      const startPos = Array.isArray(pInfo.pos) && pInfo.pos.length === 3 ? pInfo.pos : [this.player.spawnPos.x + 3, this.player.spawnPos.y, this.player.spawnPos.z];
+      rig.root.position.fromArray(startPos);
+      rig.root.frustumCulled = false;
+      rig.root.traverse(obj => { obj.frustumCulled = false; });
+      this.peersGroup.add(rig.root);
+
+      const entry = {
+        peerKey: pk,
+        userIds: new Set(pInfo.userId !== undefined && pInfo.userId !== null ? [String(pInfo.userId)] : []),
+        username: uname,
+        rig,
+        targetPos: new THREE.Vector3().fromArray(startPos),
+        targetVel: new THREE.Vector3(),
+        targetRotY: Number(pInfo.rotY) || 0,
+        speed: 0,
+        onGround: true,
+        crouching: false,
+        lastSeen: performance.now()
+      };
+      this.remotePeers.set(pk, entry);
+      if (pInfo.userId !== undefined && pInfo.userId !== null) {
+        this.userIdToPeerKey.set(String(pInfo.userId), pk);
+      }
+      return entry;
+    }
+
+    clearPeers() {
+      while (this.peersGroup.children.length) this.peersGroup.remove(this.peersGroup.children[0]);
+      this.remotePeers.clear();
+      this.userIdToPeerKey.clear();
+    }
+
     handleIncomingChat(msg) {
       if (!msg || !msg.text) return;
       const myAcc = window.LahmacunAuth?.getCurrentAccount();
 
-      // 1. Block duplicate clientId
       if (msg.clientId) {
         if (this._seenChatIds.has(msg.clientId)) return;
         this._seenChatIds.add(msg.clientId);
@@ -262,17 +408,8 @@
         }
       }
 
-      // 2. NEVER render remote server/cloud echoes of our OWN message!
       if (!msg.isLocal) {
-        if (myAcc) {
-          const myLow = String(myAcc.username || '').toLowerCase();
-          const myDispLow = String(myAcc.displayName || '').toLowerCase();
-          const senderLow = String(msg.sender || '').toLowerCase();
-          if ((msg.userId && (msg.userId === myAcc.id || msg.userId === 'cloud_' + myLow)) ||
-              (senderLow && (senderLow === myLow || senderLow === myDispLow))) {
-            return;
-          }
-        }
+        if (this._isSelfPeer(msg.userId, msg.sender)) return;
         if (this._lastLocalChat && this._lastLocalChat.text === msg.text && (Date.now() - this._lastLocalChat.ts) < 4000) {
           return;
         }
@@ -289,35 +426,17 @@
 
       if (msg.isLocal) {
         this.player.rig?.showChatBubble(msg.text);
-      } else if (msg.userId !== undefined) {
-        const peer = this.remotePeers.get(msg.userId);
+      } else {
+        const peer = this._findPeerEntry(msg.userId, msg.sender);
         peer?.rig?.showChatBubble(msg.text);
       }
       window.SFX?.chatPop?.();
     }
 
-    _spawnOrUpdatePeer(pInfo) {
-      if (!pInfo || this.remotePeers.has(pInfo.userId)) return;
-      const rig = window.BloxAvatar.createCharacterRig(Object.assign({}, pInfo.avatar, {
-        name: pInfo.username,
-        isFounder: pInfo.role === 'admin'
-      }), true);
-      rig.root.position.fromArray(pInfo.pos || [0, 5, 0]);
-      this.peersGroup.add(rig.root);
-      this.remotePeers.set(pInfo.userId, {
-        userId: pInfo.userId,
-        username: pInfo.username,
-        rig,
-        targetPos: new THREE.Vector3().fromArray(pInfo.pos || [0, 5, 0]),
-        targetRotY: pInfo.rotY || 0,
-        speed: 0,
-        onGround: true
-      });
-    }
-
-    clearPeers() {
-      while (this.peersGroup.children.length) this.peersGroup.remove(this.peersGroup.children[0]);
-      this.remotePeers.clear();
+    _clearMovementKeys() {
+      for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyQ', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+        this.keys[k] = false;
+      }
     }
 
     _bindInputs() {
@@ -327,7 +446,8 @@
         this.renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // Handle Chromium/WebView2 swallowing ESC when exiting Shift-Lock PointerLock
+      window.addEventListener('blur', () => this.pauseInputs());
+
       document.addEventListener('pointerlockchange', () => {
         const locked = document.pointerLockElement === this.renderer.domElement;
         if (!locked && this._gamePointerLocked) {
@@ -341,6 +461,13 @@
       window.addEventListener('keydown', (e) => {
         if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
         if (this.isMenuBlocking()) return;
+
+        // CRITICAL FIX: Never set WASD/movement keys while Ctrl, Alt, or Meta is held (fixes Ctrl+D moving Studio camera!)
+        if (e.ctrlKey || e.altKey || e.metaKey || e.code === 'ControlLeft' || e.code === 'ControlRight') {
+          this._clearMovementKeys();
+          return;
+        }
+
         this.keys[e.code] = true;
 
         if (this.isPlaying()) {
@@ -358,7 +485,14 @@
           if (e.code === 'KeyE' && !e.repeat) {
             this.tryInteractOrDrive();
           }
-          if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(e.code) && !e.repeat) {
+          if (e.code === 'KeyF' && !e.repeat) {
+            this.toggleFlashlight();
+          }
+          if (e.code === 'KeyC' && !e.repeat) {
+            this.player.crouching = !this.player.crouching;
+            if (this.player.rig) this.player.rig.crouching = this.player.crouching;
+          }
+          if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7'].includes(e.code) && !e.repeat) {
             this.equipToolSlot(parseInt(e.code.replace('Digit', ''), 10) - 1);
           }
         }
@@ -398,15 +532,14 @@
         if (this.rmbDown || document.pointerLockElement === dom || this.player.shiftLock || this.settings.cameraMode === 'firstperson') {
           const sens = this.settings.sensitivity || 1.0;
           this.player.yaw -= dx * 0.0044 * sens;
-          this.player.pitch = THREE.MathUtils.clamp(this.player.pitch + dy * 0.0038 * sens, -1.05, 1.38);
+          this.player.pitch = THREE.MathUtils.clamp(this.player.pitch + dy * 0.0038 * sens, -1.08, 1.40);
         }
       });
       dom.addEventListener('wheel', (e) => {
         if (!this.isPlaying() || this.isMenuBlocking() || this.settings.cameraMode === 'firstperson') return;
-        this.player.camDist = THREE.MathUtils.clamp(this.player.camDist + (e.deltaY > 0 ? 2.2 : -2.2), 0, 52);
+        this.player.camDist = THREE.MathUtils.clamp(this.player.camDist + (e.deltaY > 0 ? 2.2 : -2.2), 0, 56);
       }, { passive: true });
 
-      // Touch Camera Drag on right half of screen for Android APK!
       let touchLookId = null, lastTx = 0, lastTy = 0;
       dom.addEventListener('touchstart', (e) => {
         if (!this.isPlaying()) return;
@@ -433,6 +566,13 @@
       }, { passive: true });
     }
 
+    toggleFlashlight() {
+      this.flashlightOn = !this.flashlightOn;
+      this.flashlight.intensity = this.flashlightOn ? 2.8 : 0;
+      window.SFX?.click?.();
+      this.toast(this.flashlightOn ? '🔦 Taktik Fener Açık [F]' : '🔦 Fener Kapatıldı');
+    }
+
     isPlaying() { return this.mode === 'play' || this.mode === 'studio_play'; }
 
     isMenuBlocking() {
@@ -455,7 +595,7 @@
       const pt = new THREE.Vector3(wx, curBottomY, wz);
       const invQ = new THREE.Quaternion();
       for (const rt of this.partRuntime.values()) {
-        if (!rt.mesh.visible || rt.data.canCollide === false) continue;
+        if (!rt.mesh.visible || rt.data.canCollide === false || rt === this.player.heldProp) continue;
         const b = rt.data.behavior;
         if (b === 'NPC' || b === 'Dummy' || b === 'QuestNPC' || b === 'Vehicle' || b === 'Coin') continue;
 
@@ -479,7 +619,6 @@
       return bestY;
     }
 
-    // ==================== 3D SCULPTABLE TERRAIN SYSTEM ====================
     buildOrUpdateTerrain(terrainData) {
       while (this.terrainGroup.children.length) this.terrainGroup.remove(this.terrainGroup.children[0]);
       this.terrainMesh = null;
@@ -507,7 +646,7 @@
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geo.computeVertexNormals();
 
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.04 });
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.04 });
       this.terrainMesh = new THREE.Mesh(geo, mat);
       this.terrainMesh.receiveShadow = true;
       this.terrainGroup.add(this.terrainMesh);
@@ -539,30 +678,30 @@
     applySky(skyMode = 'day', meta = null) {
       while (this.skyDecorGroup.children.length) this.skyDecorGroup.remove(this.skyDecorGroup.children[0]);
       if (skyMode === 'night') {
-        this.scene.background = new THREE.Color('#070b19');
-        this.scene.fog = new THREE.FogExp2('#070b19', 0.0024);
-        this.hemiLight.intensity = 0.42; this.sunLight.intensity = meta?.brightness ?? 0.65; this.sunLight.color.set('#93c5fd');
+        this.scene.background = new THREE.Color('#070b18');
+        this.scene.fog = new THREE.FogExp2('#070b18', 0.0022);
+        this.hemiLight.intensity = 0.44; this.sunLight.intensity = meta?.brightness ?? 0.68; this.sunLight.color.set('#93c5fd');
         const starVerts = [];
-        for (let i = 0; i < 450; i++) {
-          const r = 420, theta = Math.random() * Math.PI * 2, phi = Math.random() * Math.PI * 0.48;
+        for (let i = 0; i < 480; i++) {
+          const r = 460, theta = Math.random() * Math.PI * 2, phi = Math.random() * Math.PI * 0.48;
           starVerts.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi) + 40, r * Math.sin(phi) * Math.sin(theta));
         }
         const sg = new THREE.BufferGeometry();
         sg.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
         this.skyDecorGroup.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 2.2 })));
       } else if (skyMode === 'sunset') {
-        this.scene.background = new THREE.Color('#fb7185');
-        this.scene.fog = new THREE.FogExp2('#fda4af', 0.002);
-        this.hemiLight.intensity = 0.8; this.sunLight.intensity = meta?.brightness ?? 1.25; this.sunLight.color.set('#fde047');
+        this.scene.background = new THREE.Color('#e07a5f');
+        this.scene.fog = new THREE.FogExp2('#f4a261', 0.0018);
+        this.hemiLight.intensity = 0.84; this.sunLight.intensity = meta?.brightness ?? 1.32; this.sunLight.color.set('#fde047');
       } else {
-        this.scene.background = new THREE.Color('#38bdf8');
-        this.scene.fog = new THREE.FogExp2('#bae6fd', 0.0014);
-        this.hemiLight.intensity = 0.94; this.sunLight.intensity = meta?.brightness ?? 1.38; this.sunLight.color.set('#ffffff');
-        const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+        this.scene.background = new THREE.Color('#4aa8eb');
+        this.scene.fog = new THREE.FogExp2('#cbe7fc', 0.0011);
+        this.hemiLight.intensity = 0.96; this.sunLight.intensity = meta?.brightness ?? 1.44; this.sunLight.color.set('#fffbeb');
+        const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82 });
         for (let i = 0; i < 16; i++) {
           const cloud = new THREE.Mesh(this.boxGeo, cloudMat);
           cloud.scale.set(28 + (i % 4) * 14, 4.5, 18 + (i % 3) * 10);
-          cloud.position.set((i * 73 % 480) - 240, 125 + (i % 3) * 14, ((i * 131) % 480) - 240);
+          cloud.position.set((i * 73 % 520) - 260, 132 + (i % 3) * 14, ((i * 131) % 520) - 260);
           this.skyDecorGroup.add(cloud);
         }
       }
@@ -580,12 +719,17 @@
       const guiLayer = document.getElementById('custom-starter-gui-layer');
       if (guiLayer) guiLayer.innerHTML = '';
       this.clearPeers();
+      this.flashlightOn = false;
+      this.flashlight.intensity = 0;
       this.terrainMesh = null;
       this.partRuntime.clear();
       this.projectiles = [];
       this.particles = [];
       this.player.rig = null;
       this.player.drivingVehicle = null;
+      this.player.heldProp = null;
+      this.player.crouching = false;
+      this._camInitialized = false;
     }
 
     loadWorld(worldJson, mode = 'play', overrideSpawnPos = null) {
@@ -595,7 +739,7 @@
       this.applySky(this.worldData.meta?.sky || 'day', this.worldData.meta);
       if (this.worldData.terrain) this.buildOrUpdateTerrain(this.worldData.terrain);
 
-      for (const pData of this.worldData.parts) this.addPartToScene(pData);
+      for (const pData of (this.worldData.parts || [])) this.addPartToScene(pData);
       if (this.isPlaying()) this._initPlaySession(overrideSpawnPos);
       this.applySettings(this.settings);
     }
@@ -634,14 +778,36 @@
         return container;
       }
 
-      let geo = this.boxGeo;
-      if (pData.shape === 'Sphere') geo = this.sphereGeo;
-      else if (pData.shape === 'Cylinder') geo = this.cylGeo;
-      else if (pData.shape === 'Wedge') geo = this.wedgeGeo;
-
       const effectiveData = (pData.behavior === 'SpawnLocation' && this.mode === 'studio_edit' && (pData.transparency || 0) > 0.65)
         ? Object.assign({}, pData, { transparency: 0.35 })
         : pData;
+
+      // Support Source .BSP / .MDL CustomVerts triangle soup directly!
+      if (pData.shape === 'CustomVerts' && Array.isArray(pData.customPositions) && pData.customPositions.length >= 9) {
+        const customGeo = new THREE.BufferGeometry();
+        customGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pData.customPositions), 3));
+        customGeo.computeVertexNormals();
+        const mat = window.BloxTextures.createPartMaterial(effectiveData);
+        if (!Array.isArray(mat)) mat.side = THREE.DoubleSide;
+        const mesh = new THREE.Mesh(customGeo, mat);
+        mesh.position.fromArray(pData.position);
+        mesh.rotation.set(
+          THREE.MathUtils.degToRad(pData.rotation?.[0] || 0),
+          THREE.MathUtils.degToRad(pData.rotation?.[1] || 0),
+          THREE.MathUtils.degToRad(pData.rotation?.[2] || 0)
+        );
+        mesh.castShadow = pData.castShadow !== false;
+        mesh.receiveShadow = true;
+        mesh.userData.partId = pData.id;
+        return mesh;
+      }
+
+      let geo = this.boxGeo;
+      if (pData.shape === 'Sphere') geo = this.sphereGeo;
+      else if (pData.shape === 'Cylinder') geo = this.cylGeo;
+      else if (pData.shape === 'Cone') geo = this.coneGeo;
+      else if (pData.shape === 'Wedge') geo = this.wedgeGeo;
+
       const mat = window.BloxTextures.createPartMaterial(effectiveData);
       const mesh = new THREE.Mesh(geo, mat);
       if (this.isPlaying() && (pData.transparency || 0) >= 0.99) {
@@ -659,7 +825,7 @@
       mesh.userData.partId = pData.id;
 
       if (pData.pointLight) {
-        const pl = new THREE.PointLight(pData.color || '#ffffff', 1.8, 42);
+        const pl = new THREE.PointLight(pData.color || '#ffffff', 1.8, 46);
         pl.position.set(0, 0.5, 0);
         mesh.add(pl);
       }
@@ -669,7 +835,10 @@
         lbl.position.set(0, 1.0, 0); lbl.scale.set(1.8, 0.32, 1);
         mesh.add(lbl);
       } else if (pData.behavior === 'ToolGiver' && pData.params?.tool) {
-        const toolNames = { pulsesword: 'LINKED SWORD', jetpack: 'JETPACK', grapple: 'KANCA', speedcoil: 'SPEED COIL' };
+        const toolNames = {
+          pulsesword: 'LINKED SWORD', jetpack: 'JETPACK', grapple: 'KANCA',
+          speedcoil: 'SPEED COIL', crowbar: 'LEVYE (SOURCE)', physgun: 'FİZİK SİLAHI'
+        };
         const lbl = makeBillboardLabel(`⚡ ${toolNames[pData.params.tool] || pData.params.tool.toUpperCase()}`, 'rgba(6,182,212,0.9)', '#ffffff');
         lbl.position.set(0, 3.5, 0); lbl.scale.set(1.2, 1.5, 1);
         mesh.add(lbl);
@@ -686,6 +855,7 @@
         basePos: new THREE.Vector3().fromArray(pData.position),
         prevPos: new THREE.Vector3().fromArray(pData.position),
         vel: new THREE.Vector3(),
+        physVel: new THREE.Vector3(),
         fadeState: 'solid',
         fadeTimer: 0,
         touchCooldown: 0,
@@ -709,6 +879,7 @@
     removePart(partId) {
       const rt = this.partRuntime.get(partId);
       if (!rt) return;
+      if (this.player.heldProp === rt) this.player.heldProp = null;
       this.worldGroup.remove(rt.mesh);
       this.partRuntime.delete(partId);
       if (this.worldData) this.worldData.parts = this.worldData.parts.filter(x => x.id !== partId);
@@ -730,6 +901,8 @@
       this.player.pos.copy(spawn);
       this.player.vel.set(0, 0, 0);
       this.player.drivingVehicle = null;
+      this.player.heldProp = null;
+      this.player.crouching = false;
       this.player.vehicleSpeed = 0;
       this.player.hp = 100;
       this.player.deadTimer = 0;
@@ -739,12 +912,21 @@
       this.player.questsCompleted.clear();
       this.player.victoryReached = false;
       this.player.shiftLock = false;
+      this._camInitialized = false;
+
+      // Register custom .rbxl StarterPack tools!
+      this.player.customToolsMap.clear();
+      for (const ct of (this.worldData.meta?.customTools || [])) {
+        if (ct?.name) this.player.customToolsMap.set(ct.name, ct);
+      }
 
       const acc = window.LahmacunAuth?.getCurrentAccount();
       const mergedTools = [...(this.worldData.meta?.starterTools || [])];
+      for (const ctName of this.player.customToolsMap.keys()) {
+        if (!mergedTools.includes(ctName)) mergedTools.push(ctName);
+      }
       (acc?.equippedGears || []).forEach(g => { if (!mergedTools.includes(g)) mergedTools.push(g); });
       this.player.tools = mergedTools;
-      // Tools start unequipped in the Backpack Hotbar (press 1-5 to equip in hand, just like Roblox!)
       this.player.equippedIdx = -1;
 
       const avatarCfg = Object.assign({}, window.BloxAvatar.DEFAULT_AVATAR, acc?.avatar || {}, {
@@ -753,6 +935,7 @@
         isFounder: acc?.role === 'admin'
       });
       this.player.rig = window.BloxAvatar.createCharacterRig(avatarCfg, true);
+      this.player.rig.customToolsMap = this.player.customToolsMap;
       this.player.rig.root.position.copy(this.player.pos);
       this.player.rig.setTool(null);
       this.dynamicGroup.add(this.player.rig.root);
@@ -781,6 +964,7 @@
       guis.forEach(g => {
         const isBtn = g.type === 'TextButton';
         const isInput = g.rbxClass === 'TextBox';
+        const isContainerOnly = g.type === 'Frame' || g.rbxClass === 'ImageLabel' || g.rbxClass === 'ScrollingFrame';
         const el = document.createElement(isInput ? 'input' : isBtn ? 'button' : 'div');
         el.className = 'runtime-gui-elem ' + (isBtn ? 'runtime-gui-btn' : '');
         if (g.visible === false) el.style.display = 'none';
@@ -803,14 +987,37 @@
           el.style.transform = `translate(${-(g.anchorPoint[0] || 0) * 100}%, ${-(g.anchorPoint[1] || 0) * 100}%)`;
         }
 
-        el.style.background = g.bg || 'rgba(15, 23, 42, 0.88)';
+        const isTransBg = g.bg === 'transparent' || (g.bgTrans !== undefined && g.bgTrans >= 0.98);
+        el.style.background = isTransBg ? 'transparent' : (g.bg || 'rgba(15, 23, 42, 0.88)');
         el.style.color = g.color || '#ffffff';
-        el.style.border = `2px solid ${g.borderColor || '#3b82f6'}`;
+
+        const bw = g.borderWidth !== undefined ? Number(g.borderWidth) : (isTransBg ? 0 : 2);
+        el.style.border = bw > 0 ? `${bw}px solid ${g.borderColor || '#3b82f6'}` : 'none';
+        if (isTransBg && bw === 0) el.style.boxShadow = 'none';
+        if (g.clips) el.style.overflow = 'hidden';
         if (g.borderRadius !== undefined) el.style.borderRadius = `${g.borderRadius}px`;
         el.style.fontSize = (g.fontSize || 14) + 'px';
+        if (isContainerOnly && !g.text) el.style.padding = '0';
 
-        if (isInput) el.value = g.text || '';
-        else el.textContent = g.text || '';
+        if (g.imageAssetId && window.BloxTextures?.resolveRbxAssetUrl) {
+          window.BloxTextures.resolveRbxAssetUrl(g.imageAssetId, (url) => {
+            el.style.backgroundImage = `url("${url}")`;
+            el.style.backgroundSize = 'contain';
+            el.style.backgroundRepeat = 'no-repeat';
+            el.style.backgroundPosition = 'center';
+          });
+        }
+
+        if (isInput) {
+          el.value = g.text || '';
+          el.style.pointerEvents = 'auto';
+        } else if (!isContainerOnly || g.text) {
+          if (g.richText || /<font\b|<b>|<i>|<u>/i.test(g.text || '')) {
+            el.innerHTML = sanitizeRobloxRichText(g.text || '');
+          } else {
+            el.textContent = g.text || '';
+          }
+        }
 
         g._domEl = el;
         domById.set(g.id, el);
@@ -819,7 +1026,6 @@
           el.onclick = (ev) => {
             ev.stopPropagation();
             window.SFX?.click?.();
-            // Fire attached Roblox LocalScript MouseButton1Click signal if present!
             const gWrap = this.robloxSession?.guiWrappers?.get(g.id);
             if (gWrap?._clickSig) gWrap._clickSig._fire();
 
@@ -855,7 +1061,6 @@
         }
       });
 
-      // Mount nested ScreenGui hierarchy faithfully (child inside parent Frame or root layer!)
       guis.forEach(g => {
         const el = domById.get(g.id);
         const parEl = g.parentId ? domById.get(g.parentId) : null;
@@ -864,10 +1069,16 @@
       });
     }
 
-    // ==================== VEHICLE ENTER/EXIT & QUEST NPC INTERACTION ====================
+    // ==================== VEHICLE, NPC & SOURCE PROP PICKUP [E] ====================
     tryInteractOrDrive() {
+      if (this.player.heldProp) {
+        this.player.heldProp.physVel.copy(this.player.vel).multiplyScalar(0.5);
+        this.player.heldProp = null;
+        window.SFX?.click?.();
+        return;
+      }
+
       if (this.player.drivingVehicle) {
-        // Exit vehicle cleanly
         this.player.drivingVehicle = null;
         if (this.player.rig) this.player.rig.seated = false;
         this.player.pos.y += 2.6;
@@ -876,6 +1087,7 @@
         return;
       }
 
+      let nearestProp = null, bestPropDist = 11.5;
       for (const rt of this.partRuntime.values()) {
         if (!rt.mesh.visible) continue;
         const dist = rt.mesh.position.distanceTo(this.player.pos);
@@ -888,12 +1100,24 @@
           this.toast('🚗 ' + window.I18N.t('vehicle_prompt'));
           return;
         }
-        if (rt.data.behavior === 'QuestNPC' && dist < 9) {
+        if (rt.data.behavior === 'QuestNPC' && dist < 9.5) {
           const msg = rt.data.params?.dialogText || window.I18N.t(rt.data.params?.dialogKey || 'tut_npc_welcome');
           this.toast(`💬 ${rt.data.params?.name || 'NPC'}: ${msg}`);
           window.SFX?.checkpoint();
           return;
         }
+        // Source Engine [E] Prop Pickup on unanchored parts!
+        if (rt.data.anchored === false && rt.data.behavior === 'Normal' && dist < bestPropDist && Math.max(...rt.data.size) <= 14) {
+          bestPropDist = dist;
+          nearestProp = rt;
+        }
+      }
+
+      if (nearestProp) {
+        this.player.heldProp = nearestProp;
+        nearestProp.physVel.set(0, 0, 0);
+        window.SFX?.click?.();
+        this.toast(`📦 "${nearestProp.data.name}" tutuldu ([E] Bırak • Sol Tık Fırlat)`);
       }
     }
 
@@ -966,12 +1190,17 @@
 
     equipToolSlot(idx) {
       if (idx < 0 || idx >= this.player.tools.length) return;
+      const prevTool = this.player.equippedIdx >= 0 ? this.player.tools[this.player.equippedIdx] : null;
+      if (prevTool) this.robloxSession?.notifyCustomToolEquipped(prevTool, false);
+
       if (this.player.equippedIdx === idx) {
         this.player.equippedIdx = -1;
         this.player.rig?.setTool(null);
       } else {
         this.player.equippedIdx = idx;
-        this.player.rig?.setTool(this.player.tools[idx]);
+        const nextTool = this.player.tools[idx];
+        this.player.rig?.setTool(nextTool);
+        this.robloxSession?.notifyCustomToolEquipped(nextTool, true);
         window.SFX?.click();
       }
       if (this.onHudUpdate) this.onHudUpdate(this.player, this.worldData?.meta);
@@ -979,6 +1208,17 @@
 
     _handlePlayClick(e) {
       if (this.player.deadTimer > 0) return;
+
+      // Throw held Source physics prop on left click!
+      if (this.player.heldProp) {
+        const lookDir = new THREE.Vector3(-Math.sin(this.player.yaw) * Math.cos(this.player.pitch), -Math.sin(this.player.pitch), -Math.cos(this.player.yaw) * Math.cos(this.player.pitch)).normalize();
+        this.player.heldProp.physVel.copy(lookDir).multiplyScalar(68);
+        this.player.heldProp.physVel.y += 12;
+        this.spawnBurst(this.player.heldProp.mesh.position, '#38bdf8', 8);
+        this.player.heldProp = null;
+        window.SFX?.spring?.();
+        return;
+      }
 
       const rect = this.renderer.domElement.getBoundingClientRect();
       const lockedCenter = this.player.shiftLock || this.settings.cameraMode === 'firstperson';
@@ -1016,20 +1256,43 @@
       const activeTool = this.player.equippedIdx >= 0 ? this.player.tools[this.player.equippedIdx] : null;
       if (!activeTool || this.player.toolCooldown > 0) return;
 
-      if (activeTool === 'pulsesword' || activeTool === 'sword') {
-        this.player.toolCooldown = 0.26;
+      // Custom .rbxl Tool Activated signal!
+      if (this.player.customToolsMap.has(activeTool)) {
+        this.player.toolCooldown = 0.22;
         this.player.rig?.triggerSwing();
-        window.SFX?.swordSwing();
-        const fwd = new THREE.Vector3(Math.sin(this.player.rig.root.rotation.y), 0, Math.cos(this.player.rig.root.rotation.y));
-        this.player.vel.x += fwd.x * 11;
-        this.player.vel.z += fwd.z * 11;
+        window.SFX?.click?.();
+        this.robloxSession?.notifyCustomToolActivated(activeTool);
+        return;
+      }
+
+      if (activeTool === 'pulsesword' || activeTool === 'sword' || activeTool === 'crowbar') {
+        const isCrowbar = activeTool === 'crowbar';
+        this.player.toolCooldown = isCrowbar ? 0.20 : 0.26;
+        this.player.rig?.triggerSwing();
+        if (isCrowbar) window.SFX?.tone?.(920, 420, 0.09, 'sawtooth', 0.22);
+        else window.SFX?.swordSwing();
+
+        if (!isCrowbar) {
+          const fwd = new THREE.Vector3(Math.sin(this.player.rig.root.rotation.y), 0, Math.cos(this.player.rig.root.rotation.y));
+          this.player.vel.x += fwd.x * 11;
+          this.player.vel.z += fwd.z * 11;
+        } else if (hitPartId && hits[0].distance < 11) {
+          const hitRt = this.partRuntime.get(hitPartId);
+          this.spawnBurst(hitPoint, '#f97316', 7);
+          window.SFX?.tone?.(1350, 680, 0.11, 'square', 0.24);
+          if (hitRt && hitRt.data.anchored === false) {
+            const impulse = hitPoint.clone().sub(this.player.pos).normalize().multiplyScalar(42);
+            impulse.y = 14;
+            hitRt.physVel.add(impulse);
+          }
+        }
 
         for (const rt of this.partRuntime.values()) {
           if (rt.mesh.visible && rt.data.behavior === 'NPC' && rt.npcState && rt.npcState.deadTimer <= 0) {
             if (rt.mesh.position.distanceTo(this.player.pos) < 9.5) {
-              rt.npcState.hp -= 55;
+              rt.npcState.hp -= isCrowbar ? 65 : 55;
               window.SFX?.swordHit();
-              this.spawnBurst(rt.mesh.position, '#10b981', 12);
+              this.spawnBurst(rt.mesh.position, isCrowbar ? '#ef4444' : '#10b981', 12);
               if (rt.npcState.hp <= 0) {
                 rt.npcState.deadTimer = 5.0;
                 rt.mesh.visible = false;
@@ -1038,6 +1301,15 @@
               }
             }
           }
+        }
+      } else if (activeTool === 'physgun' && hitPartId && hits[0].distance < 95) {
+        const hitRt = this.partRuntime.get(hitPartId);
+        if (hitRt && hitRt.data.behavior === 'Normal' && !hitRt.data.locked && Math.max(...hitRt.data.size) <= 24) {
+          hitRt.data.anchored = false;
+          this.player.heldProp = hitRt;
+          this.spawnBurst(hitPoint, '#38bdf8', 10);
+          window.SFX?.tone?.(520, 960, 0.14, 'sine', 0.2);
+          this.toast(`🔫 Fizik Silahı: "${hitRt.data.name}" yakalandı!`);
         }
       } else if (activeTool === 'grapple' && hitPoint && hits[0].distance < 110) {
         this.player.toolCooldown = 0.45;
@@ -1070,6 +1342,7 @@
     killPlayer(reason = 'Respawning...') {
       if (this.player.deadTimer > 0) return;
       this.player.drivingVehicle = null;
+      this.player.heldProp = null;
       if (this.player.rig) this.player.rig.seated = false;
       this.player.hp = 0;
       this.player.deadTimer = 1.2;
@@ -1093,12 +1366,35 @@
     }
 
     _updateWorldAndPeers(dt, elapsed) {
-      // Smoothly interpolate remote multiplayer peers!
-      for (const peer of this.remotePeers.values()) {
-        peer.rig.root.position.lerp(peer.targetPos, Math.min(1, dt * 14));
-        peer.rig.root.rotation.y = peer.targetRotY;
+      const now = performance.now();
+      const peerDamp = dampFactor(18, dt);
+
+      // Ultra-smooth dead-reckoning & exponential damping for all remote multiplayer peers!
+      for (const [pk, peer] of this.remotePeers.entries()) {
+        if (now - peer.lastSeen > 22000) {
+          this.peersGroup.remove(peer.rig.root);
+          this.remotePeers.delete(pk);
+          for (const uid of peer.userIds) this.userIdToPeerKey.delete(uid);
+          continue;
+        }
+        peer.targetPos.addScaledVector(peer.targetVel, dt * 0.45);
+        peer.targetVel.multiplyScalar(Math.max(0, 1 - dt * 6));
+        peer.rig.root.position.lerp(peer.targetPos, peerDamp);
+        peer.rig.root.rotation.y += shortestAngleDiff(peer.targetRotY, peer.rig.root.rotation.y) * peerDamp;
+        peer.rig.crouching = !!peer.crouching;
         peer.rig.animate(dt, peer.speed, peer.onGround);
       }
+
+      // Hold picked-up Source prop smoothly in front of camera!
+      if (this.player.heldProp) {
+        const hp = this.player.heldProp;
+        const lookDir = new THREE.Vector3(-Math.sin(this.player.yaw) * Math.cos(this.player.pitch), -Math.sin(this.player.pitch), -Math.cos(this.player.yaw) * Math.cos(this.player.pitch)).normalize();
+        const holdTarget = this.player.pos.clone().add(new THREE.Vector3(0, 3.8, 0)).addScaledVector(lookDir, 7.2);
+        hp.mesh.position.lerp(holdTarget, dampFactor(22, dt));
+        hp.data.position = [hp.mesh.position.x, hp.mesh.position.y, hp.mesh.position.z];
+      }
+
+      const worldGrav = this.worldData?.meta?.gravity || 115;
 
       for (const rt of this.partRuntime.values()) {
         const b = rt.data.behavior;
@@ -1106,7 +1402,25 @@
         rt.prevPos.copy(rt.mesh.position);
         if (rt.touchCooldown > 0) rt.touchCooldown = Math.max(0, rt.touchCooldown - dt);
 
-        if (b === 'Coin') {
+        // Simple Source rigid-prop gravity & bounce for unanchored Normal parts!
+        if (rt.data.anchored === false && b === 'Normal' && rt !== this.player.heldProp && rt.data.shape !== 'CustomVerts') {
+          rt.physVel.y -= worldGrav * dt;
+          rt.mesh.position.addScaledVector(rt.physVel, dt);
+          const halfY = rt.data.size[1] * 0.5;
+          const gY = this._getSupportGroundY(rt.mesh.position.x, rt.mesh.position.z, rt.mesh.position.y - halfY + 0.5);
+          if (gY !== null && rt.mesh.position.y - halfY <= gY) {
+            rt.mesh.position.y = gY + halfY;
+            if (rt.physVel.y < -12) rt.physVel.y = -rt.physVel.y * 0.28;
+            else rt.physVel.y = 0;
+            rt.physVel.x *= Math.max(0, 1 - dt * 5.5);
+            rt.physVel.z *= Math.max(0, 1 - dt * 5.5);
+          }
+          if (rt.mesh.position.y < -80) {
+            rt.mesh.position.copy(rt.basePos);
+            rt.physVel.set(0, 0, 0);
+          }
+          rt.data.position = [rt.mesh.position.x, rt.mesh.position.y, rt.mesh.position.z];
+        } else if (b === 'Coin') {
           if (rt.fadeState === 'collected') {
             rt.fadeTimer -= dt;
             if (rt.fadeTimer <= 0) { rt.fadeState = 'solid'; rt.mesh.visible = true; }
@@ -1145,7 +1459,7 @@
               spd = params.speed || 13;
               rt.mesh.position.x += (toP.x / dist) * spd * dt;
               rt.mesh.position.z += (toP.z / dist) * spd * dt;
-              rt.mesh.rotation.y = Math.atan2(toP.x, toP.z);
+              rt.mesh.rotation.y += shortestAngleDiff(Math.atan2(toP.x, toP.z), rt.mesh.rotation.y) * dampFactor(12, dt);
             }
             botRig?.animate(dt, spd, true);
           }
@@ -1186,17 +1500,16 @@
         if (this.keys['KeyD'] || this.keys['ArrowRight']) mx += 1;
       }
 
-      // ==================== VEHICLE DRIVING PHYSICS ====================
       if (p.drivingVehicle) {
         const vRt = p.drivingVehicle;
-        const maxSpd = vRt.data.params?.maxSpeed || 56;
-        const turnRate = vRt.data.params?.turnSpeed || 2.3;
+        const maxSpd = vRt.data.params?.maxSpeed || 58;
+        const turnRate = vRt.data.params?.turnSpeed || 2.35;
         const throttle = -mz;
 
         if (Math.abs(throttle) > 0.05) {
-          p.vehicleSpeed = THREE.MathUtils.lerp(p.vehicleSpeed, throttle * maxSpd, dt * 3.5);
+          p.vehicleSpeed = THREE.MathUtils.lerp(p.vehicleSpeed, throttle * maxSpd, dampFactor(4.2, dt));
         } else {
-          p.vehicleSpeed = THREE.MathUtils.lerp(p.vehicleSpeed, 0, dt * 4.5);
+          p.vehicleSpeed = THREE.MathUtils.lerp(p.vehicleSpeed, 0, dampFactor(5.0, dt));
         }
 
         if (Math.abs(p.vehicleSpeed) > 1.0) {
@@ -1207,7 +1520,6 @@
         vRt.mesh.position.x += Math.sin(heading) * p.vehicleSpeed * dt;
         vRt.mesh.position.z += Math.cos(heading) * p.vehicleSpeed * dt;
 
-        // Ground & Ramp Support + Gravity for Vehicle!
         vRt.velY = (vRt.velY || 0) - 95 * dt;
         vRt.mesh.position.y += vRt.velY * dt;
         const wheelRestOffset = 1.40;
@@ -1233,10 +1545,10 @@
         }
         this._resolvePlayerCollisions();
       } else {
-        // ==================== ON-FOOT CLASSIC R6 CHARACTER PHYSICS ====================
         const activeTool = p.equippedIdx >= 0 ? p.tools[p.equippedIdx] : null;
         const coilBoost = (activeTool === 'speedcoil' || activeTool === 'coil') ? 1.45 : 1.0;
-        const baseSpeed = ((this.worldData?.meta?.walkSpeed || 21) + (p.speedBoostBonus || 0)) * coilBoost;
+        const crouchMult = p.crouching ? 0.52 : 1.0;
+        const baseSpeed = ((this.worldData?.meta?.walkSpeed || 21) + (p.speedBoostBonus || 0)) * coilBoost * crouchMult;
         const jumpPower = (this.worldData?.meta?.jumpPower || 52) * (coilBoost > 1 ? 1.28 : 1.0);
         const gravity = this.worldData?.meta?.gravity || 115;
 
@@ -1252,9 +1564,27 @@
           }
         }
 
-        const accel = p.onGround ? 16 : 7.5;
-        p.vel.x = THREE.MathUtils.lerp(p.vel.x, moveVec.x * baseSpeed, Math.min(1, dt * accel));
-        p.vel.z = THREE.MathUtils.lerp(p.vel.z, moveVec.z * baseSpeed, Math.min(1, dt * accel));
+        if (p.onGround) {
+          const groundDamp = dampFactor(18, dt);
+          p.vel.x = THREE.MathUtils.lerp(p.vel.x, moveVec.x * baseSpeed, groundDamp);
+          p.vel.z = THREE.MathUtils.lerp(p.vel.z, moveVec.z * baseSpeed, groundDamp);
+        } else {
+          // Source Engine Air-Accelerate / Air-Strafe Feel!
+          if (moveVec.lengthSq() > 0.001) {
+            const airCap = baseSpeed * 1.08;
+            const proj = p.vel.x * moveVec.x + p.vel.z * moveVec.z;
+            const addSpd = airCap - proj;
+            if (addSpd > 0) {
+              const accelSpd = Math.min(addSpd, 115 * dt);
+              p.vel.x += moveVec.x * accelSpd;
+              p.vel.z += moveVec.z * accelSpd;
+            }
+          } else {
+            const airDrag = dampFactor(1.4, dt);
+            p.vel.x = THREE.MathUtils.lerp(p.vel.x, 0, airDrag);
+            p.vel.z = THREE.MathUtils.lerp(p.vel.z, 0, airDrag);
+          }
+        }
 
         if (p.onGround && p.groundPart) {
           p.pos.addScaledVector(p.groundPart.vel, dt);
@@ -1285,7 +1615,6 @@
           this._resolvePlayerCollisions();
         }
 
-        // Sculpted 3D Terrain Collision!
         const th = this.getTerrainHeightAt(p.pos.x, p.pos.z);
         if (th !== null && p.pos.y < th) {
           p.pos.y = th;
@@ -1293,7 +1622,7 @@
           p.onGround = true;
         }
 
-        if (p.pos.y < -70) {
+        if (p.pos.y < -85) {
           this.killPlayer('Harita dışına düştün!');
           return;
         }
@@ -1301,21 +1630,18 @@
         const effectiveDist = this.settings.cameraMode === 'firstperson' ? 0 : p.camDist;
         if (p.rig) {
           p.rig.root.position.copy(p.pos);
+          p.rig.crouching = p.crouching;
           if (p.shiftLock || effectiveDist < 1.5) {
-            p.rig.root.rotation.y = p.yaw + Math.PI;
+            p.rig.root.rotation.y += shortestAngleDiff(p.yaw + Math.PI, p.rig.root.rotation.y) * dampFactor(26, dt);
           } else if (moveVec.lengthSq() > 0.01) {
             const targetAngle = Math.atan2(moveVec.x, moveVec.z);
-            let diff = targetAngle - p.rig.root.rotation.y;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            p.rig.root.rotation.y += diff * Math.min(1, dt * 14);
+            p.rig.root.rotation.y += shortestAngleDiff(targetAngle, p.rig.root.rotation.y) * dampFactor(18, dt);
           }
           p.rig.root.visible = p.deadTimer <= 0 && effectiveDist >= 1.5;
           p.rig.animate(dt, Math.hypot(p.vel.x, p.vel.z), p.onGround, true);
         }
       }
 
-      // Trail FX
       const trailType = p.rig?.config?.trail;
       if (trailType && trailType !== 'none' && Math.hypot(p.vel.x, p.vel.z) > 3.0) {
         p.trailTimer = (p.trailTimer || 0) - dt;
@@ -1326,16 +1652,19 @@
         }
       }
 
-      // Camera Follow (On-foot, Vehicle, or First-Person)
+      // Ultra-Smooth Camera Follow + PopperCam Anti-Clip + Tactical Flashlight Tracking
       const effectiveDist = this.settings.cameraMode === 'firstperson' ? 0 : (p.drivingVehicle ? Math.max(18, p.camDist) : p.camDist);
-      const headFocus = p.pos.clone().add(new THREE.Vector3(0, 4.35, 0));
+      const eyeHeight = p.crouching ? 3.55 : 4.38;
+      const headFocus = p.pos.clone().add(new THREE.Vector3(0, eyeHeight, 0));
       if (p.shiftLock && effectiveDist >= 1.5) {
         headFocus.addScaledVector(new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), 1.75);
       }
 
+      const lookDir = new THREE.Vector3(-Math.sin(p.yaw) * Math.cos(p.pitch), -Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch));
+
       if (effectiveDist < 1.5) {
         this.camera.position.copy(headFocus);
-        const lookDir = new THREE.Vector3(-Math.sin(p.yaw) * Math.cos(p.pitch), -Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch));
+        this._smoothCamPos.copy(headFocus);
         this.camera.lookAt(headFocus.clone().add(lookDir));
       } else {
         const camOffset = new THREE.Vector3(
@@ -1343,14 +1672,13 @@
           Math.sin(p.pitch) * effectiveDist,
           Math.cos(p.yaw) * Math.cos(p.pitch) * effectiveDist
         );
-        // PopperCam Anti-Clip Raycast (prevents camera from going below floor or behind walls!)
         const dirNorm = camOffset.clone().normalize();
         this._camRaycaster.set(headFocus, dirNorm);
         this._camRaycaster.near = 0.2;
         this._camRaycaster.far = effectiveDist;
         const occluders = [];
         for (const rt of this.partRuntime.values()) {
-          if (rt.mesh.visible && rt.data.canCollide !== false && (rt.data.transparency || 0) < 0.75 && rt.data.behavior !== 'Vehicle') {
+          if (rt.mesh.visible && rt !== p.heldProp && rt.data.canCollide !== false && (rt.data.transparency || 0) < 0.75 && rt.data.behavior !== 'Vehicle') {
             occluders.push(rt.mesh);
           }
         }
@@ -1360,25 +1688,39 @@
         if (camHits.length > 0) {
           safeDist = Math.max(1.8, camHits[0].distance - 0.55);
         }
-        this.camera.position.copy(headFocus).addScaledVector(dirNorm, safeDist);
-        const camGroundY = this._getSupportGroundY(this.camera.position.x, this.camera.position.z, this.camera.position.y + 4);
-        if (camGroundY !== null && this.camera.position.y < camGroundY + 0.75) {
-          this.camera.position.y = camGroundY + 0.75;
+        const desiredCam = headFocus.clone().addScaledVector(dirNorm, safeDist);
+        const camGroundY = this._getSupportGroundY(desiredCam.x, desiredCam.z, desiredCam.y + 4);
+        if (camGroundY !== null && desiredCam.y < camGroundY + 0.75) {
+          desiredCam.y = camGroundY + 0.75;
         }
+        if (!this._camInitialized) {
+          this._smoothCamPos.copy(desiredCam);
+          this._camInitialized = true;
+        } else {
+          this._smoothCamPos.lerp(desiredCam, dampFactor(28, dt));
+        }
+        this.camera.position.copy(this._smoothCamPos);
         this.camera.lookAt(headFocus);
       }
 
-      // Broadcast Real-Time State to Both Server & Global Cloud Mesh at 15Hz!
+      if (this.flashlightOn) {
+        this.flashlight.position.copy(headFocus);
+        this.flashlightTarget.position.copy(headFocus).addScaledVector(lookDir, 30);
+      }
+
+      // Broadcast Real-Time State to Both Local Server & Global Cloud Mesh at 16Hz!
       this.netSyncTimer -= dt;
       if (this.netSyncTimer <= 0) {
-        this.netSyncTimer = 0.065;
+        this.netSyncTimer = 0.062;
         const activeTool = p.equippedIdx >= 0 ? p.tools[p.equippedIdx] : null;
         const statePacket = {
           type: 'state',
           pos: [Math.round(p.pos.x * 100) / 100, Math.round(p.pos.y * 100) / 100, Math.round(p.pos.z * 100) / 100],
+          vel: [Math.round(p.vel.x * 10) / 10, Math.round(p.vel.y * 10) / 10, Math.round(p.vel.z * 10) / 10],
           rotY: p.rig ? Math.round(p.rig.root.rotation.y * 100) / 100 : 0,
           speed: Math.round(Math.hypot(p.vel.x, p.vel.z) * 10) / 10,
           onGround: p.onGround,
+          crouch: p.crouching,
           tool: activeTool
         };
         window.LahmacunAuth?.sendWs(statePacket);
@@ -1388,14 +1730,14 @@
 
     _resolvePlayerCollisions() {
       const p = this.player;
-      const pRadius = 0.85, pHalfH = 2.5;
+      const pRadius = 0.85, pHalfH = p.crouching ? 1.95 : 2.5;
       const centerWorld = new THREE.Vector3(p.pos.x, p.pos.y + pHalfH, p.pos.z);
       const invQuat = new THREE.Quaternion();
       const localCenter = new THREE.Vector3();
       const pushWorld = new THREE.Vector3();
 
       for (const rt of this.partRuntime.values()) {
-        if (!rt.mesh.visible) continue;
+        if (!rt.mesh.visible || rt === p.heldProp || rt.data.shape === 'CustomVerts') continue;
         const b = rt.data.behavior;
         if (b === 'NPC' || b === 'Dummy' || b === 'QuestNPC' || b === 'Vehicle') continue;
 

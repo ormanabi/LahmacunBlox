@@ -36,20 +36,31 @@
     ctx.fillStyle = torsoCol;
     ctx.fillRect(w * 0.28, h * 0.64, w * 0.44, h * 0.38);
 
-    // Klasik R6 Silindir Baş
+    // Klasik R6 Silindir Baş + 3D Işıklandırma Yansıması
     ctx.fillStyle = headCol;
     ctx.beginPath();
-    ctx.roundRect(w * 0.31, h * 0.24, w * 0.38, h * 0.40, w * 0.09);
+    ctx.roundRect(w * 0.30, h * 0.23, w * 0.40, h * 0.41, w * 0.11);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath();
+    ctx.roundRect(w * 0.33, h * 0.25, w * 0.11, h * 0.18, w * 0.05);
     ctx.fill();
 
-    // Yüz İfadesi
-    ctx.fillStyle = '#111827';
+    // Yüz İfadesi + Canlı Göz Parıltısı
+    ctx.fillStyle = '#0f172a';
     if (face === 'cool' || hat === 'shades') {
-      ctx.fillRect(w * 0.33, h * 0.37, w * 0.34, h * 0.08);
+      ctx.fillRect(w * 0.32, h * 0.37, w * 0.36, h * 0.085);
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.fillRect(w * 0.34, h * 0.38, w * 0.10, h * 0.025);
     } else {
       ctx.beginPath();
-      ctx.arc(w * 0.43, h * 0.41, w * 0.03, 0, Math.PI * 2);
-      ctx.arc(w * 0.57, h * 0.41, w * 0.03, 0, Math.PI * 2);
+      ctx.arc(w * 0.43, h * 0.41, w * 0.032, 0, Math.PI * 2);
+      ctx.arc(w * 0.57, h * 0.41, w * 0.032, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(w * 0.42, h * 0.398, w * 0.012, 0, Math.PI * 2);
+      ctx.arc(w * 0.56, h * 0.398, w * 0.012, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.strokeStyle = '#111827';
@@ -106,7 +117,7 @@
   function reportImport(world) {
     const r = world?.importReport;
     if (!r || !window.app) return;
-    window.app.showNotice(`📦 RBXL/RBXM Aktarıldı: ${r.parts || 0} Parça, ${r.spawns || 0} SpawnLocation, ${r.guis || 0} GUI, ${r.scripts || 0} Luau Script!`, 7000);
+    window.app.showNotice(`📦 Sahne Aktarıldı: ${r.parts || 0} Parça, ${r.spawns || 0} Spawn, ${r.guis || 0} GUI, ${r.scripts || 0} Script!`, 6500);
   }
 
   window.HostBridge = {
@@ -172,7 +183,7 @@
       }
       return new Promise((resolve) => {
         const inp = document.createElement('input');
-        inp.type = 'file'; inp.accept = '.blox,.json,.rbxl,.rbxm,.rbxlx,.rbxmx';
+        inp.type = 'file'; inp.accept = '.blox,.json,.rbxl,.rbxm,.rbxlx,.rbxmx,.gma,.bsp';
         inp.onchange = async () => resolve(inp.files?.[0] ? await this.importFile(inp.files[0]) : null);
         inp.click();
       });
@@ -201,7 +212,7 @@
       }
       return new Promise((resolve) => {
         const inp = document.createElement('input');
-        inp.type = 'file'; inp.accept = '.rbxm,.rbxmx,.rbxl,.rbxlx,.blox,.json';
+        inp.type = 'file'; inp.accept = '.rbxm,.rbxmx,.rbxl,.rbxlx,.gma,.bsp,.blox,.json';
         inp.onchange = async () => {
           const f = inp.files?.[0];
           if (!f) { resolve(null); return; }
@@ -370,20 +381,88 @@
         clearTimeout(this._launcherTimer);
         document.getElementById('app-launcher-modal')?.classList.add('hidden');
       });
-      document.getElementById('launcher-retry-proto-btn')?.addEventListener('click', () => {
-        if (this._lastProtocolUrl) this._fireProtocolUri(this._lastProtocolUrl);
-      });
+      const triggerConfirmedLaunch = () => {
+        if (!this._lastProtocolUrl) return;
+        const remember = document.getElementById('launcher-remember-chk')?.checked;
+        try {
+          if (remember) localStorage.setItem('lahmacun_app_launch_allowed', '1');
+          else localStorage.removeItem('lahmacun_app_launch_allowed');
+        } catch (_) {}
+        this._executeDesktopOpen(this._lastProtocolUrl, this._lastIsStudio);
+      };
+      document.getElementById('launcher-allow-open-btn')?.addEventListener('click', triggerConfirmedLaunch);
+      document.getElementById('launcher-retry-proto-btn')?.addEventListener('click', triggerConfirmedLaunch);
     }
 
     _fireProtocolUri(protoUrl) {
       try {
-        const a = document.createElement('a');
-        a.href = protoUrl;
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => a.remove(), 500);
+        // Synchronous top-frame custom scheme navigation triggers Chrome/Edge's native app permission dialog reliably!
+        window.location.assign(protoUrl);
       } catch (_) {}
+    }
+
+    async _probeLocalDesktopHelper() {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 900);
+        const r = await fetch('http://127.0.0.1:4777/api/desktop/status', { signal: ctrl.signal });
+        clearTimeout(t);
+        if (r.ok) return await r.json();
+      } catch (_) {}
+      return null;
+    }
+
+    async _executeDesktopOpen(protoUrl, isStudio = false) {
+      const titleEl = document.getElementById('launcher-title');
+      const subEl = document.getElementById('launcher-sub');
+      const instBox = document.getElementById('launcher-install-box');
+      const instHead = document.getElementById('launcher-install-heading');
+      const dlBtn = document.getElementById('launcher-download-btn');
+
+      let launchedViaBridge = false;
+      let appBlurred = false;
+      const onBlur = () => {
+        appBlurred = true;
+        if (titleEl) titleEl.textContent = `✅ ${isStudio ? 'LahmacunStudio' : 'LahmacunBlox'} Açıldı!`;
+        if (subEl) subEl.textContent = 'Masaüstü uygulaması başlatıldı, pencereye geçiş yapılıyor!';
+      };
+      window.addEventListener('blur', onBlur, { once: true });
+
+      // 1. Trigger OS custom URI scheme synchronously inside user click gesture!
+      this._fireProtocolUri(protoUrl);
+
+      // 2. Also ask local loopback helper (127.0.0.1:4777) to spawn LahmacunBlox.exe directly if running!
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 1100);
+        const r = await fetch('http://127.0.0.1:4777/api/desktop/launch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ protoUrl, isStudio }),
+          signal: ctrl.signal
+        });
+        clearTimeout(t);
+        if (r.ok) {
+          const j = await r.json();
+          if (j?.ok) {
+            launchedViaBridge = true;
+            if (titleEl) titleEl.textContent = `✅ ${isStudio ? 'LahmacunStudio' : 'LahmacunBlox'} Başlatıldı!`;
+            if (subEl) subEl.textContent = 'Masaüstü uygulaması açıldı! İyi eğlenceler.';
+          }
+        }
+      } catch (_) {}
+
+      clearTimeout(this._launcherTimer);
+      this._launcherTimer = setTimeout(() => {
+        window.removeEventListener('blur', onBlur);
+        if (!launchedViaBridge && !appBlurred) {
+          if (titleEl) titleEl.textContent = '⬇️ LahmacunBlox Kurulumu Gerekli';
+          if (subEl) subEl.textContent = 'Bilgisayarında LahmacunBlox açılamadı. Aşağıdaki resmi kurulum aracını indirip kurarak hemen oyuna katılabilirsin:';
+          if (instBox) instBox.style.borderColor = '#00b06f';
+          if (instHead) instHead.textContent = '🚀 Hemen İndir ve Otomatik Kur:';
+          if (dlBtn) { dlBtn.classList.remove('btn-accent'); dlBtn.classList.add('btn-play'); }
+        }
+      }, 1700);
     }
 
     launchViaDesktopProtocol(protoUrl, targetTitle = 'LahmacunBlox', isStudio = false) {
@@ -392,23 +471,30 @@
         return;
       }
       this._lastProtocolUrl = protoUrl;
+      this._lastIsStudio = !!isStudio;
       const modal = document.getElementById('app-launcher-modal');
       if (!modal) return;
 
       document.getElementById('game-detail-modal')?.classList.add('hidden');
       modal.classList.remove('hidden');
 
+      const appName = isStudio ? 'LahmacunStudio' : 'LahmacunBlox';
       const titleEl = document.getElementById('launcher-title');
       const subEl = document.getElementById('launcher-sub');
+      const allowBtn = document.getElementById('launcher-allow-open-btn');
       const dlBtn = document.getElementById('launcher-download-btn');
       const instBox = document.getElementById('launcher-install-box');
       const instHead = document.getElementById('launcher-install-heading');
+      const badgeEl = document.getElementById('launcher-detect-badge');
 
-      if (titleEl) titleEl.textContent = `${targetTitle} Başlatılıyor...`;
+      if (titleEl) titleEl.textContent = `🔐 ${appName} Uygulamasını Açma İzni`;
       if (subEl) {
-        subEl.innerHTML = `Uygulama kontrol ediliyor... Yüklüyse tarayıcıdaki <strong>"${isStudio ? 'LahmacunStudio' : 'LahmacunBlox'} adlı uygulamayı aç"</strong> iznini onayla.`;
+        subEl.innerHTML = `<strong>"${escHtml(targetTitle)}"</strong> için bilgisayarındaki <strong>${appName}</strong> masaüstü uygulamasını başlatmaya izin veriyor musun?`;
       }
+      if (allowBtn) allowBtn.textContent = `✅ İzin Ver ve ${appName}'u Aç`;
       if (dlBtn) {
+        dlBtn.classList.remove('btn-play');
+        dlBtn.classList.add('btn-accent');
         if (this.isMobileDevice) {
           dlBtn.href = 'downloads/LahmacunBlox.apk';
           dlBtn.textContent = '📱 LahmacunBlox.apk İndir ve Kur (Android)';
@@ -419,27 +505,27 @@
       }
       if (instBox) instBox.style.borderColor = 'var(--gb-border)';
       if (instHead) instHead.textContent = 'LahmacunBlox henüz bilgisayarında kurulu değil mi?';
+      if (badgeEl) badgeEl.textContent = '🔍 Bilgisayarındaki uygulama kontrol ediliyor...';
 
-      let appOpened = false;
-      const onBlurOrHide = () => {
-        appOpened = true;
-        if (titleEl) titleEl.textContent = `✅ ${isStudio ? 'LahmacunStudio' : 'LahmacunBlox'} Açılıyor!`;
-        if (subEl) subEl.textContent = 'Uygulama penceresine geçiş yapılıyor, iyi eğlenceler!';
-      };
-      window.addEventListener('blur', onBlurOrHide, { once: true });
-
-      this._fireProtocolUri(protoUrl);
-
-      clearTimeout(this._launcherTimer);
-      this._launcherTimer = setTimeout(() => {
-        window.removeEventListener('blur', onBlurOrHide);
-        if (!appOpened) {
-          if (titleEl) titleEl.textContent = 'LahmacunBlox Uygulaması Gerekli';
-          if (subEl) subEl.textContent = 'Uygulama açılmadıysa aşağıdaki resmi kurulum aracını indirip kurarak hemen katılabilirsin:';
-          if (instBox) instBox.style.borderColor = '#00b06f';
-          if (instHead) instHead.textContent = '⬇️ Hemen İndir, Otomatik Kurulsun ve Oyna:';
+      // Probe local desktop status to show live installed badge!
+      this._probeLocalDesktopHelper().then((st) => {
+        if (!badgeEl) return;
+        const okInstalled = isStudio ? st?.studioInstalled : st?.installed;
+        if (okInstalled) {
+          badgeEl.textContent = `🟢 ${appName} Bilgisayarında Kurulu!`;
+        } else if (st && !okInstalled) {
+          badgeEl.textContent = `⚪ ${appName} Kurulu Değil — Aşağıdan Kur`;
+        } else {
+          badgeEl.textContent = `🔐 Uygulamayı Açmak İçin İzin Ver`;
         }
-      }, 1800);
+      });
+
+      // Also fire custom protocol immediately if user previously checked "Her zaman izin ver"
+      let autoAllowed = false;
+      try { autoAllowed = localStorage.getItem('lahmacun_app_launch_allowed') === '1'; } catch (_) {}
+      if (autoAllowed) {
+        this._executeDesktopOpen(protoUrl, isStudio);
+      }
     }
 
     async refreshGamesCatalog() {
@@ -1592,7 +1678,9 @@
           pulsesword: { icon: '🗡️', name: 'Kılıç' },
           jetpack: { icon: '🚀', name: 'Jetpack' },
           grapple: { icon: '🪝', name: 'Kanca' },
-          speedcoil: { icon: '🌀', name: 'Hız Yayı' }
+          speedcoil: { icon: '🌀', name: 'Hız Yayı' },
+          crowbar: { icon: '🔧', name: 'Levye' },
+          physgun: { icon: '🔫', name: 'Fizik Silahı' }
         };
         player.tools.forEach((tId, idx) => {
           const info = metaMap[tId] || { icon: '🎒', name: tId };
@@ -1749,6 +1837,11 @@
             (res.starterGui || []).forEach(g => this.engine.worldData.meta.starterGui.push(g));
             (res.scripts || []).forEach(s => this.engine.worldData.scripts.push(s));
             (res.remotes || []).forEach(r => this.engine.worldData.remotes.push(r));
+            (res.containers || []).forEach(c => this.engine.worldData.containers.push(c));
+            (res.customTools || []).forEach(t => {
+              this.engine.worldData.meta.customTools = this.engine.worldData.meta.customTools || [];
+              this.engine.worldData.meta.customTools.push(t);
+            });
             this.studio.refreshExplorer();
             this.studio.renderGuiStudioCanvas();
             if (res.parts?.[0]?.id) this.studio.selectPart(res.parts[0].id);

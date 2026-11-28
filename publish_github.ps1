@@ -14,7 +14,7 @@ if (!(Get-Command gh -ErrorAction SilentlyContinue)) {
     }
 }
 
-Write-Host "=== LahmacunBlox & LahmacunStudio v6.0.0 GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
+Write-Host "=== LahmacunBlox & LahmacunStudio v7.0.0 GitHub & GitHub Pages Otomatik Yayıncı ===" -ForegroundColor Cyan
 $ErrorActionPreference = "Continue"
 & $ghExe auth status >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
@@ -41,7 +41,7 @@ if ($LASTEXITCODE -ne 0) {
     & $ghExe api "repos/$owner/LahmacunBlox/pages" -X PUT -f "source[branch]=main" -f "source[path]=/docs" >$null 2>&1
 }
 
-Write-Host "GitHub Release v6.0.0 (LahmacunBloxInstaller.exe, .EXE ve .APK dosyaları) yükleniyor..." -ForegroundColor Cyan
+Write-Host "GitHub Release v7.0.0 (LahmacunBloxInstaller.exe, .EXE ve .APK dosyaları) yükleniyor..." -ForegroundColor Cyan
 $releaseAssets = @()
 foreach ($f in @("LahmacunBloxInstaller.exe", "LahmacunBlox.exe", "LahmacunStudio.exe", "LahmacunBloxStudio.exe", "LahmacunBlox.apk")) {
     if (Test-Path "$PSScriptRoot\$f") {
@@ -49,11 +49,11 @@ foreach ($f in @("LahmacunBloxInstaller.exe", "LahmacunBlox.exe", "LahmacunStudi
     }
 }
 
-& $ghExe release view v6.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
+& $ghExe release view v7.0.0 --repo "$owner/LahmacunBlox" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
-    & $ghExe release create v6.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LahmacunBlox & LahmacunStudio v6.0.0 (LahmacunBloxInstaller.exe + .APK)" --notes "LahmacunBlox & LahmacunStudio v6.0.0 Tam Sürüm: Resmi Windows Kurulum Aracı (LahmacunBloxInstaller.exe — masaüstü kısayolları ve lahmacunblox:// tarayıcı protokolü kurar), Web'den uygulama başlatma/indirme kontrolü, PC'ye özel 1:1 Roblox Studio (Script, LocalScript, ModuleScript, RemoteEvent, Luau), Tam .RBXL/.RBXM/.RBXLX GUI + SpawnLocation + Script aktarımı ve %100 çalışan Google Gemini 4 (gemini-4-hydrogen) Studio AI."
+    & $ghExe release create v7.0.0 @releaseAssets --repo "$owner/LahmacunBlox" --title "LahmacunBlox & LahmacunStudio v7.0.0 (Source PBR + .RBXL/.GMA + LahmacunBloxInstaller.exe)" --notes "LahmacunBlox & LahmacunStudio v7.0.0 Tam Sürüm: Source Engine PBR dokular + taktik fener [F] + eğilme [C] + fizik kutusu tutma [E] + levye/fizik silahı, Garry's Mod (.gma) ve Source (.bsp/.mdl) aktarımı, tam .RBXL/.RBXM uyumluluğu (rbxassetid:// dokular, devre dışı ScreenGui filtreleme, özel Tool ve Sound desteği), Studio'da Shift çoklu seçim + Ctrl+G Model gruplama + Klasör (Folder) + Ctrl+D kamera düzeltmesi, %100 görünür ve ultra akıcı çok oyunculu senkronizasyon, ve web sitesinde uygulama açma izni penceresi."
 } else {
-    & $ghExe release upload v6.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
+    & $ghExe release upload v7.0.0 @releaseAssets --clobber --repo "$owner/LahmacunBlox"
 }
 
 $repoUrl = "https://github.com/$owner/LahmacunBlox"

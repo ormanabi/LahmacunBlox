@@ -293,9 +293,11 @@
         avatar: acc.avatar || {},
         founderProof: window.LahmacunAuth.getFounderProof?.() || '',
         pos: stateObj.pos,
+        vel: stateObj.vel || [0, 0, 0],
         rotY: stateObj.rotY,
         speed: stateObj.speed,
         onGround: stateObj.onGround,
+        crouch: !!stateObj.crouch,
         tool: stateObj.tool
       });
     }
@@ -426,11 +428,16 @@
             this.onEvent?.({
               type: 'peer_state',
               userId: uid,
+              username: String(msg.username || 'Oyuncu').slice(0, 20),
+              role: safeRole,
+              avatar: safeAv,
               pos: msg.pos.map(n => Number(n) || 0),
+              vel: Array.isArray(msg.vel) ? msg.vel.slice(0, 3).map(n => Number(n) || 0) : [0, 0, 0],
               rotY: Number(msg.rotY) || 0,
               speed: Number(msg.speed) || 0,
               onGround: msg.onGround !== false,
-              tool: msg.tool ? String(msg.tool).slice(0, 20) : null
+              crouch: !!msg.crouch,
+              tool: msg.tool ? String(msg.tool).slice(0, 32) : null
             });
           }
         } else if (msg.kind === 'leave') {

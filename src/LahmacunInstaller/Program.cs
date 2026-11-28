@@ -104,7 +104,7 @@ internal static class InstallerEngine
         key.SetValue("DisplayName", "LahmacunBlox & LahmacunStudio");
         key.SetValue("DisplayIcon", gameExe);
         key.SetValue("Publisher", "LahmacunBlox");
-        key.SetValue("DisplayVersion", "6.0.0");
+        key.SetValue("DisplayVersion", "7.0.0");
         key.SetValue("InstallLocation", InstallDir);
         key.SetValue("NoModify", 1, RegistryValueKind.DWord);
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
