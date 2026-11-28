@@ -80,6 +80,52 @@
         inp.click();
       });
     },
+    async pickRbxModelForScene(targetPos = [0, 1, 0]) {
+      if (this.isNative) {
+        const res = await this.send('openFileDialog');
+        if (!res?.ok) return null;
+        try {
+          if (res.json) {
+            const parsed = JSON.parse(res.json);
+            return { parts: parsed.parts || [], report: { parts: (parsed.parts || []).length, scripts: 0, meshes: 0, terrain: false } };
+          }
+          if (res.base64) {
+            const bin = atob(res.base64);
+            const u8 = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            const out = await window.RbxImport.importModelParts(res.name || 'model.rbxm', u8, targetPos);
+            reportImport({ importReport: out.report });
+            return out;
+          }
+        } catch (err) {
+          window.app?.showNotice('⚠️ ' + (err?.message || err), 8000);
+        }
+        return null;
+      }
+      return new Promise((resolve) => {
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = '.rbxm,.rbxmx,.rbxl,.rbxlx,.blox,.json';
+        inp.onchange = async () => {
+          const f = inp.files?.[0];
+          if (!f) { resolve(null); return; }
+          try {
+            const ext = f.name.split('.').pop().toLowerCase();
+            if (ext === 'blox' || ext === 'json') {
+              const parsed = JSON.parse(await f.text());
+              resolve({ parts: parsed.parts || [] });
+              return;
+            }
+            const out = await window.RbxImport.importModelParts(f.name, await f.arrayBuffer(), targetPos);
+            reportImport({ importReport: out.report });
+            resolve(out);
+          } catch (err) {
+            window.app?.showNotice('⚠️ ' + (err?.message || err), 8000);
+            resolve(null);
+          }
+        };
+        inp.click();
+      });
+    },
     async exportGameExe(worldData) {
       if (this.isNative) {
         const res = await this.send('exportStandaloneExe', {
@@ -241,6 +287,8 @@
       });
       document.querySelectorAll('.founder-only-badge').forEach(el => el.classList.toggle('hidden', !isFounder));
       document.getElementById('nav-btn-admin')?.classList.toggle('hidden', !isAdmin);
+      document.getElementById('retro-nav-admin')?.classList.toggle('hidden', !isAdmin);
+      document.getElementById('retro-admin-pipe')?.classList.toggle('hidden', !isAdmin);
 
       const srvBadge = document.getElementById('server-status-pill');
       if (srvBadge) {
@@ -300,7 +348,7 @@
     }
 
     switchHubTab(tab) {
-      document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
+      document.querySelectorAll('.nav-btn[data-tab], .retro-nav-link[data-tab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tab));
       ['discover', 'avatar', 'shop', 'economy', 'social', 'worlds', 'admin'].forEach(t => {
         document.getElementById('tab-' + t)?.classList.toggle('hidden', t !== tab);
       });
@@ -427,21 +475,31 @@
         return true;
       });
 
-      list.forEach(item => {
+      list.forEach((item, idx) => {
         const lockedFounder = item.founderOnly && !isFounder;
         const owned = !lockedFounder && (isFounder || item.price === 0 || inv.includes('ALL') || inv.includes(item.id));
         const equipped = item.category === 'gear' ? gears.includes(item.value) : av[item.category] === item.value;
+        const soldCount = (idx + 1) * 137 + (item.price || 45) * 3;
+        const favCount = (idx + 2) * 89 + 42;
+        const updLabel = idx % 3 === 0 ? '2 days ago' : idx % 3 === 1 ? '1 week ago' : '3 months ago';
 
         const card = document.createElement('div');
-        card.className = 'shop-card';
+        card.className = 'shop-card catalog-2008-item';
         card.innerHTML = `
           <div class="shop-icon-box">
             <span>${item.icon}</span>
             <span class="shop-price-tag">${lockedFounder ? '👑 FOUNDER' : (owned ? window.I18N.t('owned_tag') : item.price + ' GC')}</span>
           </div>
-          <div style="font-weight:800;font-size:14.5px">${window.I18N.t(item.nameKey)}</div>
-          <button class="btn ${lockedFounder ? '' : (equipped ? '' : (owned ? 'btn-accent' : 'btn-play'))}" style="justify-content:center;width:100%;opacity:${lockedFounder ? 0.5 : 1}">
-            ${lockedFounder ? window.I18N.t('err_founder_only') : equipped ? `✓ ${window.I18N.t('equipped_btn')}` : owned ? window.I18N.t('equip_btn') : `${window.I18N.t('buy_btn')} (${item.price} GC)`}
+          <div class="catalog-item-title">${window.I18N.t(item.nameKey)}</div>
+          <div class="catalog-item-meta">
+            <div><strong>Updated:</strong> ${updLabel}</div>
+            <div><strong>Creator:</strong> <span class="catalog-creator-link">LAHMACUNBLOX</span></div>
+            <div><strong>Number Sold:</strong> ${soldCount.toLocaleString()}</div>
+            <div><strong>Favorited:</strong> ${favCount} times</div>
+            <div class="catalog-price-line">${lockedFounder ? '👑 Founder Exclusive' : (item.price === 0 ? 'Free' : `LC: ${item.price}`)}</div>
+          </div>
+          <button class="btn ${lockedFounder ? '' : (equipped ? '' : (owned ? 'btn-accent' : 'btn-play'))}" style="justify-content:center;width:100%;padding:5px 8px;font-size:11.5px;opacity:${lockedFounder ? 0.55 : 1}">
+            ${lockedFounder ? window.I18N.t('err_founder_only') : equipped ? `✓ ${window.I18N.t('equipped_btn')}` : owned ? window.I18N.t('equip_btn') : `${window.I18N.t('buy_btn')} (${item.price} LC)`}
           </button>
         `;
 
@@ -1173,6 +1231,51 @@
         s.theme = ({ classic: 'dark', dark: 'light', light: 'classic' })[s.theme] || 'classic';
         window.LahmacunAuth.saveSettings(s);
         this.engine.applySettings(s);
+      });
+
+      // Classic 2008 Header & Nav Bindings
+      document.querySelectorAll('.retro-nav-link[data-tab]').forEach(btn => {
+        btn.onclick = () => { window.SFX?.click(); this.switchHubTab(btn.getAttribute('data-tab')); };
+      });
+      document.getElementById('btn-retro-open-studio')?.addEventListener('click', () => this.openInStudio(window.BloxPresets.createEmptyBaseplate()));
+      document.getElementById('btn-retro-playnow')?.addEventListener('click', () => this.playWorld(window.BloxPresets.createById('builtin_tutorial')));
+      document.getElementById('btn-retro-theme')?.addEventListener('click', () => document.getElementById('btn-header-theme')?.click());
+      const runRetroSearch = () => {
+        const val = document.getElementById('retro-search-input')?.value || '';
+        const hubSearch = document.getElementById('hub-game-search');
+        if (hubSearch) hubSearch.value = val;
+        this.switchHubTab('discover');
+        this.renderDiscoverGrid();
+      };
+      document.getElementById('retro-search-btn')?.addEventListener('click', runRetroSearch);
+      document.getElementById('retro-search-input')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') runRetroSearch(); });
+      document.querySelectorAll('[data-shop-sort]').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('[data-shop-sort]').forEach(b => b.classList.toggle('active', b === btn));
+          this.renderShopGrid();
+        };
+      });
+
+      // Studio Insert .RBXM Model directly into active 3D scene!
+      document.querySelectorAll('.btn-studio-insert-rbxm').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!this.engine.worldData) return;
+          const cp = this.studio.camPos || new THREE.Vector3(0, 12, 24);
+          const fwd = new THREE.Vector3(-Math.sin(this.studio.camYaw || 0), 0, -Math.cos(this.studio.camYaw || 0));
+          const target = [Math.round(cp.x + fwd.x * 18), 1, Math.round(cp.z + fwd.z * 18)];
+          const res = await window.HostBridge.pickRbxModelForScene(target);
+          if (res?.parts?.length) {
+            this.studio.pushUndo();
+            res.parts.forEach(p => {
+              this.engine.worldData.parts.push(p);
+              this.engine.addPartToScene(p);
+            });
+            this.studio.refreshExplorer();
+            this.studio.selectPart(res.parts[0].id);
+            window.SFX?.buy();
+            this.engine.log(`🧩 Inserted ${res.parts.length} parts from .rbxm/.rbxl model into scene!`, 'success');
+          }
+        });
       });
 
       // Hub Nav & Filters

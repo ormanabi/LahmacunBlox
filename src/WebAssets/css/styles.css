@@ -1201,3 +1201,125 @@ body.studio-play-active #play-hud { top: 112px; }
 [data-theme="classic"] .web-download-bar { border-radius: 0; background: linear-gradient(#7aa3dc, #3f6db3); }
 [data-theme="classic"] .modal-backdrop { background: rgba(0, 0, 0, 0.55); }
 [data-theme="classic"] .esc-tabs { background: #e9edf3; }
+
+
+/* ==================== AUTHENTIC 2008 RETRO BANNER, PIPE BAR & 5-COL CATALOG ==================== */
+.classic-only-block { display: none; }
+.retro-classic-footer {
+  margin-top: 28px; padding: 14px 10px; border-top: 1px solid var(--gb-border);
+  text-align: center; font-size: 11px; color: var(--gb-muted); line-height: 1.5;
+}
+
+.catalog-2008-layout {
+  display: grid; grid-template-columns: 185px 1fr; gap: 20px; align-items: start;
+}
+.catalog-left-rail {
+  display: flex; flex-direction: column; gap: 12px; padding-right: 12px; border-right: 1px solid var(--gb-border);
+}
+.catalog-main-heading { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+.catalog-sub-tagline { font-size: 12px; font-weight: 700; color: var(--gb-secondary); }
+.catalog-rail-group { display: flex; flex-direction: column; gap: 3px; }
+.catalog-rail-title { font-size: 13px; font-weight: 700; color: var(--gb-muted); margin-bottom: 3px; border-bottom: 1px solid var(--gb-border); padding-bottom: 2px; }
+.catalog-rail-link, .catalog-rail-static {
+  background: none; border: none; text-align: left; padding: 2px 4px; font-size: 12px;
+  color: var(--gb-secondary); cursor: pointer; font-family: var(--font);
+}
+.catalog-rail-link:hover { text-decoration: underline; }
+.catalog-rail-link.active, .catalog-rail-static.active { font-weight: 700; color: var(--gb-text); }
+.catalog-rail-link.active::before, .catalog-rail-static.active::before {
+  content: '■ '; color: #d62828; font-size: 10px;
+}
+.catalog-list-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--gb-border); font-size: 14px;
+}
+.catalog-items-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px;
+}
+.catalog-2008-item { padding: 10px; gap: 6px; }
+.catalog-2008-item .shop-icon-box { height: 108px; border: 1px solid var(--gb-border); }
+.catalog-item-title {
+  font-size: 12.5px; font-weight: 700; color: var(--gb-secondary); text-decoration: underline; min-height: 30px; line-height: 1.2;
+}
+.catalog-item-meta { font-size: 10.5px; color: var(--gb-muted); line-height: 1.38; }
+.catalog-creator-link { color: var(--gb-secondary); text-decoration: underline; }
+.catalog-price-line { font-weight: 700; color: #b45309; margin-top: 2px; font-size: 11.5px; }
+
+/* In Classic 2008 Mode: Center 980px classic portal frame with 3-part banner & pipe nav! */
+[data-theme="classic"] #hub-screen {
+  display: flex; flex-direction: column; align-items: center; overflow-y: auto; background: #f4f6f9;
+}
+[data-theme="classic"] .gb-topbar,
+[data-theme="classic"] .gb-sidebar { display: none !important; }
+[data-theme="classic"] .classic-only-block {
+  display: block; width: 100%; max-width: 1040px; margin-top: 8px; background: #fff; border: 1px solid #6b7280; border-bottom: none;
+}
+[data-theme="classic"] .hub-main {
+  width: 100%; max-width: 1040px; overflow: visible; flex: 1;
+  background: #ffffff; border: 1px solid #6b7280; border-top: none; margin-bottom: 18px; padding: 16px 20px;
+}
+
+.retro-banner-box {
+  height: 74px; display: grid; grid-template-columns: 270px 1fr 235px;
+  background: #ffffff; border-bottom: 1px solid #3b5998; overflow: hidden;
+}
+.retro-banner-left {
+  background: radial-gradient(circle at 65% 30%, #991b1b, #450a0a 65%, #1c0908);
+  position: relative; padding: 6px 10px; color: #fff; display: flex; flex-direction: column; justify-content: space-between;
+}
+.retro-login-corner { font-size: 10.5px; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; z-index: 2; }
+.retro-figures { display: flex; gap: 14px; align-items: flex-end; padding-left: 12px; }
+.retro-fig { display: flex; flex-direction: column; align-items: center; }
+.retro-fig .rf-hat { width: 22px; height: 6px; background: #111; border-radius: 2px; }
+.retro-fig .rf-h { width: 16px; height: 15px; background: #facc15; border-radius: 3px; border: 1px solid #854d0e; }
+.retro-fig .rf-b { width: 26px; height: 22px; background: #b91c1c; border: 1px solid #450a0a; }
+.retro-fig .rf-b.dark { background: #27272a; }
+
+.retro-banner-center {
+  display: flex; align-items: center; justify-content: center; gap: 16px; background: #ffffff; padding: 0 10px;
+}
+.retro-block-logo {
+  display: inline-flex; align-items: center; gap: 1px; user-select: none;
+}
+.retro-block-logo span {
+  display: inline-block; font-family: 'Arial Black', Impact, Verdana, sans-serif;
+  font-size: 23px; font-weight: 900; color: #ffffff; background: #dc2626;
+  border: 2.5px solid #991b1b; padding: 1px 4px; line-height: 1.05;
+  text-shadow: 1px 1px 0 #7f1d1d; box-shadow: 2px 3px 0 rgba(0,0,0,0.22);
+}
+.retro-block-logo span:nth-child(odd) { transform: rotate(-5deg) translateY(-1px); }
+.retro-block-logo span:nth-child(even) { transform: rotate(4deg) translateY(2px); }
+.retro-block-logo span.alt { background: #2563eb; border-color: #1e3a8a; text-shadow: 1px 1px 0 #1e3a8a; }
+.retro-think-create { font-size: 13px; font-weight: 700; color: #1e40af; line-height: 1.18; font-family: Verdana, sans-serif; }
+
+.retro-banner-right {
+  background: linear-gradient(135deg, #ffffff 0%, #ffffff 14%, #1d4ed8 15%, #1e40af 60%, #172554 100%);
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 18px;
+}
+.retro-playnow-btn {
+  padding: 9px 18px; font-family: Verdana, Arial, sans-serif; font-weight: 900; font-size: 15px;
+  color: #ffffff; letter-spacing: 0.5px; cursor: pointer; border-radius: 5px;
+  border: 2px solid #dbeafe; background: linear-gradient(#93c5fd, #2563eb 55%, #1d4ed8);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.65); box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+}
+.retro-playnow-btn:hover { filter: brightness(1.1); }
+
+.retro-blue-navbar {
+  background: linear-gradient(#6fa0dc, #3b6db3 55%, #2b5494);
+  border-top: 1px solid #9ec3f0; border-bottom: 1px solid #1d3b6e;
+  padding: 5px 12px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
+}
+.retro-nav-link {
+  background: none; border: none; color: #ffffff; font-family: Verdana, Arial, sans-serif;
+  font-size: 13px; font-weight: 700; cursor: pointer; padding: 2px 5px; text-shadow: 0 1px 1px rgba(0,0,0,0.5);
+}
+.retro-nav-link:hover, .retro-nav-link.active { text-decoration: underline; color: #fef08a; }
+.retro-pipe { color: #dbeafe; font-size: 13px; font-weight: 400; }
+
+.retro-search-strip {
+  background: #eef3fb; border-bottom: 1px solid #b6c6e0; padding: 6px 12px;
+  display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+}
+.retro-search-box {
+  width: 280px; max-width: 60vw; padding: 3px 7px; border: 1px solid #6b7280; background: #fff; font-size: 12px;
+}

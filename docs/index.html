@@ -46,6 +46,67 @@
 
   <!-- ==================== MAIN LAHMACUN BLOX PLATFORM HUB ==================== -->
   <div id="hub-screen" class="hidden">
+    <!-- Authentic 2008 Retro Classic Banner & Glossy Blue Pipe Bar (shown in Classic 2008 theme) -->
+    <div id="classic-retro-header" class="classic-only-block">
+      <div class="retro-banner-box">
+        <div class="retro-banner-left">
+          <div class="retro-login-corner">
+            <span>👤 <strong class="active-username-label">Player</strong></span>
+            <span class="founder-badge founder-only-badge hidden">👑 FOUNDER</span>
+            <span>|</span>
+            <span class="gekkycoin-amount" style="color:#fde047;font-weight:700">0 GC</span>
+            <span>|</span>
+            <a href="#" class="btn-logout-trigger" style="color:#ffd7d7;text-decoration:underline" data-i18n="nav_logout">Sign Out</a>
+          </div>
+          <div class="retro-figures" aria-hidden="true">
+            <div class="retro-fig fig-one"><div class="rf-h"></div><div class="rf-b"></div></div>
+            <div class="retro-fig fig-two"><div class="rf-hat"></div><div class="rf-h"></div><div class="rf-b dark"></div></div>
+          </div>
+        </div>
+
+        <div class="retro-banner-center">
+          <div class="retro-block-logo" aria-label="LAHMACUNBLOX">
+            <span>L</span><span>A</span><span>H</span><span>M</span><span>A</span><span>C</span><span>U</span><span>N</span><span class="alt">B</span><span class="alt">L</span><span class="alt">O</span><span class="alt">X</span>
+          </div>
+          <div class="retro-think-create">
+            <div>Think.</div>
+            <div>Build.</div>
+            <div>Create.</div>
+          </div>
+        </div>
+
+        <div class="retro-banner-right">
+          <button id="btn-retro-playnow" class="retro-playnow-btn">PLAY NOW</button>
+        </div>
+      </div>
+
+      <nav class="retro-blue-navbar">
+        <button class="retro-nav-link" data-tab="worlds"><span data-i18n="nav_creations">My LahmacunBlox</span></button>
+        <span class="retro-pipe">|</span>
+        <button class="retro-nav-link active" data-tab="discover"><span data-i18n="nav_discover">Games</span></button>
+        <span class="retro-pipe">|</span>
+        <button class="retro-nav-link" data-tab="shop"><span data-i18n="nav_marketplace">Catalog</span></button>
+        <span class="retro-pipe">|</span>
+        <button class="retro-nav-link" data-tab="avatar"><span data-i18n="nav_avatar">Character</span></button>
+        <span class="retro-pipe">|</span>
+        <button class="retro-nav-link" data-tab="social"><span data-i18n="nav_social">People &amp; Forum</span></button>
+        <span class="retro-pipe">|</span>
+        <button class="retro-nav-link" data-tab="economy"><span data-i18n="nav_economy">Builders Coin</span></button>
+        <span class="retro-pipe">|</span>
+        <button id="btn-retro-open-studio" class="retro-nav-link"><span data-i18n="nav_studio">Studio (.RBXL/.RBXM)</span></button>
+        <span id="retro-admin-pipe" class="retro-pipe hidden">|</span>
+        <button id="retro-nav-admin" class="retro-nav-link hidden" data-tab="admin" style="color:#fde047"><span data-i18n="nav_admin">Admin</span></button>
+      </nav>
+
+      <div class="retro-search-strip">
+        <input id="retro-search-input" class="retro-search-box" data-i18n-ph="search_ph" placeholder="Search games or catalog...">
+        <button id="retro-search-btn" class="btn" style="padding:3px 12px;font-size:12px">Search</button>
+        <button class="btn jukebox-track-pill" data-open-music style="padding:3px 10px;font-size:11.5px;margin-left:8px">🎵 Sweden — Calm Ambient Piano</button>
+        <select class="prop-select lang-select-sync" style="width:128px;padding:2px 6px;font-size:11.5px"></select>
+        <button id="btn-retro-theme" class="btn" style="padding:3px 9px;font-size:11.5px" title="Switch Theme">🌓 Theme</button>
+      </div>
+    </div>
+
     <header class="gb-topbar">
       <div style="display:flex;align-items:center;gap:12px">
         <div class="gekky-logo-mark" style="width:30px;height:30px;font-size:16px"></div>
@@ -288,19 +349,47 @@
         </div>
       </section>
 
-      <!-- 3. MARKETPLACE -->
+      <!-- 3. MARKETPLACE / CLASSIC 2008 CATALOG -->
       <section id="tab-shop" class="hidden">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <h2 style="font-size:22px;font-weight:900" data-i18n="market_title"></h2>
+        <div class="catalog-2008-layout">
+          <aside class="catalog-left-rail">
+            <h2 class="catalog-main-heading" data-i18n="market_title">Catalog</h2>
+            <div class="catalog-sub-tagline">Buy LAHMACUNBLOX Stuff!</div>
+
+            <div class="catalog-rail-group">
+              <div class="catalog-rail-title">Browse</div>
+              <button class="catalog-rail-link active" data-shop-sort="fav">Top Favorites</button>
+              <button class="catalog-rail-link" data-shop-sort="best">Best Selling</button>
+              <button class="catalog-rail-link" data-shop-sort="recent">Recently Updated</button>
+              <button class="catalog-rail-link" data-shop-sort="sale">For Sale</button>
+            </div>
+
+            <div class="catalog-rail-group">
+              <div class="catalog-rail-title">Category</div>
+              <button class="catalog-rail-link active" data-shop-filter="all" data-i18n="mcat_all"></button>
+              <button class="catalog-rail-link" data-shop-filter="hat" data-i18n="mcat_hat"></button>
+              <button class="catalog-rail-link" data-shop-filter="wear" data-i18n="mcat_wear"></button>
+              <button class="catalog-rail-link" data-shop-filter="fx" data-i18n="mcat_fx"></button>
+              <button class="catalog-rail-link" data-shop-filter="gear" data-i18n="mcat_gear"></button>
+            </div>
+
+            <div class="catalog-rail-group">
+              <div class="catalog-rail-title">Time</div>
+              <span class="catalog-rail-static">Past Day</span>
+              <span class="catalog-rail-static active">Past Week</span>
+              <span class="catalog-rail-static">Past Month</span>
+              <span class="catalog-rail-static">All-time</span>
+            </div>
+          </aside>
+
+          <div class="catalog-right-content">
+            <div class="catalog-list-header">
+              <strong>Favorite Items, Past Week</strong>
+              <span style="font-size:11.5px;color:var(--gb-muted)">Page 1 of 1</span>
+            </div>
+            <div id="shop-grid" class="catalog-items-grid"></div>
+          </div>
         </div>
-        <div class="option-pills" style="margin-bottom:18px">
-          <button class="pill-btn active" data-shop-filter="all" data-i18n="mcat_all"></button>
-          <button class="pill-btn" data-shop-filter="hat" data-i18n="mcat_hat"></button>
-          <button class="pill-btn" data-shop-filter="wear" data-i18n="mcat_wear"></button>
-          <button class="pill-btn" data-shop-filter="fx" data-i18n="mcat_fx"></button>
-          <button class="pill-btn" data-shop-filter="gear" data-i18n="mcat_gear"></button>
-        </div>
-        <div id="shop-grid" class="games-grid"></div>
       </section>
 
       <!-- 4. LAHMACUN COIN ECONOMY & CREATOR WALLET -->
@@ -389,6 +478,10 @@
           </div>
         </div>
       </section>
+
+      <footer class="retro-classic-footer">
+        LAHMACUNBLOX “Online 3D Building Toy” — Create games in Lahmacun Studio, import <code>.rbxl</code> &amp; <code>.rbxm</code> files, customize R6/R15 characters, and play on Windows (.EXE), Web &amp; Android VR (.APK).
+      </footer>
     </main>
   </div>
 
@@ -639,7 +732,8 @@
       <!-- HOME -->
       <div class="ribbon-pane" data-rib-pane="home">
         <button id="btn-studio-new" class="rib-tool"><span class="ic">📄</span><span data-i18n="st_new"></span></button>
-        <button id="btn-studio-open" class="rib-tool"><span class="ic">📂</span><span data-i18n="st_open"></span></button>
+        <button id="btn-studio-open" class="rib-tool"><span class="ic">📂</span><span>.blox/.rbxl</span></button>
+        <button class="rib-tool active btn-studio-insert-rbxm"><span class="ic">🧩</span><span>+.rbxm</span></button>
         <button id="btn-studio-save" class="rib-tool"><span class="ic">💾</span><span data-i18n="st_save"></span></button>
         <div class="rib-sep"></div>
         <button class="rib-tool" data-gizmo-mode="select"><span class="ic">🖱️</span><span data-i18n="st_select"></span></button>
@@ -672,6 +766,7 @@
           <option value="2">2 Studs</option>
         </select>
         <div class="rib-sep"></div>
+        <button class="rib-tool play btn-studio-insert-rbxm"><span class="ic">🧩</span><span>Insert .rbxm</span></button>
         <button id="btn-studio-saveas" class="rib-tool"><span class="ic">📥</span><span>.blox</span></button>
         <button class="rib-tool active btn-studio-export-exe-trigger"><span class="ic">📦</span><span data-i18n="st_export_exe"></span></button>
       </div>

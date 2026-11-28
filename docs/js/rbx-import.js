@@ -1,11 +1,32 @@
-// Roblox place/model importer: .rbxl / .rbxm (binary, LZ4 + Zstd chunks) and .rbxlx / .rbxmx (XML).
-// Converts BaseParts (Part, WedgePart, SpawnLocation, MeshPart ...) into native world parts.
-// Lua scripts, meshes, terrain, decals and UI are NOT converted; the import report says so.
+// LahmacunBlox Roblox Place & Model Importer: .rbxl / .rbxm (binary LZ4 + Zstd) and .rbxlx / .rbxmx (XML)
+// Supports full Place import AND direct .rbxm Model insertion into Lahmacun Studio, including BrickColor, Color3, SpecialMesh, CFrame & SpawnLocations.
 (function () {
   const PART_CLASSES = new Set(['Part', 'WedgePart', 'CornerWedgePart', 'SpawnLocation', 'Seat', 'VehicleSeat', 'TrussPart', 'MeshPart', 'UnionOperation', 'PartOperation']);
   const SCRIPT_CLASSES = new Set(['Script', 'LocalScript', 'ModuleScript']);
-  const MAX_PARTS = 6000;
-  const MATERIAL_MAP = { 288: 'Neon', 1568: 'Glass', 1536: 'Ice', 1280: 'Grass', 512: 'Wood', 528: 'Wood', 848: 'Brick', 1088: 'Metal', 1040: 'Metal', 1056: 'Metal', 1072: 'Metal', 272: 'SmoothPlastic', 1584: 'ForceField' };
+  const MAX_PARTS = 6500;
+  const MATERIAL_MAP = {
+    288: 'Neon', 1568: 'Glass', 1536: 'Ice', 1280: 'Grass',
+    512: 'Wood', 528: 'Wood', 848: 'Brick',
+    1088: 'Metal', 1040: 'Metal', 1056: 'Metal', 1072: 'Metal',
+    272: 'SmoothPlastic', 1584: 'ForceField'
+  };
+
+  // Classic Roblox BrickColor ID Palette -> RGB
+  const BRICK_COLORS = {
+    1: [242, 243, 243], 5: [215, 197, 154], 9: [232, 186, 200], 11: [128, 187, 219],
+    18: [204, 142, 105], 21: [196, 40, 28], 23: [13, 105, 172], 24: [245, 205, 48],
+    26: [27, 42, 53], 28: [40, 127, 71], 29: [161, 196, 140], 37: [75, 151, 75],
+    38: [160, 95, 53], 45: [180, 210, 228], 101: [218, 134, 122], 102: [110, 153, 202],
+    104: [107, 50, 124], 105: [226, 155, 64], 106: [218, 133, 65], 107: [0, 143, 156],
+    119: [164, 189, 71], 135: [116, 134, 157], 141: [39, 70, 45], 151: [120, 144, 130],
+    153: [149, 121, 119], 192: [105, 64, 40], 194: [163, 162, 165], 199: [99, 95, 98],
+    208: [229, 228, 223], 217: [124, 92, 70], 226: [253, 234, 141],
+    1001: [248, 248, 248], 1002: [205, 205, 205], 1003: [17, 17, 17], 1004: [255, 0, 0],
+    1006: [180, 128, 255], 1009: [255, 255, 0], 1010: [0, 0, 255], 1013: [4, 175, 236],
+    1015: [170, 0, 170], 1017: [255, 175, 0], 1018: [18, 238, 212], 1019: [0, 255, 255],
+    1020: [0, 255, 0], 1031: [98, 37, 209], 1032: [255, 0, 191]
+  };
+
   // NormalId order: Right, Top, Back, Left, Bottom, Front
   const NORMALS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0], [0, 0, -1]];
   const tmpDv = new DataView(new ArrayBuffer(4));
@@ -85,7 +106,7 @@
         for (let i = 0; i < n; i++) out[i] = { pos: [X[i], Y[i], Z[i]], rot: rots[i] };
         return out;
       }
-      default: return null; // unsupported type: skip this property chunk entirely
+      default: return null;
     }
   }
 
@@ -124,7 +145,7 @@
         const refs = r.refs(n);
         const list = [];
         for (let i = 0; i < n; i++) {
-          const inst = { ref: refs[i], cls, props: {}, parent: -1 };
+          const inst = { ref: refs[i], cls, props: {}, parent: -1, children: [] };
           list.push(inst); instances.push(inst); byRef.set(refs[i], inst);
         }
         classes.set(id, { cls, list });
@@ -139,7 +160,14 @@
         r.u8();
         const n = r.u32();
         const child = r.refs(n), parent = r.refs(n);
-        for (let i = 0; i < n; i++) { const inst = byRef.get(child[i]); if (inst) inst.parent = parent[i]; }
+        for (let i = 0; i < n; i++) {
+          const inst = byRef.get(child[i]);
+          if (inst) {
+            inst.parent = parent[i];
+            const par = byRef.get(parent[i]);
+            if (par) par.children.push(inst);
+          }
+        }
       }
     }
     return instances;
@@ -153,6 +181,15 @@
       case 'bool': return txt === 'true';
       case 'float': case 'double': return parseFloat(txt);
       case 'int': case 'token': case 'BrickColor': return parseInt(txt, 10);
+      case 'Color3': {
+        if (pe.children.length >= 3) {
+          let rv = xmlNum(pe, 'R'), gv = xmlNum(pe, 'G'), bv = xmlNum(pe, 'B');
+          if (rv <= 1 && gv <= 1 && bv <= 1) { rv *= 255; gv *= 255; bv *= 255; }
+          return [rv, gv, bv];
+        }
+        const v = parseInt(txt, 10) >>> 0;
+        return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+      }
       case 'Color3uint8': { const v = parseInt(txt, 10) >>> 0; return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
       case 'Vector3': return [xmlNum(pe, 'X'), xmlNum(pe, 'Y'), xmlNum(pe, 'Z')];
       case 'CoordinateFrame': return {
@@ -166,25 +203,26 @@
     const doc = new DOMParser().parseFromString(text, 'text/xml');
     if (doc.getElementsByTagName('parsererror').length) throw new Error('Invalid XML Roblox file');
     const instances = [];
-    (function walk(el) {
+    (function walk(el, parentInst) {
       for (const child of el.children) {
         if (child.tagName !== 'Item') continue;
-        const inst = { cls: child.getAttribute('class'), props: {}, parent: 0 };
+        const inst = { cls: child.getAttribute('class'), props: {}, parent: 0, children: [] };
+        if (parentInst) parentInst.children.push(inst);
         for (const c of child.children) {
           if (c.tagName !== 'Properties') continue;
           for (const pe of c.children) { const v = readXmlProp(pe); if (v !== undefined) inst.props[pe.getAttribute('name')] = v; }
         }
         instances.push(inst);
-        walk(child);
+        walk(child, inst);
       }
-    })(doc.documentElement);
+    })(doc.documentElement, null);
     return instances;
   }
 
   const hex2 = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
   const r2 = (v) => Math.round(v * 1000) / 1000;
 
-  function toWorld(instances, fileName, isPlace) {
+  function extractPartsAndReport(instances) {
     const parts = [];
     const report = { parts: 0, scripts: 0, meshes: 0, terrain: false, skipped: 0 };
     const m = new THREE.Matrix4(), q = new THREE.Matrix4().makeRotationZ(-Math.PI / 2), eul = new THREE.Euler();
@@ -205,15 +243,37 @@
       if (cls === 'WedgePart' || cls === 'CornerWedgePart') shape = 'Wedge';
       else if (cls === 'Part') shape = sh === 0 ? 'Sphere' : sh === 2 ? 'Cylinder' : 'Block';
 
+      // Check child SpecialMesh / CylinderMesh for classic .rbxm models
+      let meshScale = [1, 1, 1];
+      if (inst.children && inst.children.length) {
+        const sm = inst.children.find(ch => ch.cls === 'SpecialMesh' || ch.cls === 'CylinderMesh' || ch.cls === 'BlockMesh');
+        if (sm) {
+          if (sm.props.Scale) meshScale = sm.props.Scale;
+          if (sm.cls === 'CylinderMesh') shape = 'Cylinder';
+          else if (sm.cls === 'SpecialMesh') {
+            const mt = sm.props.MeshType;
+            if (mt === 3) shape = 'Sphere';
+            else if (mt === 4) shape = 'Cylinder';
+            else if (mt === 2) shape = 'Wedge';
+          }
+        }
+      }
+
       const R = cf.rot;
       m.set(R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, 0, 1);
-      let sz = [Math.max(0.05, size[0]), Math.max(0.05, size[1]), Math.max(0.05, size[2])];
+      let sz = [
+        Math.max(0.05, size[0] * (meshScale[0] || 1)),
+        Math.max(0.05, size[1] * (meshScale[1] || 1)),
+        Math.max(0.05, size[2] * (meshScale[2] || 1))
+      ];
       if (shape === 'Cylinder') { m.multiply(q); sz = [sz[1], sz[0], sz[2]]; }
       eul.setFromRotationMatrix(m, 'XYZ');
-      const col = P.Color3uint8 || [163, 162, 165];
+
+      const col = P.Color3uint8 || P.Color || BRICK_COLORS[P.BrickColor] || [163, 162, 165];
+      const beh = cls === 'SpawnLocation' ? 'SpawnLocation' : cls === 'VehicleSeat' ? 'Vehicle' : 'Normal';
 
       parts.push({
-        id: 'rbx_' + parts.length,
+        id: 'rbx_' + Date.now() + '_' + parts.length,
         name: String(P.Name || cls).slice(0, 40),
         shape,
         position: [r2(cf.pos[0]), r2(cf.pos[1]), r2(cf.pos[2])],
@@ -224,12 +284,16 @@
         transparency: Math.min(0.95, Math.max(0, P.Transparency || 0)),
         anchored: true,
         canCollide: P.CanCollide !== false,
-        behavior: cls === 'SpawnLocation' ? 'SpawnLocation' : 'Normal',
-        params: {},
+        behavior: beh,
+        params: beh === 'Vehicle' ? { maxSpeed: 56, turnSpeed: 2.3 } : {},
         script: ''
       });
     }
+    return { parts, report };
+  }
 
+  function toWorld(instances, fileName, isPlace) {
+    const { parts, report } = extractPartsAndReport(instances);
     if (parts.length === 0) throw new Error('No parts found in this file (only Parts/Wedges/MeshParts are imported).');
 
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -242,7 +306,6 @@
     const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
 
     if (!isPlace) {
-      // Model: stand it on a baseplate, centered, with a spawn in front of it.
       const dy = 1 - minY;
       for (const p of parts) { p.position = [r2(p.position[0] - cx), r2(p.position[1] + dy), r2(p.position[2] - cz)]; }
       const front = (maxZ - minZ) / 2 + 14;
@@ -286,20 +349,45 @@
     return map;
   }
 
+  async function parseAnyInstances(u8) {
+    if (ascii(u8.subarray(0, 8)) === '<roblox!') {
+      return parseBinary(u8, await prefetchZstd(u8));
+    }
+    const text = new TextDecoder().decode(u8);
+    if (!/<roblox/i.test(text.slice(0, 600))) throw new Error('This is not a Roblox .rbxl/.rbxm/.rbxlx/.rbxmx file.');
+    return parseXml(text);
+  }
+
   async function importBytes(fileName, buf) {
     const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
     const ext = String(fileName || '').split('.').pop().toLowerCase();
     const isPlace = ext === 'rbxl' || ext === 'rbxlx';
-    let instances;
-    if (ascii(u8.subarray(0, 8)) === '<roblox!') {
-      instances = parseBinary(u8, await prefetchZstd(u8));
-    } else {
-      const text = new TextDecoder().decode(u8);
-      if (!/<roblox/i.test(text.slice(0, 600))) throw new Error('This is not a Roblox .rbxl/.rbxm/.rbxlx/.rbxmx file.');
-      instances = parseXml(text);
-    }
+    const instances = await parseAnyInstances(u8);
     return toWorld(instances, fileName, isPlace);
   }
 
-  window.RbxImport = { importBytes };
+  // Insert .rbxm / .rbxmx model parts centered at a target [x, y, z] inside an active Studio world!
+  async function importModelParts(fileName, buf, targetPos = [0, 1, 0]) {
+    const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    const instances = await parseAnyInstances(u8);
+    const { parts, report } = extractPartsAndReport(instances);
+    if (parts.length === 0) throw new Error('No parts found in model file.');
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const p of parts) {
+      const ext = Math.max(p.size[0], p.size[1], p.size[2]) * 0.5;
+      minX = Math.min(minX, p.position[0] - ext); maxX = Math.max(maxX, p.position[0] + ext);
+      minY = Math.min(minY, p.position[1] - p.size[1] * 0.5);
+      minZ = Math.min(minZ, p.position[2] - ext); maxZ = Math.max(maxZ, p.position[2] + ext);
+    }
+    const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+    const tx = targetPos[0] || 0, ty = targetPos[1] ?? 1, tz = targetPos[2] || 0;
+    for (const p of parts) {
+      p.position = [r2(p.position[0] - cx + tx), r2(p.position[1] - minY + ty), r2(p.position[2] - cz + tz)];
+    }
+    report.parts = parts.length;
+    return { parts, report };
+  }
+
+  window.RbxImport = { importBytes, importModelParts };
 })();

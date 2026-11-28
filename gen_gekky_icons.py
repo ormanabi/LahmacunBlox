@@ -12,21 +12,27 @@ def make_png(w, h, pixels):
     ihdr = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", compressed) + chunk(b"IEND", b"")
 
-def render_hex_emblem(size, c1, c2, c3):
+def render_block_emblem(size, c1, c2, c3, letter="L"):
     pixels = bytearray(size * size * 4)
     cx = (size - 1) / 2.0
     cy = (size - 1) / 2.0
-    radius = size * 0.44
-    inner_r = size * 0.24
-    aa = 1.3
+    half = size * 0.42
+    aa = 1.35
+    ang = -0.14 if letter == "L" else 0.12
+    ca, sa = math.cos(ang), math.sin(ang)
     for y in range(size):
         for x in range(size):
-            px, py = abs(x - cx), abs(y - cy)
-            # Regular Hexagon SDF
-            d_hex = max(px * 0.866025 + py * 0.5, py) - radius
-            alpha = max(0.0, min(1.0, 0.5 - d_hex / aa))
+            dx, dy = x - cx, y - cy
+            rx = dx * ca - dy * sa
+            ry = dx * sa + dy * ca
+            # Rounded tilted classic toy block SDF
+            cr = size * 0.09
+            qx = abs(rx) - (half - cr)
+            qy = abs(ry) - (half - cr)
+            d_box = math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - cr
+            alpha = max(0.0, min(1.0, 0.5 - d_box / aa))
             if alpha > 0.001:
-                t = max(0.0, min(1.0, (x + y) / (2.0 * size)))
+                t = max(0.0, min(1.0, (rx + half) / (2.0 * half) * 0.5 + (ry + half) / (2.0 * half) * 0.5))
                 if t < 0.5:
                     u = t * 2.0
                     r = int(c1[0] * (1 - u) + c2[0] * u)
@@ -38,21 +44,34 @@ def render_hex_emblem(size, c1, c2, c3):
                     g = int(c2[1] * (1 - u) + c3[1] * u)
                     b = int(c2[2] * (1 - u) + c3[2] * u)
 
-                # Crisp white inner stylized 'G' ring arc
-                dist_c = math.hypot(x - cx, y - cy)
-                ang = math.atan2(y - cy, x - cx)
-                in_ring = abs(dist_c - inner_r) < size * 0.055 and not (-0.55 < ang < 0.18)
-                in_bar = (abs(y - cy - size * 0.02) < size * 0.048) and (0 <= (x - cx) <= inner_r + size * 0.04)
-                if in_ring or in_bar:
+                # Classic white border bevel
+                if abs(d_box + size * 0.03) < size * 0.025:
+                    r = min(255, r + 65); g = min(255, g + 65); b = min(255, b + 65)
+
+                # Bold 'L' or 'S' glyph inside the tilted block
+                nx, ny = rx / (size * 0.24), ry / (size * 0.24)
+                in_glyph = False
+                if letter == "L":
+                    v_stem = (-0.68 <= nx <= -0.18) and (-0.78 <= ny <= 0.78)
+                    h_foot = (-0.68 <= nx <= 0.68) and (0.30 <= ny <= 0.78)
+                    in_glyph = v_stem or h_foot
+                else:
+                    top_b = (-0.62 <= nx <= 0.62) and (-0.78 <= ny <= -0.38)
+                    mid_b = (-0.62 <= nx <= 0.62) and (-0.20 <= ny <= 0.20)
+                    bot_b = (-0.62 <= nx <= 0.62) and (0.38 <= ny <= 0.78)
+                    l_top = (-0.62 <= nx <= -0.20) and (-0.78 <= ny <= 0.20)
+                    r_bot = (0.20 <= nx <= 0.62) and (-0.20 <= ny <= 0.78)
+                    in_glyph = top_b or mid_b or bot_b or l_top or r_bot
+                if in_glyph:
                     r, g, b = 255, 255, 255
 
                 idx = (y * size + x) * 4
                 pixels[idx] = r; pixels[idx+1] = g; pixels[idx+2] = b; pixels[idx+3] = int(alpha * 255)
     return make_png(size, size, pixels)
 
-def save_ico(path, c1, c2, c3):
+def save_ico(path, c1, c2, c3, letter):
     sizes = [256, 64, 48, 32, 16]
-    pngs = [render_hex_emblem(s, c1, c2, c3) for s in sizes]
+    pngs = [render_block_emblem(s, c1, c2, c3, letter) for s in sizes]
     header = struct.pack("<HHH", 0, 1, len(sizes))
     offset = 6 + 16 * len(sizes)
     entries, blobs = bytearray(), bytearray()
@@ -65,6 +84,6 @@ def save_ico(path, c1, c2, c3):
         f.write(header + entries + blobs)
 
 web_dir = r"C:\Users\Orhan Emre KILINÇ\.gemini\antigravity\scratch\GekkyBlox\src\WebAssets"
-save_ico(os.path.join(web_dir, "game.ico"), (16, 185, 129), (6, 182, 212), (139, 92, 246))
-save_ico(os.path.join(web_dir, "studio.ico"), (6, 182, 212), (59, 130, 246), (139, 92, 246))
-print("Original Gekky Blox Hexagonal Icons Generated!")
+save_ico(os.path.join(web_dir, "game.ico"), (220, 38, 38), (185, 28, 28), (127, 29, 29), "L")
+save_ico(os.path.join(web_dir, "studio.ico"), (59, 130, 246), (37, 99, 235), (29, 78, 216), "S")
+print("LahmacunBlox Classic Tilted Block Icons Generated!")
